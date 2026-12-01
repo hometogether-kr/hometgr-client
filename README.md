@@ -1,144 +1,234 @@
 # hometgr-client
 
-어르신-청년 주택 공유 서비스, 홈투게더 웹사이트 🏠
+어르신과 청년의 주택 공유 서비스, 홈투게더의 고객용 웹 애플리케이션입니다.
 
-## 시작하기
+Next.js App Router, React, TypeScript, Tailwind CSS, TanStack Query, Zod를 사용합니다.
+설치 버전과 실행 명령은 `package.json`과 `pnpm-lock.yaml`에서 확인합니다.
+
+## 문서
+
+- [Notion 웹사이트 기능명세서](https://app.notion.com/p/41b63a07b34a80f2b8ffd3b5c17e6394)
+  — 제품 요구사항, 기능 정책, 구현 및 검증 기록
+- [AGENTS.md](./AGENTS.md)
+  — AI 작업 범위, 보호 파일, Git·배포·환경 관리 규칙
+- [상세 개발 가이드](./docs/development-guide.md)
+  — 코드 구조, 개발 원칙, 검증 기준
+- [docs/](./docs/)
+  — 구현 계획, API 협의, 인계 및 과거 검증 기록
+
+Notion 문서는 접근 권한이 필요합니다.
+
+기능 변경 전 관련 기능명세서·Figma·API 계약을 확인합니다.
+과거 문서는 기준일과 후속 기록을 확인하고, 현재 구현 상태와 구분합니다.
+
+## 로컬 실행
+
+기존 환경에서는 설치된 의존성과 캐시를 재사용합니다.
+처음 준비하거나 의존성 변경을 반영해야 할 때 설치합니다.
+
+기존 lockfile을 유지하며 설치하려면 다음 명령을 사용합니다.
 
 ```bash
-pnpm install
-cp .env.example .env.local   # 값 채우기
+pnpm install --frozen-lockfile
+```
+
+의존성 변경 작업이라면 `package.json`과 lockfile 변경 범위를 함께 확인합니다.
+AI의 의존성·설정 변경은 `AGENTS.md`의 보호 파일 규칙을 따릅니다.
+
+담당자가 `.env.local`에 다음 값을 준비합니다.
+현재 저장소에는 `.env.example`이 없습니다.
+
+```dotenv
+API_BASE_URL=<공유받은 개발 API origin>
+APP_BASE_URL=http://localhost:3000
+```
+
+`API_BASE_URL`의 자리표시자를 실제 개발 API origin으로 교체합니다.
+기존 `.env.local`이 있으면 필요한 항목만 확인하고 전체를 덮어쓰지 않습니다.
+
+```bash
 pnpm dev
 ```
 
-| 환경 변수      | 설명                                              |
-| -------------- | ------------------------------------------------- |
-| `API_BASE_URL` | NestJS API 서버 origin                            |
-| `APP_BASE_URL` | 이 앱의 origin (카카오 콜백 이후 redirect에 사용) |
+다른 포트를 사용하면 `APP_BASE_URL`도 실제 접속 origin과 맞춥니다.
+실행 중인 서버의 브랜치·설정·포트가 작업과 일치하면 우선 재사용합니다.
+기존에 검증된 시작 방법이 있다면 함께 확인합니다.
 
-둘 다 서버 전용입니다. 브라우저는 API 서버를 직접 호출하지 않으므로 `NEXT_PUBLIC_`
-접두사가 필요하지 않습니다.
+| 환경변수 | 용도 |
+| --- | --- |
+| `API_BASE_URL` | 일반 서비스 NestJS API 서버 origin |
+| `APP_BASE_URL` | 고객용 앱 origin. 인증 콜백과 화면 이동에 사용 |
 
-## 카카오 문의 유입 추적
+두 변수는 서버 전용이며 `NEXT_PUBLIC_` 접두사를 붙이지 않습니다.
+AI는 명시적인 요청이나 허용 없이 `.env*`를 수정하지 않습니다.
 
-`/kakao/instagram`, `/kakao/everytime`, `/kakao/daangn`, `/kakao/website`,
-`/kakao/offline_qr`은 카카오 상담 연결 전 유입 이벤트를 Google Sheets에 직접 기록합니다.
-Google Sheets는 Vercel OIDC와 Google Workload Identity Federation으로 인증하므로 private
-key·서비스 계정 JSON 파일은 사용하지 않습니다.
+## 외부 연동 설정
 
-Vercel에는 `.env.example`의 `NEXT_PUBLIC_KAKAO_*`, `GCP_*`,
-`GOOGLE_SHEETS_SPREADSHEET_ID`를 설정하세요. OIDC 토큰은 Vercel이 자동으로 제공합니다.
+사용하는 기능에 필요한 설정을 확인합니다.
+서버 비밀값은 Git에 커밋하지 않습니다.
 
-## 인증 구조 (BFF)
+| 기능 | 설정 또는 확인 위치 |
+| --- | --- |
+| 카카오 채널 | `NEXT_PUBLIC_KAKAO_CHANNEL_PUBLIC_ID`, `NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY` |
+| 카카오 지도 | `NEXT_PUBLIC_KAKAO_MAP_JAVASCRIPT_KEY`. 기존 `NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY`도 대체 설정으로 사용 |
+| 카카오 리드 접수 | 서버 전용 `LEAD_SERVICE_BASE_URL` |
+| Google Sheets 유입 기록 | `src/shared/config/marketing-attribution-env.server.ts` |
+| 신한 신청 | `src/features/shinhan-bridge/config/environment.server.ts` |
+| 신한 베타 추적 | `src/features/beta-tracking/config/environment.server.ts` |
 
-`GET /auth/kakao/callback`은 프론트 URL로 redirect하지 않고 토큰 JSON을 그대로
-반환합니다. 브라우저가 전체 화면 이동으로 이 응답을 받으면 앱 상태로 되돌릴 방법이
-없어서, Next.js Route Handler를 BFF로 두고 토큰을 서버에서만 다룹니다.
+카카오 JavaScript 키는 브라우저용 키입니다.
+REST API 키나 Admin 키로 대체하지 않습니다.
 
+Google Sheets 유입 기록은 Vercel OIDC와 Google Workload Identity Federation을
+사용합니다. 서비스 계정 private key 파일을 추가하는 방식으로 대체하지 않습니다.
+
+신한 신청과 베타 추적은 환경·origin·연결 조건을 별도로 검증합니다.
+소스가 존재하는 것과 해당 환경에서 실제로 활성화된 것은 구분합니다.
+
+## 인증 구조
+
+일반 서비스 인증은 Next.js Route Handler를 BFF로 사용합니다.
+BFF는 브라우저와 백엔드 사이에서 인증과 API 요청을 중계합니다.
+
+```text
+브라우저 → /auth/kakao → 카카오 인증
+카카오 → /auth/kakao/callback → 서버에서 인가 코드 교환
+BFF → HttpOnly 쿠키 저장 → 화면 이동
+브라우저 → /api/bff/<경로> → 인증 토큰을 붙여 백엔드 호출
 ```
-브라우저 → /auth/kakao          → (서버) GET  /auth/kakao          → 카카오 인증 화면
-브라우저 ← /auth/kakao/callback ← 카카오
-         → (서버) GET /auth/kakao/callback → httpOnly 쿠키에 토큰 저장 → 화면 이동
-브라우저 → /api/bff/<API 경로>      → (서버) Authorization 주입 후 API 호출
+
+인증 토큰은 HttpOnly 쿠키로 관리합니다.
+일반 BFF는 401 응답 시 갱신 토큰이 있으면 토큰 갱신을 한 번 시도하고,
+갱신 성공 후 원래 요청을 재시도합니다.
+
+카카오 콜백 주소는 `{APP_BASE_URL}/auth/kakao/callback`입니다.
+백엔드 설정 및 카카오 개발자 콘솔의 Redirect URI와 일치해야 합니다.
+실제 로그인 성공 여부는 각 환경에서 확인합니다.
+
+## 코드 구조
+
+`src/`는 Feature-Sliced Design을 따릅니다.
+
+```text
+app          라우트, 레이아웃, Provider, 전역 설정
+pages-layer  라우트별 페이지 조립
+widgets      복합 UI 블록
+features     사용자 행동과 기능
+domains      비즈니스 개념과 모델
+shared       공통 UI와 기반 도구
 ```
 
-- 토큰은 `ht_access_token` · `ht_refresh_token` httpOnly 쿠키에만 저장하며,
-  클라이언트 JavaScript는 토큰을 읽지 않습니다.
-- 프록시가 401을 받으면 `POST /auth/refresh`로 한 번만 재발급하고 원래 요청을
-  재시도합니다. 재발급도 실패하면 세션 쿠키를 지웁니다.
-- 브라우저의 세션 쿠키는 API 서버로 전달하지 않습니다.
+의존성은 상위 계층에서 하위 계층으로 흐릅니다.
+슬라이스 구조·공개 진입점·코드 작성 기준은 상세 개발 가이드를 따릅니다.
 
-### ⚠️ 백엔드에 필요한 설정 (아직 미적용)
+## 주요 경로
 
-API 서버에 등록된 **카카오 redirect URI를 `{APP_BASE_URL}/auth/kakao/callback`
-으로 변경**해야 합니다.
+| 영역 | 경로 | 관련 문서 |
+| --- | --- | --- |
+| 입주자 메인·매물 탐색 | `/`, `/rooms`, `/rooms/[id]` | [미리보기·상태 재현](./src/features/preview-rooms/README.md) |
+| 집주인 소개·상담 | `/intro/host` | [상담 연동](./docs/host-consultation-integration.md) |
+| 매물 등록·관리 | `/listing/new`, `/listing/manage` | [등록 연결 기록](./docs/listing-contract-stage-1.md) |
+| 간편 방 등록 | `/room-register` | [화면 구현 기록](./docs/room-register-ui-implementation.md) |
+| 방문 예약 | `/reservations`, `/host/reservations` | [예약 계획](./docs/visit-reservation-plan.md) |
+| 신한 신청 | `/shinhan` | [운영 연결 이력](./docs/shinhan-production-branch.md) |
+| 신한 베타 추적 | `/api/beta/events` | [전송 연결 기록](./docs/shinhan-beta-handoff/server-transport-readiness.md) |
 
-```
-현재:   https://dev-api.hometogether.kr/auth/kakao/callback
-필요:   http://localhost:3000/auth/kakao/callback          (로컬)
-        https://<배포된 프론트 도메인>/auth/kakao/callback   (dev·운영)
-```
+간편 방 등록은 현재 입력·동의·완료 화면까지 구현된 상태입니다.
+동의 후 완료 화면으로 전환되지만 저장 API·중계 경로·DB 저장은 연결되지 않았습니다.
 
-카카오 개발자 콘솔의 Redirect URI 목록에도 같은 값을 등록해야 합니다.
+연결된 문서는 계획 또는 검증 당시의 기록일 수 있습니다.
+경로의 존재만으로 기능 전체의 운영 검증이 완료됐다고 판단하지 않습니다.
 
-지금은 이 값이 백엔드를 가리켜서, 카카오가 사용자를 백엔드로 직접 돌려보냅니다.
-BFF가 state 쿠키를 서버에서 받아 프론트 도메인에 보관해 둔 상태라 브라우저에는
-백엔드 도메인용 state 쿠키가 없고, 결과적으로 콜백이
-`400 유효하지 않은 OAuth 상태입니다`로 실패합니다. 토큰 교환은 인증 시작에 사용한
-redirect URI와 같은 값을 요구하므로 프론트에서 우회할 수 없습니다.
+## 검증 명령
 
-## 화면 ↔ API 계약 불일치 목록
-
-Figma 기준으로 만든 화면과 현재 OpenAPI 계약이 어긋나는 지점입니다. **해결 주체가
-백엔드인 항목과 프론트인 항목을 나눠 적었습니다.** 백엔드 항목은 합의 전까지 임시
-처리해둔 곳이 있으니, 스펙이 바뀌면 함께 정리해야 합니다.
-
-> **결정: 전부 화면 기준으로 맞춥니다.** 아래 표의 "화면" 열이 확정 스펙입니다.
-
-### 남은 항목
-
-| #   | 항목        | 화면 | API                                              | 현재 처리                                       |
-| --- | ----------- | ---- | ------------------------------------------------ | ----------------------------------------------- |
-| 7   | 카카오 콜백 | —    | 콜백이 프론트로 redirect하지 않고 토큰 JSON 반환 | `/auth/kakao*` BFF로 우회 (위 "인증 구조" 참고) |
-
-### 해결된 항목 (계약 갱신으로 반영 완료)
-
-| #   | 항목           | 갱신된 계약                                                                      | 프론트 반영                                                      |
-| --- | -------------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| 1   | 자기소개       | `PutMeDto`의 `introduction`이 **optional**로 변경                                | 플레이스홀더 문자열 전송 불필요                                  |
-| 2   | 사진 장수      | `mediaIds` **1~20장**, 활성 미디어 합계 최대 20 (요청당 파일은 여전히 10개)      | 화면 6~20장 그대로. 업로드만 10장씩 분할 전송                    |
-| 3   | 주소           | step 3이 `buildingType`만 required. 정확 주소 3종 · 대략적 위치 중 택1 (`oneOf`) | 정확 주소를 보낼 땐 3종 모두 요구하도록 검증 강화                |
-| 4   | 위치기반 약관  | `ConsentKey`에 `locationBasedServiceTerms` 추가                                  | 동의 키 enum에 반영                                              |
-| 5   | 최종 확인 약관 | step 11에 `roomPublication` · `noFraudPledge` 추가 (**true만 허용**)             | 10단계 약관 동의를 두 개의 체크박스로 분리                       |
-| 6   | 주차 상세      | `parkingType` enum(`freeAvailable`·`freeFirstCome`·`paid`) + optional 부가 설명  | 라벨을 문자열로 합치던 우회 제거, 선택지와 설명을 각각 전송      |
-| 8   | 자동 임시저장  | `PATCH /host/rooms/drafts/{draftId}/autosave` + `DraftDetail.autosaves` 추가     | 응답 스키마만 반영. **저장 호출 연동은 아직 미구현** (별도 작업) |
-
-### 프론트에서 흡수한 항목
-
-| #   | 항목             | 내용                                                                           |
-| --- | ---------------- | ------------------------------------------------------------------------------ |
-| 9   | 단계 번호        | 화면 1~~10단계 = API 2~~11단계 (**+1 오프셋**)                                 |
-| 10  | 회원 유형        | 화면 `guest` = 서버 `student`                                                  |
-| 11  | 금액 입력        | "예) 65만원" 자유 텍스트 → 정수(원) 파싱                                       |
-| 12  | 최소 거주 기간   | "예) 6개월, 1년" 자유 텍스트 → 개월 수 정수 파싱                               |
-| 13  | 입주 가능일      | 날짜 문자열 → **시간대 suffix 포함** ISO(`+09:00`)로 변환                      |
-| 14  | 연락처           | 자유 입력 → E.164 13자리(`+821012345678`)로 정규화                             |
-| 15  | 건물 유형 "기타" | `buildingTypeOther`가 required가 되므로 기타 선택 시 입력란 노출               |
-| 16  | 초안 만료        | API의 `expiresAt`를 시작 화면 "임시저장 이어쓰기" 카드에 "n일 뒤 만료"로 표시  |
-| 17  | 지역(시·군·구)   | 화면에 입력란이 없어 Kakao 우편번호 검색 결과의 `sido` + `sigungu`로 채움      |
-| 18  | 우편번호         | 검색 결과의 `zonecode`를 **저장할 필드가 API에 없음** — 화면 표시용으로만 사용 |
-
-## Figma 에셋 내려받기
-
-화면을 Figma에서 옮겨오면 아이콘·일러스트가 `https://www.figma.com/api/mcp/asset/...`
-임시 URL로 들어옵니다. **이 URL은 약 7일 뒤 만료**되므로 저장소로 내려받아 커밋해야
-합니다.
+변경 범위에 맞는 검사를 선택합니다.
 
 ```bash
-pnpm assets:check   # 만료 여부만 확인 (파일 변경 없음)
-pnpm assets:sync    # public/figma/로 내려받고 소스의 URL을 로컬 경로로 교체
+pnpm exec tsc --noEmit --incremental false
+pnpm exec eslint <변경한-파일>
+pnpm exec prettier --check <변경한-파일>
 ```
 
-`src/` 전체에서 임시 URL을 찾아 상수 이름으로 파일명을 만들고
-(`FIGMA_TEMP_LOGO_GLYPH` → `public/figma/logo-glyph-2f0447e3.svg`), 소스의 URL
-문자열까지 바꿔줍니다. 한 번 실행해 커밋하면 그 에셋은 다시 받을 필요가 없습니다.
+`<변경한-파일>`은 실제 검사할 파일 경로로 교체합니다.
 
-이미 만료된 URL은 어떤 파일의 어떤 상수인지 출력하므로, 그 노드만 Figma에서 다시
-export해 URL을 갈아끼운 뒤 다시 실행하면 됩니다.
+전체 검사 전 산출물·복제 소스·임시 파일의 포함 여부를 확인합니다.
+현재 TypeScript 설정은 `outputs/` 아래 소스를 포함할 수 있고,
+ESLint 제외 목록에는 `outputs/`가 없습니다.
 
-## 주소 검색 (Kakao 우편번호 서비스)
+신한 베타 관련 변경에는 기존 오프라인 검증 도구를 사용합니다.
 
-2단계 주소 입력은 [Kakao 우편번호 서비스](https://postcode.map.daum.net/guide)를 레이어
-모드로 붙였습니다. API key가 필요 없고 사용량 제한도 없습니다.
+```bash
+node scripts/verify-beta-bff.mjs
+node scripts/verify-beta-browser.mjs
+```
 
-- 스크립트는 검색을 열 때 한 번만 지연 로드합니다 (`shared/lib/kakao-postcode`).
-- 팝업(`window.open`)은 일부 웹뷰에서 열리지 않아 문서 권장대로 `embed()` 레이어를 씁니다.
-- 서버가 `"서울특별시 마포구"` 형태를 쓰므로 `shorthand: false`로 두어 시·도 전체 이름을 받습니다.
-- 지번:도로명이 1:N이면 선택한 주소가 공백으로 내려올 수 있어 `autoRoadAddress` →
-  `autoJibunAddress` 순으로 대체합니다.
-- **하단 로고를 가리거나 스크립트를 수정하면 사용에 제약이 생깁니다.** 다이얼로그는
-  iframe 위에 아무것도 덮지 않도록 헤더를 iframe 바깥에 두었습니다.
+이 검사는 합성 데이터와 대체된 의존성을 사용합니다.
+실제 브라우저 동작이나 운영 API 연결 검증을 대신하지 않습니다.
 
-## 아키텍처
+### 신한 UI 합성 환경
 
-`src/`는 Feature-Sliced Design을 따릅니다. 자세한 규칙은 [AGENTS.md](./AGENTS.md)를
-참고하세요.
+신한 UI를 로컬 합성 응답으로 확인할 때는 다음 도구를 사용합니다.
+
+```bash
+node scripts/shinhan-beta-local-mock.mjs --dev
+```
+
+`--dev` 옵션은 합성 응답 서버와 Next.js 개발 서버를 함께 실행합니다.
+기본 로컬 화면 주소는 `http://127.0.0.1:3319`이며,
+합성 응답 서버는 `http://127.0.0.1:4319`를 사용합니다.
+
+기존 프로세스와 포트가 충돌하지 않는지 먼저 확인합니다.
+이 도구는 로컬 합성 검증용이며, 실제 접수·알림·외부 저장의 성공을
+검증한 것으로 해석하지 않습니다.
+
+### 브라우저와 빌드
+
+UI 변경은 개발 서버와 브라우저에서 확인합니다.
+검사 범위와 결과를 기록하고, 모의 검증·실제 API 검증·운영 검증을 구분합니다.
+
+필요한 경우 로컬 프로덕션 빌드와 실행을 확인합니다.
+
+```bash
+pnpm build
+pnpm start
+```
+
+로컬 빌드·실행은 배포를 의미하지 않습니다.
+`pnpm format`은 전체 파일을 수정하므로 변경 범위 밖의 포맷 변경에 주의합니다.
+
+## Git과 배포
+
+독립적인 새 작업은 `dev`를 기준으로 작업 브랜치를 만듭니다.
+같은 작업의 후속 수정은 기존 작업 브랜치를 재사용합니다.
+사용자가 지정한 작업 브랜치도 사용할 수 있습니다.
+
+```text
+dev 기준 작업 브랜치 생성 또는 해당 작업 브랜치 재사용
+→ 코드 수정·검증
+→ 작업 범위 확인 후 커밋·push
+→ dev 대상 PR
+→ 사용자 또는 관리자가 검토 후 직접 merge
+```
+
+AI는 허용된 작업 브랜치에서 커밋·push와 PR 생성까지 할 수 있습니다.
+`main`·`dev` 직접 수정, PR 병합, 배포 명령 실행은 하지 않습니다.
+
+자동 배포는 기존 파이프라인을 따릅니다.
+어떤 push·PR·merge가 어느 환경에 연결되는지는 실제 설정에서 확인합니다.
+`dev` 병합을 운영 배포 완료로 간주하지 않습니다.
+
+보호 파일과 작업 범위 등 세부 제한은 `AGENTS.md`를 따릅니다.
+
+## Figma 에셋
+
+임시 Figma 에셋 URL은 만료될 수 있으므로 로컬 에셋으로 관리합니다.
+
+```bash
+pnpm assets:check
+pnpm assets:sync
+```
+
+- `assets:check`: 임시 URL 접근 상태 확인. 파일 변경 없음.
+- `assets:sync`: `public/figma/`에 저장하고 소스 URL을 로컬 경로로 교체.
+
+만료된 에셋은 해당 Figma 노드에서 다시 내보낸 뒤 동기화합니다.
