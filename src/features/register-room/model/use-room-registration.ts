@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
   type GuestOption,
@@ -10,18 +10,35 @@ import {
 } from "./room-intake.types";
 import { validateRegistrationStep } from "./room-registration.schema";
 
-export function useRoomRegistration() {
+interface RoomRegistrationOptions {
+  submitRegistration?: (values: RoomRegistrationValues) => Promise<void>;
+}
+
+// API 연결 전에는 기존 완료 화면 미리보기만 제공한다. 실제 저장은 하지 않는다.
+function previewRegistration() {
+  return Promise.resolve();
+}
+
+export function useRoomRegistration({
+  submitRegistration = previewRegistration,
+}: RoomRegistrationOptions = {}) {
   const [values, setValues] = useState<RoomRegistrationValues>(initialRegistrationValues);
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<RegistrationErrors>({});
   const [consentOpen, setConsentOpen] = useState(false);
   const [consentAgreed, setConsentAgreed] = useState(false);
-  const [completed, setCompleted] = useState(false);
+  const [submissionStatus, setSubmissionStatus] = useState<
+    "idle" | "pending" | "error" | "success"
+  >("idle");
+  const submissionLock = useRef(false);
+  const completed = submissionStatus === "success";
+  const isSubmitting = submissionStatus === "pending";
 
   function updateValue<Key extends keyof RoomRegistrationValues>(
     key: Key,
     value: RoomRegistrationValues[Key],
   ) {
+    if (submissionLock.current) return;
     setValues((previous) => ({
       ...previous,
       [key]: value,
@@ -31,6 +48,7 @@ export function useRoomRegistration() {
     }));
     setErrors((previous) => ({ ...previous, [key]: undefined }));
     setConsentAgreed(false);
+    setSubmissionStatus("idle");
   }
 
   function toggleOption(option: GuestOption) {
@@ -46,6 +64,7 @@ export function useRoomRegistration() {
   }
 
   function advance() {
+    if (submissionLock.current || completed) return;
     const nextErrors = validateRegistrationStep(step, values);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -65,6 +84,7 @@ export function useRoomRegistration() {
   }
 
   function decideAfterConsultation() {
+    if (submissionLock.current) return;
     const next = { ...values, decideLater: true };
     const nextErrors = validateRegistrationStep(5, next);
     setValues(next);
@@ -74,16 +94,36 @@ export function useRoomRegistration() {
   }
 
   function goBack() {
+    if (submissionLock.current) return;
     setStep((current) => Math.max(0, current - 1));
     setErrors({});
   }
 
-  function confirmRegistration() {
-    if (!consentAgreed) return;
-    // 화면 구현 범위: 동의 확인 후 완료 화면만 표시하며 저장 요청은 하지 않는다.
-    setCompleted(true);
+  async function confirmRegistration() {
+    if (!consentOpen || !consentAgreed || submissionLock.current || completed) return;
+    // React가 비활성 상태를 렌더링하기 전의 연속 클릭도 차단한다.
+    submissionLock.current = true;
+    setSubmissionStatus("pending");
+    try {
+      await submitRegistration(values);
+      setSubmissionStatus("success");
+      setConsentOpen(false);
+      setValues(initialRegistrationValues);
+    } catch {
+      setSubmissionStatus("error");
+      // 성공 후에는 잠금을 유지해 완료 화면 렌더링 전의 재호출도 막는다.
+      submissionLock.current = false;
+    }
+  }
+
+  function updateConsentAgreed(agreed: boolean) {
+    if (submissionLock.current) return;
+    setConsentAgreed(agreed);
+  }
+
+  function closeConsent() {
+    if (submissionLock.current) return;
     setConsentOpen(false);
-    setValues(initialRegistrationValues);
   }
 
   return {
@@ -91,6 +131,8 @@ export function useRoomRegistration() {
     step,
     errors,
     completed,
+    isSubmitting,
+    submissionFailed: submissionStatus === "error",
     consentOpen,
     consentAgreed,
     updateValue,
@@ -99,7 +141,7 @@ export function useRoomRegistration() {
     goBack,
     decideAfterConsultation,
     confirmRegistration,
-    setConsentAgreed,
-    closeConsent: () => setConsentOpen(false),
+    setConsentAgreed: updateConsentAgreed,
+    closeConsent,
   };
 }

@@ -18,7 +18,7 @@ export function RoomRegistrationComplete({ titleRef }: RoomRegistrationCompleteP
       </div>
       <h1 id="registration-complete-title" tabIndex={-1} ref={titleRef} className={styles.question}>
         <span>방 정보가</span>
-        <span> 등록되었어요.</span>
+        <span> 전송됐어요</span>
       </h1>
       <div className={styles.channelBox}>
         <a

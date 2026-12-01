@@ -32,6 +32,7 @@ export function RoomRegistrationForm() {
     <>
       <form
         className={styles.form}
+        aria-busy={model.isSubmitting}
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -54,15 +55,26 @@ export function RoomRegistrationForm() {
                 ))}
               </div>
             </div>
-            <h1 tabIndex={-1} ref={titleRef} className={styles.question}>
-              {registrationQuestions[step].map((line, index) => (
-                <span key={line}>
-                  {index > 0 ? " " : ""}
-                  {line}
-                </span>
-              ))}
-            </h1>
-            <fieldset className={styles.stepFields}>
+            <div className={styles.questionGroup}>
+              <h1 tabIndex={-1} ref={titleRef} className={styles.question}>
+                {registrationQuestions[step].map((line, index) => (
+                  <span key={line}>
+                    {index > 0 ? " " : ""}
+                    {line}
+                  </span>
+                ))}
+              </h1>
+              {step === 6 && (
+                <p id="room-intake-contact-guide" className={styles.contactGuide}>
+                  대리인의 연락처도 입력할 수 있어요.
+                </p>
+              )}
+            </div>
+            <fieldset
+              className={styles.stepFields}
+              disabled={model.isSubmitting}
+              aria-describedby={step === 6 ? "room-intake-contact-guide" : undefined}
+            >
               <RoomRegistrationStep model={model} />
             </fieldset>
           </div>
@@ -73,14 +85,14 @@ export function RoomRegistrationForm() {
               <BtnCta
                 variant="stroke"
                 className={styles.previous}
-
+                disabled={model.isSubmitting}
                 onClick={goBack}
               >
                 이전
               </BtnCta>
             )}
-            <BtnCta type="submit" className={styles.next}>
-              {step === 6 ? "방 정보 등록하기" : "다음"}
+            <BtnCta type="submit" className={styles.next} disabled={model.isSubmitting}>
+              {step === 6 ? "방 정보 전송하기" : "다음"}
             </BtnCta>
           </div>
         </div>

@@ -19,15 +19,35 @@ export function RoomRegistrationConsent({ model }: RoomRegistrationConsentProps)
       open={model.consentOpen}
       onClose={model.closeConsent}
       title="개인정보 수집·이용 동의"
-      classNames={{ panel: styles.consentPanel, title: styles.consentTitle }}
+      closeIcon={<span className={styles.consentClose}>닫기</span>}
+      classNames={{
+        panel: styles.consentPanel,
+        title: styles.consentTitle,
+        closeButton: model.isSubmitting ? styles.consentClosePending : undefined,
+      }}
       footer={
-        <BtnCta
-          className={styles.next}
-          disabled={!model.consentAgreed}
-          onClick={model.confirmRegistration}
-        >
-          동의하고 등록하기
-        </BtnCta>
+        <div className={styles.submissionActions}>
+          {model.submissionFailed && (
+            <p id="room-intake-submission-error" className={styles.error} role="alert">
+              전송하지 못했어요. 입력한 내용은 그대로예요. 다시 시도해 주세요.
+            </p>
+          )}
+          <BtnCta
+            className={styles.next}
+            disabled={!model.consentAgreed}
+            loading={model.isSubmitting}
+            aria-describedby={model.submissionFailed ? "room-intake-submission-error" : undefined}
+            onClick={() => {
+              void model.confirmRegistration();
+            }}
+          >
+            {model.isSubmitting
+              ? "전송 중이에요"
+              : model.submissionFailed
+                ? "다시 전송하기"
+                : "동의하고 전송하기"}
+          </BtnCta>
+        </div>
       }
     >
       <dl className={styles.privacyDetails}>
@@ -52,6 +72,7 @@ export function RoomRegistrationConsent({ model }: RoomRegistrationConsentProps)
           id="room-intake-consent"
           size="24"
           checked={model.consentAgreed}
+          disabled={model.isSubmitting}
           onChange={(event) => model.setConsentAgreed(event.target.checked)}
         />
         <label htmlFor="room-intake-consent">개인정보 수집·이용에 동의합니다.</label>
