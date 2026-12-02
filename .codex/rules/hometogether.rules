@@ -1,0 +1,63 @@
+# main/dev 직접 push 차단
+prefix_rule(
+    pattern = ["git", "push", "origin", ["main", "dev"]],
+    decision = "forbidden",
+    justification = "main/dev 직접 push 금지. 작업 브랜치에 push 후 PR을 올리세요.",
+    match = [["git", "push", "origin", "main"], ["git", "push", "origin", "dev"]],
+)
+
+# force push 차단
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease"]],
+    decision = "forbidden",
+    justification = "force push 금지.",
+)
+
+# 히스토리 변경 / 브랜치 삭제 차단
+prefix_rule(
+    pattern = ["git", ["merge", "rebase"]],
+    decision = "forbidden",
+    justification = "merge/rebase는 관리자만 합니다.",
+)
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden",
+)
+prefix_rule(
+    pattern = ["git", "branch", ["-D", "-d", "--delete"]],
+    decision = "forbidden",
+)
+
+# main/dev로 이동 차단
+prefix_rule(
+    pattern = ["git", ["checkout", "switch"], ["main", "dev"]],
+    decision = "forbidden",
+    justification = "main/dev에서 작업 금지. dev에서 새 작업 브랜치를 만드세요.",
+)
+
+# PR merge, 배포 차단
+prefix_rule(
+    pattern = ["gh", "pr", "merge"],
+    decision = "forbidden",
+    justification = "PR merge는 관리자만 합니다.",
+)
+prefix_rule(
+    pattern = ["vercel"],
+    decision = "forbidden",
+)
+prefix_rule(
+    pattern = ["npx", "vercel"],
+    decision = "forbidden",
+)
+
+# 작업 브랜치 push는 허용 (main/dev, force push는 위 forbidden 규칙이 우선)
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "allow",
+)
+
+# PR 생성은 매번 확인
+prefix_rule(
+    pattern = ["gh", "pr", "create"],
+    decision = "prompt",
+)
