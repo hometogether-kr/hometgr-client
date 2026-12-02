@@ -1,5 +1,7 @@
 # 간편 방 등록 화면 구현
 
+2026-12-02 후속 작업에서 최종 접수 API를 연결했다. 아래 내용은 초기 화면 구현 기록이며, 현재 연동 구조와 운영 전제는 [API 연동 기록](./room-register-api-integration.md)을 기준으로 확인한다.
+
 - 브랜치: `feature/room-register` (최신 `dev`, 기준 커밋 `b4febba`)
 - 운영 예정 주소: `https://hometogether.kr/room-register`
 - 범위: 모바일·데스크톱 7단계 입력, 동의 팝업, 완료 화면의 프런트 구현만 포함.

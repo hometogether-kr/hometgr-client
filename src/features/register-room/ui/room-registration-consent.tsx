@@ -29,7 +29,7 @@ export function RoomRegistrationConsent({ model }: RoomRegistrationConsentProps)
         <div className={styles.submissionActions}>
           {model.submissionFailed && (
             <p id="room-intake-submission-error" className={styles.error} role="alert">
-              전송하지 못했어요. 입력한 내용은 그대로예요. 다시 시도해 주세요.
+              {model.submissionError}
             </p>
           )}
           <BtnCta

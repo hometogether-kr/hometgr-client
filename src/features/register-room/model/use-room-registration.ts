@@ -2,25 +2,24 @@
 
 import { useRef, useState } from "react";
 
+import { createRoomIntake } from "../api/create-room-intake.api";
+import type { RoomIntakeSubmission } from "../api/room-intake.mapper";
+import type { RoomIntakeReceipt } from "../api/room-intake.schema";
 import {
   type GuestOption,
   initialRegistrationValues,
   type RegistrationErrors,
   type RoomRegistrationValues,
 } from "./room-intake.types";
+import { getRoomIntakeErrorMessage } from "./room-intake-error";
 import { validateRegistrationStep } from "./room-registration.schema";
 
 interface RoomRegistrationOptions {
-  submitRegistration?: (values: RoomRegistrationValues) => Promise<void>;
-}
-
-// API 연결 전에는 기존 완료 화면 미리보기만 제공한다. 실제 저장은 하지 않는다.
-function previewRegistration() {
-  return Promise.resolve();
+  submitRegistration?: (input: RoomIntakeSubmission) => Promise<RoomIntakeReceipt>;
 }
 
 export function useRoomRegistration({
-  submitRegistration = previewRegistration,
+  submitRegistration = createRoomIntake,
 }: RoomRegistrationOptions = {}) {
   const [values, setValues] = useState<RoomRegistrationValues>(initialRegistrationValues);
   const [step, setStep] = useState(0);
@@ -31,6 +30,8 @@ export function useRoomRegistration({
     "idle" | "pending" | "error" | "success"
   >("idle");
   const submissionLock = useRef(false);
+  const requestId = useRef<string | null>(null);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const completed = submissionStatus === "success";
   const isSubmitting = submissionStatus === "pending";
 
@@ -49,6 +50,8 @@ export function useRoomRegistration({
     setErrors((previous) => ({ ...previous, [key]: undefined }));
     setConsentAgreed(false);
     setSubmissionStatus("idle");
+    setSubmissionError(null);
+    requestId.current = null;
   }
 
   function toggleOption(option: GuestOption) {
@@ -90,6 +93,9 @@ export function useRoomRegistration({
     setValues(next);
     setErrors(nextErrors);
     setConsentAgreed(false);
+    setSubmissionStatus("idle");
+    setSubmissionError(null);
+    requestId.current = null;
     if (Object.keys(nextErrors).length === 0) setStep(6);
   }
 
@@ -104,13 +110,17 @@ export function useRoomRegistration({
     // React가 비활성 상태를 렌더링하기 전의 연속 클릭도 차단한다.
     submissionLock.current = true;
     setSubmissionStatus("pending");
+    setSubmissionError(null);
     try {
-      await submitRegistration(values);
+      // 응답이 유실돼도 같은 키로 재시도해 중복 저장을 막는다.
+      requestId.current ??= crypto.randomUUID();
+      await submitRegistration({ values, requestId: requestId.current, consentAgreed });
       setSubmissionStatus("success");
       setConsentOpen(false);
       setValues(initialRegistrationValues);
-    } catch {
+    } catch (error) {
       setSubmissionStatus("error");
+      setSubmissionError(getRoomIntakeErrorMessage(error));
       // 성공 후에는 잠금을 유지해 완료 화면 렌더링 전의 재호출도 막는다.
       submissionLock.current = false;
     }
@@ -133,6 +143,7 @@ export function useRoomRegistration({
     completed,
     isSubmitting,
     submissionFailed: submissionStatus === "error",
+    submissionError,
     consentOpen,
     consentAgreed,
     updateValue,
