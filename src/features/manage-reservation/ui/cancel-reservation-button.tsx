@@ -1,86 +1,193 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { ApiError } from "@/shared/api";
+import {
+  canUseVisitAction,
+  isVisitStateError,
+  visitCommandErrorMessage,
+  type VisitReservationDetail,
+} from "@/domains/reservation";
 import { ROUTES } from "@/shared/config";
 import { BtnCta } from "@/shared/ui/btn-cta";
 import { Modal } from "@/shared/ui/modal";
+import { TextArea } from "@/shared/ui/text-area";
 import { useToast } from "@/shared/ui/toast";
 
 import { useCancelReservation } from "../model/use-cancel-reservation";
 
-export interface CancelReservationButtonProps {
-  reservationId: string;
-  className?: string;
-}
+const linkStyle =
+  "block rounded-xl border border-grayscale-200 px-5 py-3 text-center font-semibold text-primary-600 hover:bg-grayscale-70";
+type CancellationMode = "withdraw" | "cancel" | "change";
+const cancellationCopy = {
+  withdraw: {
+    button: "신청 철회",
+    title: "방문 신청을 철회할까요?",
+    description: "이 신청이 종료돼요. 다시 방문하려면 새로 신청해 주세요.",
+  },
+  cancel: {
+    button: "예약 취소",
+    title: "방문 예약을 취소할까요?",
+    description: "확정된 방문 일정이 취소돼요.",
+  },
+  change: {
+    button: "예약 취소 후 새로 신청",
+    title: "기존 예약을 취소하고 다시 신청할까요?",
+    description: "기존 일정은 먼저 취소되며, 새 일정은 집주인의 승인을 받아야 해요.",
+  },
+};
 
-/**
- * 예약 취소 버튼 + 확인 모달 (Figma 5.1.1 사이드 패널의 "예약 취소")
- *
- * 확인 시 예약 취소 API를 호출하고 성공한 경우에만 목록으로 돌아갑니다.
- */
-export function CancelReservationButton({
-  reservationId,
-  className,
-}: CancelReservationButtonProps) {
+export function StudentReservationActions({
+  reservation,
+  account,
+  serverTime,
+  refresh,
+}: {
+  reservation: VisitReservationDetail;
+  account: string;
+  serverTime: number;
+  refresh: () => Promise<unknown>;
+}) {
   const router = useRouter();
   const { showToast } = useToast();
-  const { cancelReservation, isCancelling } = useCancelReservation();
-  const [open, setOpen] = useState(false);
+  const mutation = useCancelReservation(account, reservation.id);
+  const [mode, setMode] = useState<CancellationMode | null>(null);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const { actions, status, room, review } = reservation;
+  const canCancel = canUseVisitAction(actions.cancel, serverTime);
+  const canChange = canUseVisitAction(actions.cancelAndReapply, serverTime);
+  const canReapply =
+    room.availableForRequest &&
+    (reservation.reapplicationRecommended ||
+      ["cancelled", "rejected", "expired", "completed"].includes(status));
+  const canReview =
+    review.visitId && (review.submitted || canUseVisitAction(actions.writeReview, serverTime));
+  const requestHref = ROUTES.newRoomReservation(room.id);
+  const activeCopy = mode ? cancellationCopy[mode] : null;
+  const modeAllowed = mode === "change" ? canChange : canCancel;
+  const trimmed = message.trim();
+  const tooLong = Array.from(trimmed).length > 1000;
 
-  const confirmCancel = async () => {
+  function open(next: CancellationMode) {
+    setMessage("");
+    setError("");
+    setMode(next);
+  }
+
+  async function confirm() {
+    if (!mode || !modeAllowed || tooLong || mutation.isPending) return;
+    setError("");
     try {
-      await cancelReservation(reservationId);
-      setOpen(false);
-      showToast("예약을 취소했어요.", { variant: "success" });
-      router.push(ROUTES.reservations);
-    } catch (error) {
-      showToast(error instanceof ApiError ? error.message : "예약을 취소하지 못했어요.", {
-        variant: "error",
+      await mutation.mutateAsync({
+        expectedVersion: reservation.version,
+        ...(trimmed ? { message: trimmed } : {}),
       });
+      setMode(null);
+      showToast(mode === "withdraw" ? "방문 신청을 철회했어요." : "방문 예약을 취소했어요.", {
+        variant: "success",
+      });
+      if (mode === "change") router.push(requestHref);
+    } catch (cause) {
+      setError(
+        visitCommandErrorMessage(cause, "방문 예약을 취소하지 못했어요. 다시 시도해 주세요."),
+      );
+      if (isVisitStateError(cause)) await refresh();
     }
-  };
+  }
 
   return (
-    <>
-      <BtnCta variant="emphasize" size="xl" className={className} onClick={() => setOpen(true)}>
-        예약 취소
-      </BtnCta>
-      <Modal
-        open={open}
-        onClose={() => {
-          if (!isCancelling) setOpen(false);
-        }}
-        title="예약을 취소할까요?"
-        footer={
-          <div className="flex gap-3">
-            <BtnCta
-              variant="stroke"
-              size="l"
-              className="flex-1"
-              disabled={isCancelling}
-              onClick={() => setOpen(false)}
-            >
-              닫기
-            </BtnCta>
-            <BtnCta
-              variant="emphasize"
-              size="l"
-              className="flex-1"
-              loading={isCancelling}
-              onClick={() => void confirmCancel()}
-            >
-              {isCancelling ? "취소 중..." : "예약 취소"}
-            </BtnCta>
-          </div>
-        }
-      >
-        <p className="text-body-2 text-grayscale-600">
-          취소하면 이 방문 일정이 사라져요. 다시 방문하려면 매물에서 예약을 새로 신청해야 합니다.
-        </p>
-      </Modal>
-    </>
+    <div className="space-y-3">
+      {canReview && (
+        <Link href={ROUTES.reservationReview(reservation.id)} className={linkStyle}>
+          {review.submitted ? "작성한 후기 보기" : "방문 후기 작성"}
+        </Link>
+      )}
+      {canChange && (
+        <BtnCta variant="stroke" className="w-full" onClick={() => open("change")}>
+          {cancellationCopy.change.button}
+        </BtnCta>
+      )}
+      {canCancel && (
+        <BtnCta
+          variant="emphasize"
+          className="w-full"
+          onClick={() => open(status === "pending" ? "withdraw" : "cancel")}
+        >
+          {status === "pending" ? cancellationCopy.withdraw.button : cancellationCopy.cancel.button}
+        </BtnCta>
+      )}
+      {status === "confirmed" && !canCancel && (
+        <div className="space-y-1 rounded-xl bg-grayscale-70 p-3 text-label-1 text-grayscale-700">
+          <p>온라인 취소 가능 시간이 지났어요.</p>
+          <a
+            className="font-semibold text-primary-600 underline"
+            href="https://pf.kakao.com/_BKlhX/chat"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            카카오 채널로 문의
+          </a>
+        </div>
+      )}
+      {canReapply && (
+        <Link href={requestHref} className={linkStyle}>
+          방문 예약 다시 신청
+        </Link>
+      )}
+      {activeCopy && (
+        <Modal
+          open
+          title={activeCopy.title}
+          onClose={() => {
+            if (!mutation.isPending) setMode(null);
+          }}
+          footer={
+            <div className="flex flex-wrap gap-2">
+              <BtnCta
+                variant="stroke"
+                className="flex-1"
+                disabled={mutation.isPending}
+                onClick={() => setMode(null)}
+              >
+                닫기
+              </BtnCta>
+              <BtnCta
+                variant="emphasize"
+                className="flex-1"
+                loading={mutation.isPending}
+                disabled={!modeAllowed || tooLong}
+                onClick={() => void confirm()}
+              >
+                {activeCopy.button}
+              </BtnCta>
+            </div>
+          }
+        >
+          <p className="text-body-2 text-grayscale-700">{activeCopy.description}</p>
+          <TextArea
+            label="사유 (선택)"
+            size="m"
+            value={message}
+            maxLength={2000}
+            disabled={mutation.isPending}
+            onChange={(event) => setMessage(event.target.value)}
+            error={tooLong ? "사유를 1,000자 이내로 입력해 주세요." : undefined}
+          />
+          {error && (
+            <p role="alert" className="text-body-2 text-system-error">
+              {error}
+            </p>
+          )}
+          {!error && !modeAllowed && (
+            <p role="status" className="text-body-2 text-grayscale-700">
+              예약 상태가 바뀌어 이 작업을 진행할 수 없어요.
+            </p>
+          )}
+        </Modal>
+      )}
+    </div>
   );
 }

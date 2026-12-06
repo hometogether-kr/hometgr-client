@@ -2,22 +2,16 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { reservationQueryKeys } from "@/domains/reservation";
+import { updateVisitReservation, useVisitRequestKey } from "@/domains/reservation";
 
-import { cancelReservation } from "../api/cancel-reservation.api";
+import { cancelStudentReservation } from "../api/cancel-reservation.api";
 
-export function useCancelReservation() {
-  const queryClient = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: cancelReservation,
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: reservationQueryKeys.all,
-      }),
+export function useCancelReservation(account: string, reservationId: string) {
+  const client = useQueryClient();
+  const requestKey = useVisitRequestKey();
+  return useMutation({
+    mutationFn: (body: { expectedVersion: number; message?: string }) =>
+      cancelStudentReservation(reservationId, body, requestKey(body)),
+    onSuccess: (result) => updateVisitReservation(client, "student", account, result),
   });
-
-  return {
-    cancelReservation: mutation.mutateAsync,
-    isCancelling: mutation.isPending,
-  };
 }

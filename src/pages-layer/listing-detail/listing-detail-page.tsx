@@ -10,6 +10,7 @@ import {
 } from "@/domains/listing";
 import { useSession } from "@/domains/user";
 import { LoginPromptModal } from "@/features/prompt-login";
+import { VisitRequestEntry } from "@/features/request-visit";
 import { ROUTES } from "@/shared/config";
 import { BackLink } from "@/shared/ui/back-link";
 import { SiteLayout } from "@/widgets/site-layout";
@@ -109,9 +110,12 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
           </div>
 
           {canViewMemberDetail ? (
-            <PriceSidebarMember price={room.price} canRequestVisit={room.canRequestVisit} />
+            <PriceSidebarMember
+              price={room.price}
+              visitAction={<VisitRequestEntry roomId={room.id} />}
+            />
           ) : (
-            <PriceSidebarGuest price={room.price} />
+            <PriceSidebarGuest price={room.price} visitHref={ROUTES.newRoomReservation(room.id)} />
           )}
         </div>
       </div>

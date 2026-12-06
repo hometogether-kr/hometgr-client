@@ -1,31 +1,67 @@
-import type { RoomDetail } from "@/domains/listing";
-import { createVisitDateOptions, VisitSlotPicker } from "@/features/request-visit";
+"use client";
+
+import { useVisitContext } from "@/domains/reservation";
+import { useSession } from "@/domains/user";
+import { VisitRequestUnavailable, VisitSlotPicker } from "@/features/request-visit";
+import { ApiError } from "@/shared/api";
+import { BtnCta } from "@/shared/ui/btn-cta";
 import { SiteLayout } from "@/widgets/site-layout";
 
 import { RoomReservationSummary } from "./room-reservation-summary";
 
-export interface VisitRequestPageProps {
-  room: RoomDetail;
-}
-
-export function VisitRequestPage({ room }: VisitRequestPageProps) {
-  const dateOptions = createVisitDateOptions();
+export function VisitRequestPage({ roomId }: { roomId: string }) {
+  const { session, isLoading } = useSession();
+  const user = session.user;
+  const account = user ? `${user.id}:${user.role}` : "anonymous";
+  const query = useVisitContext(roomId, account, !isLoading);
+  const context = query.data;
+  const unavailable = query.error instanceof ApiError && query.error.kind === "notFound";
 
   return (
     <SiteLayout showFooter={false}>
       <div className="mx-auto flex w-full max-w-[1176px] flex-1 flex-col px-4 py-10 md:px-6 md:py-20">
-        <header className="mb-8 md:mb-10">
-          <h1 className="text-heading-1 font-bold text-grayscale-900 md:text-title-1">
-            방문 예약 신청
-          </h1>
-          <p className="mt-2 text-body-2 text-grayscale-500 md:text-body-1">
-            방문하기 좋은 날짜와 시간을 선택해 주세요.
+        <h1 className="mb-8 text-heading-1 font-bold text-grayscale-900 md:text-title-1">
+          방문 예약 신청
+        </h1>
+        {query.isPending ? (
+          <p role="status" className="rounded-[20px] bg-white p-5 md:p-10">
+            방문 가능 시간을 불러오고 있어요.
           </p>
-        </header>
-        <div className="space-y-5 md:space-y-6">
-          <RoomReservationSummary room={room} />
-          <VisitSlotPicker roomId={room.id} dateOptions={dateOptions} />
-        </div>
+        ) : query.error || !context ? (
+          <section className="space-y-4 rounded-[20px] bg-white p-5 md:p-10">
+            <p role="alert">
+              {unavailable
+                ? "현재 이 매물은 방문 예약을 신청할 수 없어요."
+                : "방문 가능 시간을 불러오지 못했어요."}
+            </p>
+            {!unavailable && (
+              <BtnCta
+                variant="stroke"
+                loading={query.isFetching}
+                onClick={() => void query.refetch()}
+              >
+                다시 불러오기
+              </BtnCta>
+            )}
+          </section>
+        ) : (
+          <div className="space-y-5 md:space-y-6">
+            <RoomReservationSummary room={context.room} />
+            {context.canRequestVisit ? (
+              <VisitSlotPicker
+                key={account}
+                account={account}
+                context={context}
+                refreshContext={async () => {
+                  const result = await query.refetch();
+                  return result.isSuccess ? result.data : undefined;
+                }}
+              />
+            ) : (
+              <VisitRequestUnavailable context={context} />
+            )}
+          </div>
+        )}
       </div>
     </SiteLayout>
   );

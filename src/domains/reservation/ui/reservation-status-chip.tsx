@@ -1,31 +1,25 @@
 import { cn } from "@/shared/lib/cn";
 
-import type { ReservationStatus } from "../model/reservation.types";
-import { getReservationStatusDisplay } from "../model/reservation-status";
+import { type VisitStatus, visitStatusLabels } from "../model/visit-reservation";
 
-export interface ReservationStatusChipProps {
-  status: ReservationStatus;
-}
+const tones: Record<VisitStatus, string> = {
+  pending: "bg-primary-100 text-primary-700",
+  confirmed: "bg-primary-500 text-white",
+  completed: "bg-grayscale-100 text-grayscale-800",
+  cancelled: "bg-grayscale-100 text-grayscale-700",
+  rejected: "bg-grayscale-100 text-grayscale-700",
+  expired: "bg-grayscale-100 text-grayscale-700",
+};
 
-const toneClasses = {
-  pending: "border-status-pending-border bg-status-pending-soft text-status-pending",
-  confirmed: "border-primary-200 bg-primary-50 text-primary-600",
-  visited: "border-grayscale-300 bg-grayscale-70 text-grayscale-700",
-  closed: "border-grayscale-200 bg-grayscale-100 text-grayscale-500",
-} as const;
-
-export function ReservationStatusChip({ status }: ReservationStatusChipProps) {
-  const display = getReservationStatusDisplay(status);
-
+export function ReservationStatusChip({ status }: { status: VisitStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-label-2 font-semibold",
-        toneClasses[display.tone],
+        "inline-flex h-8 items-center rounded-full px-3 text-label-2 font-semibold",
+        tones[status],
       )}
     >
-      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-      {display.label}
+      {visitStatusLabels[status]}
     </span>
   );
 }

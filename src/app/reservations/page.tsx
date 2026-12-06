@@ -19,5 +19,5 @@ export default async function Page({ searchParams }: PageProps) {
   const activeTab = normalizeReservationTab(query.status);
   const requestedPage = normalizeReservationPage(query.page);
 
-  return <ReservationsPage activeTab={activeTab} requestedPage={requestedPage} />;
+  return <ReservationsPage viewer="student" activeTab={activeTab} requestedPage={requestedPage} />;
 }

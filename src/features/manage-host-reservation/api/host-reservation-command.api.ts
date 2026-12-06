@@ -1,30 +1,30 @@
-import { z } from "zod";
+import type { z } from "zod";
 
-import { rejectReasonDtoSchema, reservationResponseDtoSchema } from "@/domains/reservation";
+import {
+  hostVisitDetailSchema,
+  rejectReasonDtoSchema,
+  toVisitReservationResult,
+} from "@/domains/reservation";
 import { apiRequest } from "@/shared/api";
 
-const rejectHostReservationInputSchema = z.object({
-  reservationId: z.uuid(),
-  reason: rejectReasonDtoSchema,
-  message: z.string().trim().min(1).max(2000).optional(),
-});
+export type HostRejectReason = z.infer<typeof rejectReasonDtoSchema>;
+type Version = { expectedVersion: number };
+export type HostVisitCommand =
+  | { action: "acceptances"; body: Version & { candidateSlot: number } }
+  | { action: "rejections"; body: Version & { reason: HostRejectReason; message: string } }
+  | { action: "cancellations"; body: Version & { message: string } };
 
-export type RejectHostReservationInput = z.infer<typeof rejectHostReservationInputSchema>;
-
-export function acceptHostReservation(reservationId: string) {
-  return apiRequest({
+export async function sendHostVisitCommand(
+  reservationId: string,
+  command: HostVisitCommand,
+  requestKey: string,
+) {
+  const dto = await apiRequest({
     method: "POST",
-    path: `/host/reservations/${encodeURIComponent(reservationId)}/acceptances`,
-    schema: reservationResponseDtoSchema,
+    path: `/host/reservations/${encodeURIComponent(reservationId)}/${command.action}`,
+    body: command.body,
+    headers: { "Idempotency-Key": requestKey },
+    schema: hostVisitDetailSchema,
   });
-}
-
-export function rejectHostReservation(input: RejectHostReservationInput) {
-  const { reservationId, reason, message } = rejectHostReservationInputSchema.parse(input);
-  return apiRequest({
-    method: "POST",
-    path: `/host/reservations/${encodeURIComponent(reservationId)}/rejections`,
-    body: { reason, ...(message ? { message } : {}) },
-    schema: reservationResponseDtoSchema,
-  });
+  return toVisitReservationResult(dto);
 }

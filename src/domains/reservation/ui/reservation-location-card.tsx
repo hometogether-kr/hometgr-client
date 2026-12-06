@@ -1,38 +1,36 @@
-export interface ReservationLocationCardProps {
-  /**
-   * - "locked": 방문 확정 전 — 주소를 가리고 안내 문구만 (Figma 5.1.1)
-   * - "address": 방문 확정 후 — 상세 주소 공개 (Figma 5.1.2)
-   */
-  variant: "locked" | "address";
-  address: string;
-}
+import { formatReservationDateTime } from "../lib/format-reservation-date";
+import type { VisitReservationDetail } from "../model/visit-reservation";
 
-/**
- * 위치 카드 (Figma 5.1.1~5.1.2 "위치")
- *
- * 지도 블록은 좌표 API 연동 전까지 Figma의 회색 플레이스홀더를 그대로 둡니다.
- */
-export function ReservationLocationCard({ variant, address }: ReservationLocationCardProps) {
+export function ReservationLocationCard({
+  address,
+  region,
+  serverTime,
+  pending,
+}: {
+  address: VisitReservationDetail["address"];
+  region: string;
+  serverTime: number;
+  pending: boolean;
+}) {
+  const accessUntil = address.fullAccessUntilExclusive;
+  const fullAddress = accessUntil && serverTime < Date.parse(accessUntil) ? address.full : null;
+  const location = fullAddress || address.building || address.approximate || region;
+  if (!location) return null;
   return (
-    <section className="flex flex-col gap-5 rounded-[20px] border-[1.4px] border-grayscale-200 bg-white px-9 py-8">
-      {variant === "address" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-title-3 font-semibold text-grayscale-900">위치</h2>
-          <p className="text-headline-1 font-medium text-grayscale-600">{address}</p>
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <h2 className="text-title-3 font-semibold text-grayscale-900">위치</h2>
-          <p className="text-body-2 font-medium text-grayscale-600">
-            정확한 주소는 방문 확정 시 제공됩니다.
-          </p>
-        </div>
+    <section className="space-y-2 rounded-[20px] border border-grayscale-200 bg-white p-5 md:p-7">
+      <h2 className="text-headline-1 font-semibold text-grayscale-900">방문 위치</h2>
+      <p className="text-body-1 break-words text-grayscale-800">{location}</p>
+      {fullAddress && accessUntil && (
+        <p className="mt-2 text-label-1 text-grayscale-600">
+          상세 주소는 <time dateTime={accessUntil}>{formatReservationDateTime(accessUntil)}</time>
+          까지 확인할 수 있어요.
+        </p>
       )}
-      <div className="flex h-[280px] w-full items-center justify-center rounded-xl bg-[#9f9f9f] md:h-[441px]">
-        <span className="border border-solid border-[#cfc4c5] bg-white px-[9px] py-[5px] text-[14px] font-bold tracking-[0.28px] text-[#5e5e5e]">
-          Map Data: Seoul
-        </span>
-      </div>
+      {pending && !fullAddress && (
+        <p className="mt-2 text-label-1 text-grayscale-600">
+          방문이 확정되면 상세 주소를 확인할 수 있어요.
+        </p>
+      )}
     </section>
   );
 }

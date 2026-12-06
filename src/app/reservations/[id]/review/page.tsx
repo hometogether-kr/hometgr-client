@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { z } from "zod";
 
 import { VisitReviewPage } from "@/pages-layer/reservation-detail";
 
@@ -12,5 +14,6 @@ interface PageProps {
 
 export default async function Page({ params }: PageProps) {
   const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
   return <VisitReviewPage reservationId={id} />;
 }
