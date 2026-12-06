@@ -109,7 +109,11 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
           </div>
 
           {canViewMemberDetail ? (
-            <PriceSidebarMember price={room.price} canRequestVisit={room.canRequestVisit} />
+            <PriceSidebarMember
+              roomId={room.id}
+              price={room.price}
+              canRequestVisit={room.canRequestVisit}
+            />
           ) : (
             <PriceSidebarGuest price={room.price} />
           )}
