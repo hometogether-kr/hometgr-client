@@ -12,12 +12,14 @@ import { contractCardClass, ContractLayout, ContractNotice } from "./contract-la
 interface ContractAccessProps {
   role: ContractRole;
   returnTo: string;
+  section?: { title: string; href: string };
   children: (user: { id: string; name: string | null }) => ReactNode;
 }
 
-export function ContractAccess({ role, returnTo, children }: ContractAccessProps) {
+export function ContractAccess({ role, returnTo, section, children }: ContractAccessProps) {
   const { isLoading, isAuthenticated, session } = useSession();
-  const listHref = role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList;
+  const listHref =
+    section?.href ?? (role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList);
 
   if (!isLoading && isAuthenticated && session.user?.role === role) {
     return children(session.user);
@@ -25,7 +27,11 @@ export function ContractAccess({ role, returnTo, children }: ContractAccessProps
 
   const loginSearch = new URLSearchParams({ mode: role === "host" ? "host" : "guest", returnTo });
   return (
-    <ContractLayout title="계약서 관리" listHref={listHref}>
+    <ContractLayout
+      title={section?.title ?? "계약서 관리"}
+      listHref={listHref}
+      sectionLabel={section?.title}
+    >
       <div className={contractCardClass}>
         {isLoading ? (
           <ContractNotice>계약 정보를 불러오고 있어요.</ContractNotice>

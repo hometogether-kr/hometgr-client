@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import {
@@ -353,6 +354,16 @@ function ContractDetailContent({
             )}
             {actions}
           </>
+        )}
+        {canViewBilling && (
+          <div className="flex justify-end px-3">
+            <Link
+              href={ROUTES.settlements.forContract(role, contract.id)}
+              className="inline-flex min-h-11 items-center rounded-xl border border-primary-200 px-5 text-label-1 font-semibold text-primary-600 hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-primary-500"
+            >
+              정산 관리
+            </Link>
+          </div>
         )}
       </div>
 

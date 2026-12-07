@@ -164,6 +164,8 @@ export function ContractNotice({
 interface ContractLayoutProps {
   title: string;
   listHref: string;
+  sectionLabel?: string;
+  titleAction?: ReactNode;
   back?: { href: string; text: string };
   step?: number;
   focusTitle?: boolean;
@@ -177,6 +179,8 @@ function focusHeading(heading: HTMLHeadingElement | null) {
 export function ContractLayout({
   title,
   listHref,
+  sectionLabel = "계약 관리",
+  titleAction,
   back,
   step,
   focusTitle,
@@ -198,7 +202,7 @@ export function ContractLayout({
             className="underline-offset-2 hover:underline"
             aria-current={back?.href === ROUTES.myPage ? "page" : undefined}
           >
-            계약 관리
+            {sectionLabel}
           </Link>
           {back && back.href !== ROUTES.myPage && (
             <>
@@ -221,6 +225,7 @@ export function ContractLayout({
               {title}
             </h1>
           </div>
+          {titleAction}
           {step !== undefined && <ContractProgress step={step} />}
         </div>
         {children}

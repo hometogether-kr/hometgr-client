@@ -147,14 +147,22 @@ export function MyPage() {
           onSaveIntroduction={(introduction) => void handleIntroductionSave(introduction)}
         />
 
-        {(user.role === "student" || user.role === "host") && (
-          <Link
-            href={user.role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList}
-            className="flex min-h-12 items-center rounded-2xl border border-grayscale-200 bg-white px-5 py-4 font-semibold text-grayscale-900 hover:border-primary-300 focus-visible:outline-2 focus-visible:outline-primary-500"
-          >
-            계약서 관리
-          </Link>
-        )}
+        {(user.role === "student" || user.role === "host") &&
+          [
+            {
+              href: user.role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList,
+              label: "계약서 관리",
+            },
+            { href: ROUTES.settlements[user.role], label: "정산 관리" },
+          ].map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex min-h-12 items-center rounded-2xl border border-grayscale-200 bg-white px-5 py-4 font-semibold text-grayscale-900 hover:border-primary-300 focus-visible:outline-2 focus-visible:outline-primary-500"
+            >
+              {label}
+            </Link>
+          ))}
 
         {/* 모바일은 카드 대신 구분선으로 섹션을 나눕니다 (Figma 714:4470). */}
         {mode === "host" && (
