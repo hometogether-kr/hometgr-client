@@ -2,19 +2,17 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { reservationQueryKeys } from "@/domains/reservation";
+import { updateVisitReservation, useVisitRequestKey } from "@/domains/reservation";
 
-import { createReservation } from "../api/create-reservation.api";
+import { createReservation, type CreateReservationInput } from "../api/create-reservation.api";
 
-export function useCreateReservation() {
+export function useCreateReservation(account: string) {
   const queryClient = useQueryClient();
+  const getRequestKey = useVisitRequestKey();
   const mutation = useMutation({
-    mutationFn: createReservation,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: reservationQueryKeys.lists() }),
+    mutationFn: (input: CreateReservationInput) => createReservation(input, getRequestKey(input)),
+    onSuccess: (result) => updateVisitReservation(queryClient, "student", account, result),
   });
 
-  return {
-    createReservation: mutation.mutateAsync,
-    isCreating: mutation.isPending,
-  };
+  return { createReservation: mutation.mutateAsync };
 }

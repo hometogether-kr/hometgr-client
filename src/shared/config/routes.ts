@@ -72,6 +72,7 @@ export const ROUTES = {
   /** 집주인 정보 — 매물 상세의 "집주인 정보" 카드에서 진입 */
   roomHost: (roomId: string) => `/rooms/${roomId}/host`,
   hostReservations: "/host/reservations",
+  hostReservationDetail: (id: string) => `/host/reservations/${encodeURIComponent(id)}`,
   reservations: "/reservations",
   /** 예약 상세 — 예약 관리 목록의 "상세 보기"에서 진입 */
   reservationDetail: (reservationId: string) =>

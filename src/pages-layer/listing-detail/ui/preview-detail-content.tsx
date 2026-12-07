@@ -93,7 +93,7 @@ export function PreviewDetailContent({
           <HostCard roomId={room.id} host={room.host} href={null} />
         </div>
         {viewer === "member" ? (
-          <PriceSidebarMember price={room.price} canRequestVisit={false} />
+          <PriceSidebarMember price={room.price} />
         ) : (
           <PriceSidebarGuest price={room.price} />
         )}

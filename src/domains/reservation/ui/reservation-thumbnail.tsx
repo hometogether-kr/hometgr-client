@@ -25,6 +25,7 @@ export function ReservationThumbnail({ src, alt, eager = false }: ReservationThu
 
   return (
     <Image
+      unoptimized
       src={src}
       alt={alt}
       fill

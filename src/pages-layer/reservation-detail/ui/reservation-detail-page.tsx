@@ -1,57 +1,118 @@
 "use client";
 
-import Link from "next/link";
-
-import { useMyReservation } from "@/domains/reservation";
+import { type ReservationViewer, useVisitReservation } from "@/domains/reservation";
+import { HostReservationFlow } from "@/features/manage-host-reservation";
+import {
+  ReservationAccess,
+  ReservationProblem,
+  StudentReservationActions,
+} from "@/features/manage-reservation";
 import { ROUTES } from "@/shared/config";
-import { BtnCta } from "@/shared/ui/btn-cta";
 import { ReservationDetail } from "@/widgets/reservation-detail";
 import { SiteLayout } from "@/widgets/site-layout";
 
 import { ReservationDetailBackLink } from "./reservation-detail-back-link";
+import { ReservationSubmission } from "./reservation-submission";
 
 export interface ReservationDetailPageProps {
   reservationId: string;
+  viewer?: ReservationViewer;
+  showSubmission?: boolean;
+  openScheduleChange?: boolean;
 }
 
-/**
- * 예약 상세 정보 (Figma 5.1.1~5.1.2 · 5.1.4)
- *
- * 상태(승인 대기 · 예약 확정 · 방문 완료 · 취소/거절)에 따라 좌측 카드 스택과 우측
- * 패널의 액션이 달라집니다.
- */
-export function ReservationDetailPage({ reservationId }: ReservationDetailPageProps) {
-  const { reservation, isLoading, error } = useMyReservation(reservationId);
+const standardWidth = "mx-auto w-[calc(100%-2rem)] max-w-[1176px] md:w-[calc(100%-3rem)]";
 
-  return (
-    <SiteLayout>
-      <div className="mx-auto flex w-full max-w-[1518px] flex-col gap-12 px-5 py-12 md:px-8 md:py-20 xl:px-0 xl:py-[120px]">
-        <ReservationDetailBackLink
-          href={ROUTES.reservations}
-          label="예약 상세 정보"
-          ariaLabel="예약 관리 목록으로"
-        />
-        {isLoading ? (
-          <div
-            className="min-h-[520px] animate-pulse rounded-[20px] bg-grayscale-100"
-            aria-label="예약 상세를 불러오는 중"
-          />
-        ) : error || !reservation ? (
-          <div className="flex min-h-[420px] flex-col items-center justify-center gap-5 rounded-[20px] bg-white text-center">
-            <h1 className="text-heading-2 font-semibold text-grayscale-900">
-              예약 정보를 불러오지 못했어요
-            </h1>
-            <p className="text-body-1 text-grayscale-600">
-              예약이 없거나 현재 계정으로 확인할 수 없는 예약입니다.
-            </p>
-            <Link href={ROUTES.reservations}>
-              <BtnCta size="m">예약 목록으로</BtnCta>
-            </Link>
-          </div>
+function ReservationContent({
+  reservationId,
+  viewer,
+  returnTo,
+  account,
+  showSubmission,
+  openScheduleChange,
+}: Required<ReservationDetailPageProps> & { returnTo: string; account: string }) {
+  const query = useVisitReservation(viewer, account, reservationId);
+  if (query.isPending || !query.data || query.error) {
+    return (
+      <div className={standardWidth + " py-10 md:py-20"}>
+        {query.isPending ? (
+          <p role="status" className="rounded-[20px] bg-white p-7">
+            예약 상세를 불러오고 있어요.
+          </p>
         ) : (
-          <ReservationDetail reservation={reservation} />
+          <ReservationProblem
+            error={query.error}
+            returnTo={returnTo}
+            onRetry={() => void query.refetch()}
+          />
         )}
       </div>
+    );
+  }
+
+  const { reservation } = query.data;
+  const actionProps = {
+    reservation,
+    account,
+    serverTime: query.serverTime,
+    refresh: query.refetch,
+  };
+  if (viewer === "host") {
+    return (
+      <div className={standardWidth + " pt-8 pb-16 md:pt-10 md:pb-[120px]"}>
+        <HostReservationFlow key={reservationId} {...actionProps} />
+      </div>
+    );
+  }
+  if (showSubmission && reservation.status === "pending") {
+    return (
+      <ReservationSubmission reservation={reservation}>
+        <StudentReservationActions {...actionProps} presentation="submission" />
+      </ReservationSubmission>
+    );
+  }
+  return (
+    <div className="mx-auto flex w-[calc(100%-2rem)] max-w-[1520px] flex-col gap-8 pt-10 pb-16 md:w-[calc(100%-3rem)] md:gap-12 md:pt-[120px] md:pb-[100px]">
+      <ReservationDetailBackLink
+        href={ROUTES.reservations}
+        label="예약 상세 정보"
+        ariaLabel="예약 관리 목록으로"
+      />
+      <ReservationDetail reservation={reservation} serverTime={query.serverTime}>
+        <StudentReservationActions
+          key={reservationId + ":" + String(openScheduleChange)}
+          {...actionProps}
+          openScheduleChange={openScheduleChange}
+        />
+      </ReservationDetail>
+    </div>
+  );
+}
+
+export function ReservationDetailPage({
+  reservationId,
+  viewer = "student",
+  showSubmission = false,
+  openScheduleChange = false,
+}: ReservationDetailPageProps) {
+  const host = viewer === "host";
+  const returnTo = host
+    ? ROUTES.hostReservationDetail(reservationId)
+    : ROUTES.reservationDetail(reservationId);
+  return (
+    <SiteLayout showFooter={false} contentClassName={host ? "bg-primary-50" : undefined}>
+      <ReservationAccess viewer={viewer} returnTo={returnTo}>
+        {(account) => (
+          <ReservationContent
+            reservationId={reservationId}
+            viewer={viewer}
+            returnTo={returnTo}
+            account={account}
+            showSubmission={showSubmission}
+            openScheduleChange={openScheduleChange}
+          />
+        )}
+      </ReservationAccess>
     </SiteLayout>
   );
 }

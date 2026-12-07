@@ -20,7 +20,7 @@ export function SelectedVisitSlots({ selectedVisitTimes, onRemove }: SelectedVis
         return (
           <span
             key={startsAt}
-            className="inline-flex min-h-9 items-center gap-1 rounded-full bg-primary-100 py-1.5 pr-1.5 pl-3 text-label-2 font-semibold text-primary-600"
+            className="inline-flex min-h-9 items-center gap-1 py-1 pr-1.5 text-label-1 font-semibold text-grayscale-900"
           >
             <time dateTime={startsAt}>{label}</time>
             <button
