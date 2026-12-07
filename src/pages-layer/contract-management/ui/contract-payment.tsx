@@ -44,6 +44,19 @@ export function ContractPayment({
   const outstanding = items.reduce((sum, item) => sum + item.outstandingKrw, 0);
   const { terms } = contract;
   const pricing = terms.settlementPricing;
+  const summaryItems = [
+    { label: "임대인", value: role === "host" ? viewerName : contract.counterpartyName },
+    { label: "임차인", value: role === "student" ? viewerName : contract.counterpartyName },
+    {
+      label: "계약 기간",
+      value: `${formatContractDay(terms.startDate)} ~ ${formatContractDay(terms.endDate)}`,
+    },
+    ...(selectedRoom ? [{ label: "방", value: selectedRoom }] : []),
+    {
+      label: pricing ? "보증금 / 월세" : "보증금 / 월세·관리비",
+      value: `${formatWon(terms.depositKrw)} / ${formatWon(pricing?.rentKrw ?? terms.monthlyTotalKrw)}`,
+    },
+  ];
   const monthlyRows = items
     .filter((item) => item.kind === "MONTHLY")
     .flatMap((item) => {
@@ -135,20 +148,8 @@ export function ContractPayment({
           compact
         />
         <dl className="mt-5 grid gap-3 text-body-2">
-          {[
-            ["임대인", role === "host" ? viewerName : contract.counterpartyName],
-            ["임차인", role === "student" ? viewerName : contract.counterpartyName],
-            [
-              "계약 기간",
-              `${formatContractDay(terms.startDate)} ~ ${formatContractDay(terms.endDate)}`,
-            ],
-            ...(selectedRoom ? [["방", selectedRoom]] : []),
-            [
-              pricing ? "보증금 / 월세" : "보증금 / 월세·관리비",
-              `${formatWon(terms.depositKrw)} / ${formatWon(pricing?.rentKrw ?? terms.monthlyTotalKrw)}`,
-            ],
-          ].map(([label, value]) => (
-            <div className="rounded-xl bg-grayscale-100/70 px-5 py-4" key={String(label)}>
+          {summaryItems.map(({ label, value }) => (
+            <div className="rounded-xl bg-grayscale-100/70 px-5 py-4" key={label}>
               <dt className="mb-1 text-label-2 text-grayscale-700">{label}</dt>
               <dd className="font-semibold [overflow-wrap:anywhere]">{value}</dd>
             </div>
