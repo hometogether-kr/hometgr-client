@@ -40,10 +40,10 @@ export {
 } from "./model/visit-reservation";
 export { ReservationCard } from "./ui/reservation-card";
 export { ReservationHostCard } from "./ui/reservation-host-card";
+export { ReservationJourneyHeading } from "./ui/reservation-journey-heading";
 export { ReservationLocationCard } from "./ui/reservation-location-card";
+export { ReservationParticipantAvatar } from "./ui/reservation-participant-avatar";
+export { ReservationPropertyPreview } from "./ui/reservation-property-preview";
 export { ReservationRoomSummary } from "./ui/reservation-room-summary";
 export { ReservationStatusSummary } from "./ui/reservation-status-summary";
 export { ReservationThumbnail } from "./ui/reservation-thumbnail";
-export { ReservationJourneyHeading } from "./ui/reservation-journey-heading";
-export { ReservationParticipantAvatar } from "./ui/reservation-participant-avatar";
-export { ReservationPropertyPreview } from "./ui/reservation-property-preview";

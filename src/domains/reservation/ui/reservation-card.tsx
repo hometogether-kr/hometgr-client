@@ -5,9 +5,9 @@ import { cn } from "@/shared/lib/cn";
 import { formatReservationDateTime } from "../lib/format-reservation-date";
 import {
   isClosedVisit,
-  visitStatusLabels,
   type ReservationViewer,
   type VisitReservationCard,
+  visitStatusLabels,
 } from "../model/visit-reservation";
 import { ReservationParticipantAvatar } from "./reservation-participant-avatar";
 import { ReservationStatusChip } from "./reservation-status-chip";
