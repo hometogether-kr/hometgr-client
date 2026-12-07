@@ -13,6 +13,7 @@ import {
   fetchContractDocument,
   useContractApplication,
 } from "@/domains/contract";
+import { fetchHostRoom, hostRoomQueryKeys } from "@/domains/listing-draft";
 import {
   type ContractCommand,
   type ContractProposal,
@@ -97,6 +98,7 @@ function ContractDetailContent({
     },
   });
   const contract = details.data;
+  const listingId = contract?.listingId ?? "";
   const canViewDocument = contract?.allowedActions.includes("VIEW_DOCUMENT") ?? false;
   const canResubmit = contract?.allowedActions.includes("RESUBMIT") ?? false;
   const canViewBilling = contract?.allowedActions.includes("VIEW_BILLING") ?? false;
@@ -122,8 +124,13 @@ function ContractDetailContent({
     gcTime: 0,
     refetchOnMount: "always",
   });
+  const hostRoom = useQuery({
+    queryKey: [...hostRoomQueryKeys.detail(listingId), userId],
+    queryFn: ({ signal }) => fetchHostRoom(listingId, signal),
+    enabled: role === "host" && isPaymentPending && !!listingId,
+  });
   const application = useContractApplication(
-    contract?.listingId ?? "",
+    listingId,
     editProposal && canResubmit ? userId : undefined,
   );
 
@@ -234,9 +241,8 @@ function ContractDetailContent({
   const showStatus = contract.phase !== "REQUESTED" && contract.phase !== "AGREEMENT_IN_PROGRESS";
   const terms = document.data?.terms ?? contract.terms;
   const visibleAddress = canViewAddress && address.isSuccess ? address.data : undefined;
-  const roomUnit = visibleAddress
-    ? [visibleAddress.buildingDong, visibleAddress.unitNumber].filter(Boolean).join(" ")
-    : "";
+  const roomLocation = role === "host" ? hostRoom.data?.data.location : visibleAddress;
+  const roomUnit = [roomLocation?.buildingDong, roomLocation?.unitNumber].filter(Boolean).join(" ");
   const addressLines = visibleAddress
     ? [
         visibleAddress.addressRoad ?? visibleAddress.addressJibun,
@@ -276,7 +282,7 @@ function ContractDetailContent({
             userId={userId}
             viewerName={viewerName}
             billing={billing.data}
-            selectedRoom={selectedRoom}
+            selectedRoom={role === "host" ? roomUnit || contract.listingName : selectedRoom}
             actions={actions}
             isLoading={billing.isLoading}
             isError={billing.isError}
