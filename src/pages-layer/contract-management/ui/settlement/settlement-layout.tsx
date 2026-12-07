@@ -187,7 +187,10 @@ const seoulDate = new Intl.DateTimeFormat("en-CA", {
 });
 
 export function todayInSeoul() {
-  return seoulDate.format(new Date());
+  const calendar = Object.fromEntries(
+    seoulDate.formatToParts(new Date()).map(({ type, value }) => [type, value]),
+  );
+  return `${calendar.year}-${calendar.month}-${calendar.day}`;
 }
 
 export function monthLabel(date: string) {
@@ -198,11 +201,14 @@ function periodKey(date: string) {
   return date.slice(0, 4) + (Number(date.slice(5, 7)) <= 6 ? "-1" : "-2");
 }
 
-export function useLedgerPeriod(dates: string[], currentDate?: string) {
+export function useLedgerPeriod(dates: string[], preferredDate?: string) {
   const [selection, setSelection] = useState<string>();
   const options = [...new Set(dates.map(periodKey))].sort().reverse();
-  const current = currentDate ? periodKey(currentDate) : undefined;
-  const value = options.find((option) => option === (selection ?? current)) ?? options[0];
+  const preferred = preferredDate ? periodKey(preferredDate) : undefined;
+  const value =
+    [selection, periodKey(todayInSeoul()), preferred].find(
+      (option) => option !== undefined && options.includes(option),
+    ) ?? options[0];
   return {
     value,
     options,
