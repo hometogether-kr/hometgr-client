@@ -2,32 +2,179 @@
 
 import { type ReactNode, useId, useState } from "react";
 
-import type { ContractDocument, ContractRole, ContractTerms } from "@/domains/contract";
+import type {
+  ContractDetail,
+  ContractDocument,
+  ContractRole,
+  ContractTerms,
+} from "@/domains/contract";
 import { BtnCta } from "@/shared/ui/btn-cta";
 import { Checkbox } from "@/shared/ui/checkbox";
+import { Icon } from "@/shared/ui/icons";
 
 import {
   contractCardClass,
   ContractNotice,
-  formatContractDay,
+  ContractRoom,
   formatContractTime,
   formatWon,
 } from "./contract-layout";
-import { ContractRules } from "./contract-proposal-form";
 
-export function ContractConditions({ terms }: { terms: ContractTerms }) {
+type ReviewTerms = Pick<
+  ContractTerms,
+  | "startDate"
+  | "durationMonths"
+  | "occupantCount"
+  | "depositKrw"
+  | "monthlyTotalKrw"
+  | "houseRules"
+  | "specialTerms"
+  | "message"
+> & { monthlyRentKrw?: number };
+
+interface ContractOverviewProps {
+  listingId: string;
+  listingName: string;
+  userId: string;
+  landlordName: string | null;
+  tenantName: string;
+  terms: ReviewTerms;
+  agreement?: ContractDetail["agreement"];
+  changed?: boolean;
+  selectedRoom?: ReactNode;
+  children?: ReactNode;
+}
+
+export function ContractOverview({
+  listingId,
+  listingName,
+  userId,
+  landlordName,
+  tenantName,
+  terms,
+  agreement,
+  changed,
+  selectedRoom,
+  children,
+}: ContractOverviewProps) {
+  const parties = [
+    { label: "임대인", name: landlordName, consent: agreement?.host },
+    { label: "임차인", name: tenantName, consent: agreement?.student },
+  ];
+
+  return (
+    <article className={`${contractCardClass} space-y-8 md:space-y-10`}>
+      <section>
+        <h2 className="mb-4 text-heading-2 font-semibold">계약 매물</h2>
+        <ContractRoom listingId={listingId} name={listingName} userId={userId} />
+      </section>
+      <section>
+        <h2 className="mb-4 text-heading-2 font-semibold">계약인</h2>
+        <dl className="grid gap-5 sm:grid-cols-2">
+          {parties.map(({ label, name, consent }) => (
+            <div key={label} className="flex min-w-0 items-center gap-4">
+              <span className="grid size-[60px] shrink-0 place-items-center rounded-full bg-grayscale-100 text-grayscale-600 md:size-[72px]">
+                <Icon name="person" size={28} />
+              </span>
+              <div className="min-w-0">
+                <dt className="text-label-1 font-semibold text-primary-600">{label}</dt>
+                <dd className="text-heading-2 font-semibold break-words">{name ?? "—"}</dd>
+                {consent && (
+                  <dd className="text-label-2 text-grayscale-700">
+                    {consent.submitted ? "서명 완료" : "서명 대기"}
+                    {consent.submittedAt && ` · ${formatContractTime(consent.submittedAt)}`}
+                  </dd>
+                )}
+              </div>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <div className="border-t border-dashed border-grayscale-300 pt-7 md:pt-9">
+        <ContractConditions terms={terms} changed={changed} selectedRoom={selectedRoom} />
+      </div>
+      {children}
+    </article>
+  );
+}
+
+export function ContractRules({
+  houseRules,
+  specialTerms,
+}: Pick<ContractTerms, "houseRules" | "specialTerms">) {
+  return (
+    <div className="flex flex-col gap-4 rounded-xl bg-grayscale-100/70 p-5 text-body-2">
+      {houseRules.length ? (
+        <ul className="space-y-1">
+          {houseRules.map((rule, index) => (
+            <li key={index} className="break-words whitespace-pre-wrap">
+              {rule}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>등록된 생활규칙이 없어요.</p>
+      )}
+      {specialTerms.length > 0 && (
+        <div>
+          <p className="mb-1 font-semibold">특약</p>
+          <ul className="space-y-1">
+            {specialTerms.map((term, index) => (
+              <li key={index} className="break-words whitespace-pre-wrap">
+                {term}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const reviewDate = new Intl.DateTimeFormat("ko-KR", { dateStyle: "long", timeZone: "Asia/Seoul" });
+
+export function ContractConditions({
+  terms,
+  changed,
+  selectedRoom,
+}: {
+  terms: ReviewTerms;
+  changed?: boolean;
+  selectedRoom?: ReactNode;
+}) {
   return (
     <div className="space-y-6">
       <section>
-        <h2 className="mb-4 text-heading-2 font-semibold">계약 조건</h2>
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="text-heading-2 font-semibold">계약 조건</h2>
+          {changed && <span className="text-label-2 text-red-600">변경사항이 있습니다</span>}
+          <span className="ml-auto text-label-2 text-grayscale-700">
+            입주 인원 {terms.occupantCount}명
+          </span>
+        </div>
+        <dl
+          className={
+            selectedRoom
+              ? "grid grid-cols-2 gap-3 lg:grid-cols-4"
+              : "grid grid-cols-2 gap-3 sm:grid-cols-3"
+          }
+        >
           <ContractCondition label="입주 희망일">
-            {formatContractDay(terms.startDate)}
+            {reviewDate.format(new Date(terms.startDate))}
           </ContractCondition>
           <ContractCondition label="계약 기간">{terms.durationMonths}개월</ContractCondition>
-          <ContractCondition label="입주 인원">{terms.occupantCount}명</ContractCondition>
-          <ContractCondition label="보증금 / 월세·관리비">
-            {formatWon(terms.depositKrw)} / {formatWon(terms.monthlyTotalKrw)}
+          {selectedRoom && <ContractCondition label="선택 호실">{selectedRoom}</ContractCondition>}
+          <ContractCondition
+            label={terms.monthlyRentKrw === undefined ? "보증금 / 월세·관리비" : "보증금 / 월세"}
+          >
+            {formatWon(terms.depositKrw)} /{" "}
+            {formatWon(terms.monthlyRentKrw ?? terms.monthlyTotalKrw)}
+            {terms.monthlyRentKrw !== undefined &&
+              terms.monthlyRentKrw !== terms.monthlyTotalKrw && (
+                <span className="mt-1 block text-label-2 font-medium text-grayscale-700">
+                  관리비 포함 월 납부액 {formatWon(terms.monthlyTotalKrw)}
+                </span>
+              )}
           </ContractCondition>
         </dl>
       </section>
@@ -37,21 +184,19 @@ export function ContractConditions({ terms }: { terms: ContractTerms }) {
         <ContractRules houseRules={terms.houseRules} specialTerms={terms.specialTerms} />
       </section>
 
-      {terms.message && (
-        <section>
-          <h2 className="mb-4 text-heading-2 font-semibold">게스트 메시지</h2>
-          <p className="rounded-xl bg-grayscale-100/60 p-5 text-body-2 break-words whitespace-pre-wrap">
-            {terms.message}
-          </p>
-        </section>
-      )}
+      <section>
+        <h2 className="mb-4 text-heading-2 font-semibold">게스트 메시지</h2>
+        <p className="rounded-xl bg-grayscale-100/70 p-5 text-body-2 break-words whitespace-pre-wrap">
+          {terms.message || "남긴 메시지가 없어요."}
+        </p>
+      </section>
     </div>
   );
 }
 
 function ContractCondition({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 rounded-[14px] border border-primary-200 bg-grayscale-70 px-4 py-3.5 md:px-5">
+    <div className="min-w-0 rounded-[14px] border border-primary-500 bg-grayscale-70 px-4 py-3.5 md:px-5">
       <dt className="mb-1 text-label-2 font-semibold text-grayscale-800">{label}</dt>
       <dd className="text-body-1 font-bold [overflow-wrap:anywhere] text-primary-600 md:text-headline-1">
         {children}
@@ -87,29 +232,11 @@ export function ContractSignature({
     requiredItems.every((item) => selected.includes(item.id));
   const myAgreement = role === "host" ? agreement.host : agreement.student;
 
+  if (agreement.formedAt || (!canSubmit && !myAgreement.submitted)) return null;
+
   return (
-    <section aria-label="계약 서명" className={contractCardClass}>
+    <section aria-label="계약 서명" className="border-t border-dashed border-grayscale-300 pt-6">
       <h2 className="mb-4 text-heading-2 font-semibold">계약 동의</h2>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        {(
-          [
-            ["임대인", agreement.host],
-            ["임차인", agreement.student],
-          ] as const
-        ).map(([label, signer]) => (
-          <div key={label} className="min-w-0 rounded-xl bg-grayscale-100/60 p-4">
-            <dt className="text-label-1 font-medium text-grayscale-700">{label}</dt>
-            <dd className="mt-1 text-body-2 font-semibold">
-              {signer.submitted ? "서명 완료" : "서명 대기"}
-            </dd>
-            {signer.submittedAt && (
-              <dd className="mt-1 text-caption-1 text-grayscale-600">
-                {formatContractTime(signer.submittedAt)}
-              </dd>
-            )}
-          </div>
-        ))}
-      </dl>
 
       {canSubmit && !myAgreement.submitted && !agreement.formedAt && (
         <form

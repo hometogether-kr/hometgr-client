@@ -30,6 +30,7 @@ type DialogAction = keyof typeof reasonActions | "withdraw" | "cancel";
 interface ContractActionsProps {
   contract: ContractDetail;
   isPending: boolean;
+  paymentPending?: boolean;
   onChange: (command: ContractCommand) => Promise<boolean>;
   onResubmit: () => void;
 }
@@ -37,6 +38,7 @@ interface ContractActionsProps {
 export function ContractActions({
   contract,
   isPending,
+  paymentPending,
   onChange,
   onResubmit,
 }: ContractActionsProps) {
@@ -55,12 +57,12 @@ export function ContractActions({
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-4 text-label-1 text-grayscale-700">
-          {canReject && (
+          {(canReject || (canCancel && paymentPending)) && (
             <button
               type="button"
               className="min-h-11 underline-offset-4 hover:underline"
               disabled={isPending}
-              onClick={() => setDialog("reject")}
+              onClick={() => setDialog(canReject ? "reject" : "cancel")}
             >
               거절하고 계약 취소
             </button>
@@ -82,7 +84,7 @@ export function ContractActions({
               요청 철회
             </BtnCta>
           )}
-          {canCancel && (
+          {canCancel && !paymentPending && (
             <BtnCta variant="stroke" disabled={isPending} onClick={() => setDialog("cancel")}>
               계약 취소
             </BtnCta>
@@ -110,7 +112,7 @@ export function ContractActions({
         </div>
       </div>
       {dialog && (
-        <DecisionDialog
+        <ContractDecisionDialog
           key={dialog}
           action={dialog}
           contractId={contract.id}
@@ -130,7 +132,7 @@ export function ContractActions({
   );
 }
 
-function DecisionDialog({
+export function ContractDecisionDialog({
   action,
   contractId,
   isPending,

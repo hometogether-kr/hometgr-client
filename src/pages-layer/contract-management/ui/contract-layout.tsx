@@ -10,9 +10,10 @@ import { BackLink } from "@/shared/ui/back-link";
 import { Icon } from "@/shared/ui/icons";
 import { SiteLayout } from "@/widgets/site-layout";
 
-export const contractCardClass = "rounded-[28px] bg-grayscale-50 p-5 md:p-7";
+export const contractCardClass =
+  "rounded-[28px] bg-grayscale-50 p-5 shadow-[0_0_26px_rgb(0_0_0/0.04)] md:p-7";
 export const contractFieldClass =
-  "w-full min-w-0 rounded-xl border border-grayscale-300 bg-grayscale-100/50 px-4 py-3 text-body-2 text-grayscale-900 placeholder:text-grayscale-500 focus:border-primary-500 focus:outline-2 focus:outline-primary-500 disabled:text-grayscale-500";
+  "w-full min-w-0 rounded-xl border border-grayscale-300 bg-grayscale-100/70 px-4 py-3 text-body-1 text-grayscale-900 placeholder:text-grayscale-500 focus:border-primary-500 focus:outline-2 focus:outline-primary-500 disabled:text-grayscale-500";
 
 const won = new Intl.NumberFormat("ko-KR");
 const seoulTime = new Intl.DateTimeFormat("ko-KR", {
@@ -73,52 +74,73 @@ export function ContractStatus({
   );
 }
 
-export function ContractRoom({
-  listingId,
-  name,
-  userId,
-}: {
-  listingId: string;
-  name: string;
-  userId: string;
-}) {
-  const [failedImage, setFailedImage] = useState<string | null>(null);
-  const cover = useQuery({
+export function useContractRoom(listingId: string, userId: string) {
+  return useQuery({
     queryKey: ["rooms", listingId, "cover", userId],
     queryFn: ({ signal }) => fetchRoomCover(listingId, signal),
     retry: false,
     staleTime: 60_000,
   });
+}
+
+export function ContractRoom({
+  listingId,
+  name,
+  userId,
+  compact = false,
+}: {
+  listingId: string;
+  name: string;
+  userId: string;
+  compact?: boolean;
+}) {
+  const cover = useContractRoom(listingId, userId);
   const room = cover.isError ? undefined : cover.data;
-  const url = room?.imageUrl === failedImage ? null : room?.imageUrl;
   return (
     <Link
       href={ROUTES.roomDetail(listingId)}
       className="flex min-w-0 items-center gap-4 rounded-xl focus-visible:outline-2 focus-visible:outline-primary-500"
     >
-      <span className="flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-grayscale-100 text-grayscale-500">
-        {url ? (
-          // eslint-disable-next-line @next/next/no-img-element -- 원본 매물 사진의 서명 URL을 사용합니다.
-          <img
-            src={url}
-            alt=""
-            className="size-full object-cover"
-            onError={() => setFailedImage(url)}
-          />
-        ) : (
-          <Icon name="home" size={28} />
-        )}
-      </span>
+      {!compact && <ContractPhoto url={room?.imageUrl} className="size-[72px] rounded-[24px]" />}
       <span className="min-w-0">
         {room?.addressRegion && (
           <span className="block text-label-1 text-grayscale-600">{room.addressRegion}</span>
         )}
-        <span className="block text-heading-2 font-semibold break-words md:text-title-3">
+        <span
+          className={cn(
+            "block font-semibold break-words",
+            compact ? "text-heading-2" : "text-heading-2 md:text-title-3",
+          )}
+        >
           {name}
         </span>
       </span>
-      <Icon name="chevron_right" className="shrink-0 text-grayscale-400" size={18} />
+      {!compact && <Icon name="chevron_right" className="shrink-0 text-grayscale-400" size={18} />}
     </Link>
+  );
+}
+
+export function ContractPhoto({ url, className }: { url?: string | null; className: string }) {
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center overflow-hidden bg-grayscale-100 text-grayscale-500",
+        className,
+      )}
+    >
+      {url && url !== failedImage ? (
+        // eslint-disable-next-line @next/next/no-img-element -- 원본 매물 사진의 서명 URL을 사용합니다.
+        <img
+          src={url}
+          alt=""
+          className="size-full object-cover"
+          onError={() => setFailedImage(url)}
+        />
+      ) : (
+        <Icon name="home" size={28} />
+      )}
+    </span>
   );
 }
 
@@ -144,25 +166,38 @@ interface ContractLayoutProps {
   listHref: string;
   back?: { href: string; text: string };
   step?: number;
+  focusTitle?: boolean;
   children: ReactNode;
 }
 
-export function ContractLayout({ title, listHref, back, step, children }: ContractLayoutProps) {
+function focusHeading(heading: HTMLHeadingElement | null) {
+  heading?.focus();
+}
+
+export function ContractLayout({
+  title,
+  listHref,
+  back,
+  step,
+  focusTitle,
+  children,
+}: ContractLayoutProps) {
   return (
-    <SiteLayout
-      showFooter={false}
-      contentClassName="bg-linear-to-b from-grayscale-70 to-primary-50"
-    >
+    <SiteLayout showFooter={false} contentClassName="bg-linear-to-b from-[#f6f9fd] to-[#f1f7ff]">
       <div className="mx-auto w-full max-w-[1240px] px-5 pt-6 pb-20 lg:pt-8 lg:pb-40">
         <nav
           aria-label="현재 위치"
-          className="mb-5 flex flex-wrap items-center gap-1 text-caption-1 text-grayscale-600 md:mb-7"
+          className="mb-5 flex flex-wrap items-center gap-1 text-caption-1 text-grayscale-600 md:mb-6 md:px-3"
         >
           <Link className="underline-offset-2 hover:underline" href={ROUTES.myPage}>
             마이페이지
           </Link>
           <Icon name="chevron_right" size={14} />
-          <Link href={listHref} className="underline-offset-2 hover:underline">
+          <Link
+            href={listHref}
+            className="underline-offset-2 hover:underline"
+            aria-current={back?.href === ROUTES.myPage ? "page" : undefined}
+          >
             계약 관리
           </Link>
           {back && back.href !== ROUTES.myPage && (
@@ -172,10 +207,19 @@ export function ContractLayout({ title, listHref, back, step, children }: Contra
             </>
           )}
         </nav>
-        <div className="mb-6 flex flex-col gap-4 md:mb-9 md:flex-row md:items-end md:justify-between">
+        <div className="mb-6 flex flex-col gap-4 md:mb-10 md:flex-row md:items-end md:justify-between md:px-3">
           <div>
             {back && <BackLink href={back.href}>{back.text}</BackLink>}
-            <h1 className="text-title-3 font-semibold md:text-display-3">{title}</h1>
+            <h1
+              ref={focusTitle ? focusHeading : undefined}
+              tabIndex={focusTitle ? -1 : undefined}
+              className={cn(
+                "mt-1 text-title-3 font-semibold",
+                step === undefined ? "md:text-display-3" : "md:text-title-1",
+              )}
+            >
+              {title}
+            </h1>
           </div>
           {step !== undefined && <ContractProgress step={step} />}
         </div>
@@ -188,33 +232,36 @@ export function ContractLayout({ title, listHref, back, step, children }: Contra
 function ContractProgress({ step }: { step: number }) {
   return (
     <ol aria-label="계약 진행 단계" className="flex w-full self-start md:w-[420px] md:self-end">
-      {["계약 검토", "결제 대기", "입주 대기", "입주 완료"].map((label, index) => (
-        <li
-          key={label}
-          aria-current={step === index ? "step" : undefined}
-          className={cn(
-            "relative z-0 flex flex-1 flex-col items-center gap-2 text-caption-1 font-medium",
-            index === step ? "text-primary-600" : "text-grayscale-600",
-            index > 0 &&
-              "before:absolute before:top-2.5 before:-left-1/2 before:-z-10 before:h-[3px] before:w-full",
-            index <= step ? "before:bg-primary-500" : "before:bg-primary-100",
-          )}
-        >
-          <span
-            aria-hidden="true"
+      {["계약 검토", step === 1 ? "입금 대기" : "결제 대기", "입주 대기", "입주 완료"].map(
+        (label, index) => (
+          <li
+            key={label}
+            aria-current={step === index ? "step" : undefined}
             className={cn(
-              "grid size-[22px] place-items-center rounded-full",
-              index <= step
-                ? "bg-primary-500 text-white"
-                : "border-4 border-primary-100 bg-grayscale-50",
+              "relative z-0 flex flex-1 flex-col items-center gap-2 text-label-2 font-medium",
+              index === step ? "text-primary-600" : "text-grayscale-600",
+              index > 0 &&
+                "before:absolute before:top-[10px] before:-left-1/2 before:-z-10 before:h-[5px] before:w-full",
+              index <= step ? "before:bg-primary-500" : "before:bg-primary-100",
             )}
           >
-            {index < step && <Icon name="check" size={14} />}
-            {index === step && <span className="size-2 rounded-full bg-white" />}
-          </span>
-          {label}
-        </li>
-      ))}
+            <span
+              aria-hidden="true"
+              className={cn(
+                "grid size-[25px] place-items-center rounded-full",
+                index === step && "ring-[6px] ring-primary-100",
+                index <= step
+                  ? "bg-primary-500 text-white"
+                  : "border-4 border-primary-100 bg-grayscale-50",
+              )}
+            >
+              {index < step && <Icon name="check" size={14} />}
+              {index === step && <span className="size-2 rounded-full bg-white" />}
+            </span>
+            {label}
+          </li>
+        ),
+      )}
     </ol>
   );
 }

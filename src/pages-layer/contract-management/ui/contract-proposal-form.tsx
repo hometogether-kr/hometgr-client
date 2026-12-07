@@ -10,53 +10,27 @@ import {
   contractProposalSchema,
 } from "@/features/manage-contract";
 import { BtnCta } from "@/shared/ui/btn-cta";
-import { Modal } from "@/shared/ui/modal";
 
+import { ContractOverview, ContractRules } from "./contract-document";
 import {
   contractCardClass,
   contractFieldClass,
+  ContractLayout,
   ContractNotice,
-  formatContractDay,
+  ContractRoom,
   formatWon,
+  useContractRoom,
 } from "./contract-layout";
-
-export function ContractRules({
-  houseRules,
-  specialTerms,
-}: Pick<ContractTerms, "houseRules" | "specialTerms">) {
-  return (
-    <div className="flex flex-col gap-4 rounded-xl bg-grayscale-100/60 p-5 text-body-2">
-      {houseRules.length ? (
-        <ul className="space-y-1">
-          {houseRules.map((rule, index) => (
-            <li key={index} className="break-words whitespace-pre-wrap">
-              {rule}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>등록된 생활규칙이 없어요.</p>
-      )}
-      {specialTerms.length > 0 && (
-        <div>
-          <p className="mb-1 font-semibold">특약</p>
-          <ul className="space-y-1">
-            {specialTerms.map((term, index) => (
-              <li key={index} className="break-words whitespace-pre-wrap">
-                {term}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
 
 interface ContractProposalFormProps {
   defaults: ContractApplication["defaults"];
-  name: string;
+  listingId: string;
+  listingName: string;
+  userId: string;
+  tenantName: string;
+  listHref: string;
   terms?: ContractTerms;
+  returnReason?: string | null;
   isPending: boolean;
   error: string | null;
   onSubmit: (proposal: ContractProposal) => Promise<void>;
@@ -71,30 +45,40 @@ function readNumber(value: string) {
 
 export function ContractProposalForm({
   defaults,
-  name,
+  listingId,
+  listingName,
+  userId,
+  tenantName,
+  listHref,
   terms,
+  returnReason,
   isPending,
   error,
   onSubmit,
   onCancel,
 }: ContractProposalFormProps) {
+  const initialDeposit = terms?.depositKrw ?? defaults.depositKrw;
+  const initialRent =
+    terms?.settlementPricing?.rentKrw ?? terms?.monthlyTotalKrw ?? defaults.monthlyRentKrw;
   const [startDate, setStartDate] = useState(terms?.startDate ?? defaults.earliestStartDate);
   const [duration, setDuration] = useState(
     String(terms?.durationMonths ?? defaults.minDurationMonths),
   );
   const [occupants, setOccupants] = useState(String(terms?.occupantCount ?? 1));
-  const [deposit, setDeposit] = useState(String(terms?.depositKrw ?? defaults.depositKrw));
-  const [rent, setRent] = useState(
-    String(terms?.settlementPricing?.rentKrw ?? terms?.monthlyTotalKrw ?? defaults.monthlyRentKrw),
-  );
+  const [deposit, setDeposit] = useState(String(initialDeposit));
+  const [rent, setRent] = useState(String(initialRent));
   const [message, setMessage] = useState(terms?.message ?? "");
   const [validationError, setValidationError] = useState(false);
   const [review, setReview] = useState<ContractProposal | null>(null);
   const messageId = useId();
+  const room = useContractRoom(listingId, userId);
 
   const maintenanceFee = terms
     ? terms.settlementPricing?.maintenanceKrw
     : defaults.maintenanceFeeKrw;
+  const canChangeOccupants = defaults.maxOccupants !== 1 || (terms?.occupantCount ?? 1) > 1;
+  const pricingChanged = initialDeposit !== readNumber(deposit) || initialRent !== readNumber(rent);
+  const back = { href: listHref, text: "계약서 관리로 돌아가기" };
 
   function reviewProposal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -126,12 +110,81 @@ export function ContractProposalForm({
     setReview(result.data);
   }
 
+  if (review) {
+    const termsChanged = review.listingTermsVersion !== defaults.listingTermsVersion;
+
+    return (
+      <ContractLayout
+        title="계약 조건을 다시 확인해주세요"
+        listHref={listHref}
+        back={back}
+        step={0}
+        focusTitle
+      >
+        <ContractOverview
+          listingId={listingId}
+          listingName={listingName}
+          userId={userId}
+          landlordName={room.data?.hostName ?? null}
+          tenantName={tenantName}
+          changed={pricingChanged}
+          terms={{
+            ...review,
+            ...(maintenanceFee !== undefined && { monthlyRentKrw: readNumber(rent) }),
+            message: review.message ?? null,
+            houseRules: defaults.houseRules,
+            specialTerms: defaults.specialTerms,
+          }}
+        />
+        {termsChanged && (
+          <div className="mt-4">
+            <ContractNotice error>
+              매물 조건이 바뀌었어요. 신청서를 다시 확인해 주세요.
+            </ContractNotice>
+          </div>
+        )}
+        {error && !termsChanged && (
+          <div className="mt-4">
+            <ContractNotice error>{error}</ContractNotice>
+          </div>
+        )}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            className="min-h-11 px-3 text-label-1 text-grayscale-700 underline-offset-4 hover:underline"
+            disabled={isPending}
+            onClick={() => setReview(null)}
+          >
+            계약 조건 수정
+          </button>
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
+            <BtnCta variant="stroke" disabled={isPending} onClick={onCancel}>
+              계약 취소
+            </BtnCta>
+            <BtnCta
+              className="md:min-w-[214px]"
+              loading={isPending}
+              disabled={termsChanged}
+              onClick={() => void onSubmit(review)}
+            >
+              {terms ? "계약 다시 요청하기" : "계약서 보내기"}
+            </BtnCta>
+          </div>
+        </div>
+      </ContractLayout>
+    );
+  }
+
   return (
-    <>
+    <ContractLayout title="계약 요청사항을 확인해주세요" listHref={listHref} back={back}>
+      <div className={`${contractCardClass} mb-5`}>
+        <ContractRoom listingId={listingId} name={listingName} userId={userId} />
+        {returnReason && <p className="mt-4 text-body-2">반려 사유 {returnReason}</p>}
+      </div>
       <form onSubmit={reviewProposal} className="flex flex-col gap-5">
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           <section className={contractCardClass}>
-            <h2 className="mb-5 text-heading-2 font-semibold">입주 희망 날짜</h2>
+            <h2 className="mb-6 text-heading-2 font-semibold">입주 희망 날짜</h2>
             <div className="space-y-4">
               <ProposalField label="입주 희망일">
                 <input
@@ -157,24 +210,36 @@ export function ContractProposalForm({
                   required
                 />
               </ProposalField>
-              <ProposalField label="입주 인원" unit="명">
-                <input
-                  aria-label="입주 인원(명)"
-                  className={contractFieldClass}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={defaults.maxOccupants ?? undefined}
-                  value={occupants}
-                  onChange={(event) => setOccupants(event.target.value)}
-                  required
-                />
-              </ProposalField>
+              {canChangeOccupants && (
+                <ProposalField label="입주 인원" unit="명">
+                  <input
+                    aria-label="입주 인원(명)"
+                    className={contractFieldClass}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={defaults.maxOccupants ?? undefined}
+                    value={occupants}
+                    onChange={(event) => setOccupants(event.target.value)}
+                    required
+                  />
+                </ProposalField>
+              )}
             </div>
           </section>
 
           <section className={contractCardClass}>
-            <h2 className="mb-5 text-heading-2 font-semibold">계약 금액</h2>
+            <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h2 className="text-heading-2 font-semibold">계약 금액</h2>
+              <span className="text-label-2 text-grayscale-700">
+                투어 시 협의한 금액으로 수정 가능
+              </span>
+              {pricingChanged && (
+                <span className="ml-auto rounded-sm border border-primary-300 bg-primary-100 px-1.5 text-label-2 text-primary-600">
+                  수정사항이 있습니다
+                </span>
+              )}
+            </div>
             <div className="space-y-4">
               <ProposalField label="보증금" unit="원">
                 <input
@@ -206,7 +271,7 @@ export function ContractProposalForm({
                 />
               </ProposalField>
               {maintenanceFee !== undefined && maintenanceFee > 0 && (
-                <p className="text-label-1 text-grayscale-600">
+                <p className="text-label-2 text-grayscale-700">
                   관리비 {formatWon(maintenanceFee)}이 월 납부액에 포함돼요.
                 </p>
               )}
@@ -215,11 +280,11 @@ export function ContractProposalForm({
         </div>
 
         <section className={contractCardClass}>
-          <h2 className="mb-5 text-heading-2 font-semibold">규칙</h2>
+          <h2 className="mb-6 text-heading-2 font-semibold">규칙</h2>
           <ContractRules houseRules={defaults.houseRules} specialTerms={defaults.specialTerms} />
         </section>
         <div className={contractCardClass}>
-          <label className="mb-5 block text-heading-2 font-semibold" htmlFor={messageId}>
+          <label className="mb-6 block text-heading-2 font-semibold" htmlFor={messageId}>
             게스트 메시지
           </label>
           <textarea
@@ -234,61 +299,17 @@ export function ContractProposalForm({
         </div>
 
         {validationError && <ContractNotice error>{limitMessage}</ContractNotice>}
-        {error && !review && <ContractNotice error>{error}</ContractNotice>}
+        {error && !validationError && <ContractNotice error>{error}</ContractNotice>}
         <div className="flex flex-wrap justify-end gap-2">
           <BtnCta variant="stroke" onClick={onCancel}>
             계약 취소
           </BtnCta>
-          <BtnCta type="submit" className="md:min-w-[210px]">
+          <BtnCta type="submit" className="md:min-w-[214px]">
             계약서 만들기
           </BtnCta>
         </div>
       </form>
-
-      {review && (
-        <Modal
-          open
-          onClose={() => {
-            if (!isPending) setReview(null);
-          }}
-          title="계약 조건을 다시 확인해주세요"
-          footer={
-            <div className="flex flex-wrap justify-end gap-2">
-              <BtnCta variant="stroke" disabled={isPending} onClick={() => setReview(null)}>
-                다시 확인
-              </BtnCta>
-              <BtnCta
-                loading={isPending}
-                disabled={review.listingTermsVersion !== defaults.listingTermsVersion}
-                onClick={() => void onSubmit(review)}
-              >
-                {terms ? "계약 다시 요청하기" : "계약서 보내기"}
-              </BtnCta>
-            </div>
-          }
-        >
-          <p className="font-semibold">{name}</p>
-          <dl className="grid grid-cols-2 gap-3 rounded-xl bg-grayscale-70 p-4 text-body-2">
-            <dt>입주 희망일</dt>
-            <dd>{formatContractDay(review.startDate)}</dd>
-            <dt>계약 기간</dt>
-            <dd>{review.durationMonths}개월</dd>
-            <dt>입주 인원</dt>
-            <dd>{review.occupantCount}명</dd>
-            <dt>보증금</dt>
-            <dd>{formatWon(review.depositKrw)}</dd>
-            <dt>월세·관리비</dt>
-            <dd>{formatWon(review.monthlyTotalKrw)}</dd>
-          </dl>
-          {review.listingTermsVersion !== defaults.listingTermsVersion && (
-            <ContractNotice error>
-              매물 조건이 바뀌었어요. 신청서를 다시 확인해 주세요.
-            </ContractNotice>
-          )}
-          {error && <ContractNotice error>{error}</ContractNotice>}
-        </Modal>
-      )}
-    </>
+    </ContractLayout>
   );
 }
 
@@ -302,14 +323,14 @@ function ProposalField({
   children: ReactNode;
 }) {
   return (
-    <label className="grid min-w-0 grid-cols-[minmax(80px,0.3fr)_1fr] items-center gap-3 text-label-1 font-medium text-grayscale-700">
-      <span>{label}</span>
+    <label className="grid min-w-0 items-center gap-2 sm:grid-cols-[104px_minmax(0,1fr)]">
+      <span className="text-body-1 font-medium text-grayscale-700">{label}</span>
       <span className={unit ? "relative min-w-0 [&>input]:pr-14" : "min-w-0"}>
         {children}
         {unit && (
           <span
+            className="pointer-events-none absolute inset-y-0 right-4 grid place-items-center text-body-2 text-grayscale-700"
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-4 grid place-items-center text-grayscale-600"
           >
             {unit}
           </span>

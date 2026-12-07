@@ -17,12 +17,27 @@ import { ContractProposalForm } from "./contract-proposal-form";
 export function ContractApplicationPage({ listingId }: { listingId: string }) {
   return (
     <ContractAccess role="student" returnTo={ROUTES.contracts.application(listingId)}>
-      {(user) => <ApplicationContent key={user.id} listingId={listingId} userId={user.id} />}
+      {(user) => (
+        <ApplicationContent
+          key={user.id}
+          listingId={listingId}
+          userId={user.id}
+          tenantName={user.name ?? "본인"}
+        />
+      )}
     </ContractAccess>
   );
 }
 
-function ApplicationContent({ listingId, userId }: { listingId: string; userId: string }) {
+function ApplicationContent({
+  listingId,
+  userId,
+  tenantName,
+}: {
+  listingId: string;
+  userId: string;
+  tenantName: string;
+}) {
   const router = useRouter();
   const application = useContractApplication(listingId, userId);
   const { submit, isPending } = useContractCommand(userId, "student");
@@ -44,6 +59,23 @@ function ApplicationContent({ listingId, userId }: { listingId: string; userId: 
   }
 
   const data = application.data;
+  if (data?.canRequest) {
+    return (
+      <ContractProposalForm
+        defaults={data.defaults}
+        listingId={data.listingId}
+        listingName={data.listingName}
+        userId={userId}
+        tenantName={tenantName}
+        listHref={ROUTES.contracts.studentList}
+        isPending={isPending}
+        error={error}
+        onSubmit={submitProposal}
+        onCancel={() => router.push(listingHref)}
+      />
+    );
+  }
+
   return (
     <ContractLayout
       title="계약 요청사항을 확인해주세요"
@@ -79,28 +111,17 @@ function ApplicationContent({ listingId, userId }: { listingId: string; userId: 
           <div className={`${contractCardClass} mb-5`}>
             <ContractRoom listingId={data.listingId} name={data.listingName} userId={userId} />
           </div>
-          {data.canRequest ? (
-            <ContractProposalForm
-              defaults={data.defaults}
-              name={data.listingName}
-              isPending={isPending}
-              error={error}
-              onSubmit={submitProposal}
-              onCancel={() => router.push(listingHref)}
-            />
-          ) : (
-            <div className={contractCardClass}>
-              <ContractNotice>이 매물에 진행 중인 계약이 있어요.</ContractNotice>
-              {data.existingContractSource === "MANAGEMENT" && data.existingContractId && (
-                <Link
-                  href={ROUTES.contracts.studentDetail(data.existingContractId)}
-                  className="mt-3 inline-block text-primary-600 underline"
-                >
-                  진행 중인 계약 보기
-                </Link>
-              )}
-            </div>
-          )}
+          <div className={contractCardClass}>
+            <ContractNotice>이 매물에 진행 중인 계약이 있어요.</ContractNotice>
+            {data.existingContractSource === "MANAGEMENT" && data.existingContractId && (
+              <Link
+                href={ROUTES.contracts.studentDetail(data.existingContractId)}
+                className="mt-3 inline-block text-primary-600 underline"
+              >
+                진행 중인 계약 보기
+              </Link>
+            )}
+          </div>
         </>
       )}
     </ContractLayout>
