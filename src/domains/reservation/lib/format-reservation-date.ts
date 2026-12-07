@@ -8,19 +8,16 @@ const dateTimeFormatter = new Intl.DateTimeFormat("ko-KR", {
   hour12: false,
 });
 
-const dayFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Seoul",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
 export function formatReservationDateTime(value: string): string {
   return dateTimeFormatter.format(new Date(value));
 }
 
-export function getVisitDayDifference(value: string, now = new Date()): number {
-  const visitDay = new Date(`${dayFormatter.format(new Date(value))}T00:00:00+09:00`);
-  const today = new Date(`${dayFormatter.format(now)}T00:00:00+09:00`);
-  return Math.ceil((visitDay.getTime() - today.getTime()) / 86_400_000);
+const dayMilliseconds = 24 * 60 * 60 * 1000;
+const seoulOffset = 9 * 60 * 60 * 1000;
+
+export function getVisitDayLabel(startsAt: string, serverTime: number): string | null {
+  const startDay = Math.floor((Date.parse(startsAt) + seoulOffset) / dayMilliseconds);
+  const today = Math.floor((serverTime + seoulOffset) / dayMilliseconds);
+  const days = startDay - today;
+  return days === 0 ? "D-Day" : days > 0 ? `D-${days}` : null;
 }

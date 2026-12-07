@@ -79,6 +79,7 @@ export const ROUTES = {
     application: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}/contracts/new`,
   },
   hostReservations: "/host/reservations",
+  hostReservationDetail: (id: string) => `/host/reservations/${encodeURIComponent(id)}`,
   reservations: "/reservations",
   /** 예약 상세 — 예약 관리 목록의 "상세 보기"에서 진입 */
   reservationDetail: (reservationId: string) =>
