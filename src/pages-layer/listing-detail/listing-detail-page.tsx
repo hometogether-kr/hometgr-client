@@ -111,6 +111,7 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
 
           {canViewMemberDetail ? (
             <PriceSidebarMember
+              roomId={room.id}
               price={room.price}
               visitAction={<VisitRequestEntry roomId={room.id} />}
             />

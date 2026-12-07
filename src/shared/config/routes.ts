@@ -71,6 +71,13 @@ export const ROUTES = {
   newRoomReservation: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}/reservations/new`,
   /** 집주인 정보 — 매물 상세의 "집주인 정보" 카드에서 진입 */
   roomHost: (roomId: string) => `/rooms/${roomId}/host`,
+  contracts: {
+    studentList: "/contracts",
+    studentDetail: (contractId: string) => `/contracts/${encodeURIComponent(contractId)}`,
+    hostList: "/host/contracts",
+    hostDetail: (contractId: string) => `/host/contracts/${encodeURIComponent(contractId)}`,
+    application: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}/contracts/new`,
+  },
   hostReservations: "/host/reservations",
   hostReservationDetail: (id: string) => `/host/reservations/${encodeURIComponent(id)}`,
   reservations: "/reservations",
