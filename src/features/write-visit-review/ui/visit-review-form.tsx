@@ -31,7 +31,7 @@ export function VisitReviewForm({ hostName, ...options }: VisitReviewFormProps) 
 
   return (
     <form
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-7 md:gap-12"
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -39,7 +39,7 @@ export function VisitReviewForm({ hostName, ...options }: VisitReviewFormProps) 
     >
       <fieldset
         disabled={isSubmitting}
-        className="flex min-w-0 flex-col gap-9 rounded-[20px] border border-grayscale-200 bg-white p-5 md:p-9"
+        className="flex min-w-0 flex-col gap-9 rounded-[20px] border border-grayscale-300/70 p-5 md:gap-[68px] md:px-9 md:py-8"
       >
         <legend className="sr-only">방문 후기</legend>
         <StarRatingField
@@ -80,7 +80,7 @@ export function VisitReviewForm({ hostName, ...options }: VisitReviewFormProps) 
           href={ROUTES.reservationDetail(options.reservationId)}
           className="rounded-xl border border-grayscale-300 px-6 py-3 font-semibold text-grayscale-700 hover:bg-grayscale-70"
         >
-          예약 상세로
+          취소
         </Link>
         <BtnCta type="submit" size="l" loading={isSubmitting}>
           후기 등록하기

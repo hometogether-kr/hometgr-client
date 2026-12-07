@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import {
+  canUseVisitAction,
   ReservationCard,
   type ReservationViewer,
   type VisitReservationPage,
@@ -20,7 +21,7 @@ export function ReservationList({
   activeTab: VisitReservationTab;
   data: VisitReservationPage;
 }) {
-  const { items, total, page, limit } = data;
+  const { items, total, page, limit, serverNow } = data;
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const detailHref = viewer === "host" ? ROUTES.hostReservationDetail : ROUTES.reservationDetail;
   if (page > totalPages) {
@@ -43,16 +44,22 @@ export function ReservationList({
       </p>
     );
   }
+  const serverTime = Date.parse(serverNow);
   return (
-    <section aria-label="방문 예약 목록" className="space-y-6">
-      <p className="text-label-1 text-grayscale-600">{total.toLocaleString("ko-KR")}건</p>
-      <div className="space-y-4">
+    <section aria-label="방문 예약 목록" className="space-y-10 md:space-y-16">
+      <div className="space-y-4 md:space-y-6">
         {items.map((reservation) => (
           <ReservationCard
             key={reservation.id}
             reservation={reservation}
             viewer={viewer}
             detailHref={detailHref(reservation.id)}
+            changeHref={
+              viewer === "student" &&
+              canUseVisitAction(reservation.actions.cancelAndReapply, serverTime)
+                ? ROUTES.reservationDetail(reservation.id) + "?action=change"
+                : undefined
+            }
           />
         ))}
       </div>

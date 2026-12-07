@@ -12,11 +12,22 @@ export type ReservationViewer = "student" | "host";
 
 export const visitStatusLabels: Record<VisitStatus, string> = {
   pending: "승인 대기",
-  confirmed: "방문 확정",
+  confirmed: "예약 확정",
   completed: "방문 완료",
   cancelled: "취소",
   rejected: "거절",
   expired: "자동 만료",
+};
+
+export function isClosedVisit(status: VisitStatus): boolean {
+  return status === "cancelled" || status === "rejected" || status === "expired";
+}
+
+export const visitContactTimeLabels = {
+  morning: "오전",
+  afternoon: "오후",
+  lateAfternoon: "늦은 오후",
+  evening: "저녁",
 };
 
 export interface VisitRoom {
@@ -89,6 +100,7 @@ export interface VisitReservationResult {
 }
 
 export interface VisitReservationPage {
+  serverNow: string;
   items: VisitReservationCard[];
   page: number;
   limit: number;

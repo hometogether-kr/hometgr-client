@@ -1,1 +1,1 @@
-export { HostReservationActions } from "./ui/host-reservation-flow";
+export { HostReservationFlow } from "./ui/host-reservation-flow";

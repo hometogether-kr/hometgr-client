@@ -25,6 +25,7 @@ export { updateVisitReservation } from "./model/visit-cache";
 export { isVisitStateError, visitCommandErrorMessage } from "./model/visit-command-error";
 export {
   canUseVisitAction,
+  isClosedVisit,
   type ReservationViewer,
   type VisitRequestContext,
   type VisitReservationCard,
@@ -43,3 +44,6 @@ export { ReservationLocationCard } from "./ui/reservation-location-card";
 export { ReservationRoomSummary } from "./ui/reservation-room-summary";
 export { ReservationStatusSummary } from "./ui/reservation-status-summary";
 export { ReservationThumbnail } from "./ui/reservation-thumbnail";
+export { ReservationJourneyHeading } from "./ui/reservation-journey-heading";
+export { ReservationParticipantAvatar } from "./ui/reservation-participant-avatar";
+export { ReservationPropertyPreview } from "./ui/reservation-property-preview";

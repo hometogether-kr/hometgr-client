@@ -41,6 +41,7 @@ export async function fetchVisitReservations(
       ? await apiRequest({ ...options, schema: hostVisitPageSchema })
       : await apiRequest({ ...options, schema: studentVisitPageSchema });
   return {
+    serverNow: dto.serverNow,
     page: dto.page,
     limit: dto.limit,
     total: dto.total,

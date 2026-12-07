@@ -25,7 +25,7 @@ export function TimeSlotGrid({ slots, selectedVisitTimes, onSlotToggle }: TimeSl
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {slots.map((slot) => {
         const selected = selectedVisitTimes.includes(slot.startsAt);
         const disabled = !slot.available;
@@ -38,10 +38,10 @@ export function TimeSlotGrid({ slots, selectedVisitTimes, onSlotToggle }: TimeSl
             aria-pressed={selected}
             onClick={() => onSlotToggle(slot.startsAt)}
             className={cn(
-              "h-12 rounded-[10px] border text-label-1 font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-grayscale-200 disabled:bg-grayscale-70 disabled:text-grayscale-300",
+              "h-12 rounded-full border text-label-1 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-grayscale-200 disabled:bg-grayscale-70 disabled:text-grayscale-500 md:text-body-2",
               selected
                 ? "border-primary-500 bg-primary-100 text-primary-600"
-                : "border-grayscale-300 bg-white text-grayscale-700 hover:border-primary-400",
+                : "border-grayscale-300 text-grayscale-700 hover:border-primary-400",
             )}
           >
             <time dateTime={slot.startsAt}>{timeFormatter.format(new Date(slot.startsAt))}</time>

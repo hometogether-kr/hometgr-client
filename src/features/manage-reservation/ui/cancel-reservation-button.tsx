@@ -6,11 +6,13 @@ import { useState } from "react";
 
 import {
   canUseVisitAction,
+  isClosedVisit,
   isVisitStateError,
   visitCommandErrorMessage,
   type VisitReservationDetail,
 } from "@/domains/reservation";
 import { ROUTES } from "@/shared/config";
+import { cn } from "@/shared/lib/cn";
 import { BtnCta } from "@/shared/ui/btn-cta";
 import { Modal } from "@/shared/ui/modal";
 import { TextArea } from "@/shared/ui/text-area";
@@ -44,25 +46,31 @@ export function StudentReservationActions({
   account,
   serverTime,
   refresh,
+  presentation = "detail",
+  openScheduleChange = false,
 }: {
   reservation: VisitReservationDetail;
   account: string;
   serverTime: number;
   refresh: () => Promise<unknown>;
+  presentation?: "detail" | "submission";
+  openScheduleChange?: boolean;
 }) {
   const router = useRouter();
   const { showToast } = useToast();
   const mutation = useCancelReservation(account, reservation.id);
-  const [mode, setMode] = useState<CancellationMode | null>(null);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
   const { actions, status, room, review } = reservation;
   const canCancel = canUseVisitAction(actions.cancel, serverTime);
   const canChange = canUseVisitAction(actions.cancelAndReapply, serverTime);
   const canReapply =
     room.availableForRequest &&
-    (reservation.reapplicationRecommended ||
-      ["cancelled", "rejected", "expired", "completed"].includes(status));
+    (reservation.reapplicationRecommended || isClosedVisit(status) || status === "completed");
+  const [mode, setMode] = useState<CancellationMode | null>(
+    openScheduleChange && canChange ? "change" : null,
+  );
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const submission = presentation === "submission";
   const canReview =
     review.visitId && (review.submitted || canUseVisitAction(actions.writeReview, serverTime));
   const requestHref = ROUTES.newRoomReservation(room.id);
@@ -99,27 +107,36 @@ export function StudentReservationActions({
   }
 
   return (
-    <div className="space-y-3">
-      {canReview && (
+    <div className={submission ? undefined : "space-y-3"}>
+      {!submission && canReview && (
         <Link href={ROUTES.reservationReview(reservation.id)} className={linkStyle}>
           {review.submitted ? "작성한 후기 보기" : "방문 후기 작성"}
         </Link>
       )}
-      {canChange && (
-        <BtnCta variant="stroke" className="w-full" onClick={() => open("change")}>
-          {cancellationCopy.change.button}
-        </BtnCta>
-      )}
-      {canCancel && (
-        <BtnCta
-          variant="emphasize"
-          className="w-full"
-          onClick={() => open(status === "pending" ? "withdraw" : "cancel")}
+      {(canCancel || (!submission && canChange)) && (
+        <div
+          className={cn("grid gap-3", !submission && canCancel && canChange && "sm:grid-cols-2")}
         >
-          {status === "pending" ? cancellationCopy.withdraw.button : cancellationCopy.cancel.button}
-        </BtnCta>
+          {!submission && canChange && (
+            <BtnCta variant="sub" size="s" className="w-full" onClick={() => open("change")}>
+              일정 변경하기
+            </BtnCta>
+          )}
+          {canCancel && (
+            <BtnCta
+              variant="emphasize"
+              size={submission ? "xs" : "s"}
+              className={submission ? undefined : "w-full"}
+              onClick={() => open(status === "pending" ? "withdraw" : "cancel")}
+            >
+              {status === "pending"
+                ? cancellationCopy.withdraw.button
+                : cancellationCopy.cancel.button}
+            </BtnCta>
+          )}
+        </div>
       )}
-      {status === "confirmed" && !canCancel && (
+      {!submission && status === "confirmed" && !canCancel && (
         <div className="space-y-1 rounded-xl bg-grayscale-70 p-3 text-label-1 text-grayscale-700">
           <p>온라인 취소 가능 시간이 지났어요.</p>
           <a
@@ -132,7 +149,7 @@ export function StudentReservationActions({
           </a>
         </div>
       )}
-      {canReapply && (
+      {!submission && canReapply && (
         <Link href={requestHref} className={linkStyle}>
           방문 예약 다시 신청
         </Link>

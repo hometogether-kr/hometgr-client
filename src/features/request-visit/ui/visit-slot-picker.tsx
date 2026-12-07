@@ -8,7 +8,6 @@ import { ApiError } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { BtnCta } from "@/shared/ui/btn-cta";
 import { Icon } from "@/shared/ui/icons";
-import { useToast } from "@/shared/ui/toast";
 
 import { createVisitDateOptions } from "../model/create-visit-date-options";
 import { useCreateReservation } from "../model/use-create-reservation";
@@ -38,7 +37,6 @@ export function VisitSlotPicker({ context, account, refreshContext }: VisitSlotP
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const router = useRouter();
-  const { showToast } = useToast();
   const { createReservation } = useCreateReservation(account);
   const dateOptions = createVisitDateOptions(context);
   const { maxCandidates } = context.policy;
@@ -63,8 +61,7 @@ export function VisitSlotPicker({ context, account, refreshContext }: VisitSlotP
         roomId: context.room.id,
         visitRequestTimes: selectedVisitTimes,
       });
-      showToast("방문 예약을 신청했어요.", { variant: "success" });
-      router.replace(ROUTES.reservationDetail(reservation.id));
+      router.replace(`${ROUTES.reservationDetail(reservation.id)}?view=submitted`);
     } catch (cause) {
       const apiError = cause instanceof ApiError ? cause : null;
       setError(
@@ -91,20 +88,21 @@ export function VisitSlotPicker({ context, account, refreshContext }: VisitSlotP
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <fieldset disabled={busy} className="min-w-0 rounded-[20px] bg-white p-5 md:p-10">
+      <fieldset disabled={busy} className="min-w-0 rounded-[20px] bg-grayscale-50 p-5 md:p-10">
         <legend className="sr-only">방문 희망 시간 선택</legend>
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-headline-1 font-bold text-grayscale-900 md:text-title-3">
-            방문 희망 시간
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-body-1 font-semibold text-grayscale-900 md:text-headline-2">
+            선택한 시간
           </h2>
           <span className="text-body-1 font-bold text-primary-500" aria-live="polite">
-            {selectedVisitTimes.length}/{maxCandidates}
+            {selectedVisitTimes.length}
+            <span className="text-grayscale-600">/{maxCandidates}</span>
           </span>
         </div>
-        <div className="mt-5 min-h-9">
+        <div className="mt-4 flex min-h-[68px] items-center rounded-xl border border-dashed border-grayscale-300 px-4 py-3">
           <SelectedVisitSlots selectedVisitTimes={selectedVisitTimes} onRemove={removeVisitTime} />
         </div>
-        <div className="my-6 h-px bg-grayscale-200 md:my-8" />
+        <div className="my-7 h-px bg-grayscale-200 md:my-8" />
         <div className="space-y-4">
           <h3 className="text-body-1 font-semibold text-grayscale-800">날짜 선택</h3>
           <DateStrip
@@ -113,7 +111,7 @@ export function VisitSlotPicker({ context, account, refreshContext }: VisitSlotP
             onDateSelect={setSelectedDate}
           />
         </div>
-        <div className="mt-7 space-y-4">
+        <div className="mt-8 space-y-4 md:mt-10">
           <h3 className="text-body-1 font-semibold text-grayscale-800">시간 선택</h3>
           <TimeSlotGrid
             slots={selectedDateOption?.slots ?? []}
@@ -121,7 +119,7 @@ export function VisitSlotPicker({ context, account, refreshContext }: VisitSlotP
             onSlotToggle={toggleVisitTime}
           />
         </div>
-        <div className="mt-6 flex items-start gap-2 rounded-xl bg-grayscale-70 p-4 text-label-1 text-grayscale-600">
+        <div className="mt-8 flex items-start gap-2 rounded-xl bg-grayscale-70 p-4 text-label-1 text-grayscale-600 md:p-6">
           <Icon name="info" size={20} className="mt-0.5 shrink-0 text-primary-500" />
           <div className="space-y-1">
             <p>희망 시간을 1개에서 최대 {maxCandidates}개까지 선택해 주세요.</p>
@@ -139,8 +137,8 @@ export function VisitSlotPicker({ context, account, refreshContext }: VisitSlotP
         </p>
       )}
       <BtnCta
-        size="l"
-        className="w-full"
+        size="s"
+        className="w-full md:mt-10"
         disabled={!selectedVisitTimes.length}
         loading={busy}
         onClick={() => void handleSubmit()}

@@ -96,7 +96,7 @@ function VisitReviewContent({
   const mayWrite = canUseVisitAction(actions.writeReview, query.serverTime);
   return (
     <>
-      <ReservationRoomSummary room={room} />
+      <ReservationRoomSummary room={room} hostName={participant.name} />
       {visitId && saved?.visitId === visitId ? (
         <ReviewSummary review={saved} />
       ) : visitId && review.submitted ? (
@@ -122,11 +122,11 @@ function VisitReviewContent({
 
 export function VisitReviewPage({ reservationId }: VisitReviewPageProps) {
   return (
-    <SiteLayout>
-      <div className="mx-auto flex w-full max-w-[960px] flex-col gap-7 px-4 py-10 md:px-6 md:py-20">
+    <SiteLayout showFooter={false}>
+      <div className="mx-auto flex w-[calc(100%-2rem)] max-w-[1180px] flex-col gap-7 pt-10 pb-16 md:w-[calc(100%-3rem)] md:gap-8 md:pt-[120px] md:pb-[100px]">
         <ReservationDetailBackLink
           href={ROUTES.reservationDetail(reservationId)}
-          label="방문 후기"
+          label="방문 후기 작성"
           ariaLabel="예약 상세로 돌아가기"
         />
         <ReservationAccess viewer="student" returnTo={ROUTES.reservationReview(reservationId)}>

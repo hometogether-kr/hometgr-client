@@ -18,8 +18,8 @@ export function VisitRequestPage({ roomId }: { roomId: string }) {
   const unavailable = query.error instanceof ApiError && query.error.kind === "notFound";
 
   return (
-    <SiteLayout showFooter={false}>
-      <div className="mx-auto flex w-full max-w-[1176px] flex-1 flex-col px-4 py-10 md:px-6 md:py-20">
+    <SiteLayout contentClassName="bg-primary-50" showFooter={false}>
+      <div className="mx-auto flex w-[calc(100%-2rem)] max-w-[1176px] flex-1 flex-col pt-10 pb-16 md:w-[calc(100%-3rem)] md:pt-[120px] md:pb-[100px]">
         <h1 className="mb-8 text-heading-1 font-bold text-grayscale-900 md:text-title-1">
           방문 예약 신청
         </h1>
@@ -45,7 +45,7 @@ export function VisitRequestPage({ roomId }: { roomId: string }) {
             )}
           </section>
         ) : (
-          <div className="space-y-5 md:space-y-6">
+          <div className="space-y-6 md:space-y-8">
             <RoomReservationSummary room={context.room} />
             {context.canRequestVisit ? (
               <VisitSlotPicker
