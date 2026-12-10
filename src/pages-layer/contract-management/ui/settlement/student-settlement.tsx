@@ -22,6 +22,7 @@ import {
   formatContractTime,
   formatWon,
 } from "../contract-layout";
+import { SettlementDepositAccount } from "./settlement-deposit-account";
 import {
   LedgerRow,
   monthLabel,
@@ -318,6 +319,8 @@ function StudentRoundDetail({
   const paid = isPaid(result);
   const expired = result?.state === "EXPIRED" || result?.state === "OVERDUE";
   const canCheck = result?.state === "WAITING" || result?.state === "OVERDUE";
+  const showDepositAccount =
+    canCheck && result.matchState !== "REVIEW_REQUIRED" && (result.remainingKrw ?? 0) > 0;
   const backHref = ROUTES.settlements.forContract("student", contract.id);
   const title = paid
     ? "납부 내역"
@@ -361,34 +364,39 @@ function StudentRoundDetail({
                 total={round.amounts.totalKrw}
               />
               <section className={contractCardClass}>
-                <h2 className="text-title-3 font-semibold">입금 계좌 안내</h2>
-                <div className="mt-5 rounded-2xl bg-grayscale-100/70 p-5 text-body-2">
-                  <p className="font-medium text-grayscale-700">
-                    입금 계좌 안내를 준비하고 있어요.
-                  </p>
-                  {result && (
-                    <dl className="mt-4 space-y-2">
-                      <SettlementFact label="납부 상태">
-                        {studentBadge(round, result, false).label}
-                      </SettlementFact>
-                      {result.matchedKrw > 0 && (
-                        <SettlementFact label="확인된 입금">
-                          {formatWon(result.matchedKrw)}
-                        </SettlementFact>
-                      )}
-                      {result.remainingKrw !== null && (
-                        <SettlementFact label="남은 금액">
-                          {formatWon(result.remainingKrw)}
-                        </SettlementFact>
-                      )}
-                    </dl>
+                <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+                  <h2 className="text-title-3 font-bold">
+                    {showDepositAccount ? "입금 계좌 안내" : "납부 정보"}
+                  </h2>
+                  {showDepositAccount && (
+                    <p className="text-label-1 text-grayscale-700">
+                      은행 앱에서 입금 후 납부 상태를 확인해주세요.
+                    </p>
                   )}
                 </div>
-                <dl className="mt-3 rounded-xl bg-grayscale-100/70 px-5 py-3 text-body-2">
+                {showDepositAccount && <SettlementDepositAccount />}
+                <dl className="mt-3 rounded-[14px] bg-grayscale-100/70 px-5 py-3 text-body-2">
                   <SettlementFact label="입금기한">
                     <DueTime round={round} />
                   </SettlementFact>
                 </dl>
+                {result && (
+                  <dl className="mt-3 space-y-2 rounded-[14px] bg-grayscale-100/70 px-5 py-3 text-body-2">
+                    <SettlementFact label="납부 상태">
+                      {studentBadge(round, result, false).label}
+                    </SettlementFact>
+                    {result.matchedKrw > 0 && (
+                      <SettlementFact label="확인된 입금">
+                        {formatWon(result.matchedKrw)}
+                      </SettlementFact>
+                    )}
+                    {result.remainingKrw !== null && (
+                      <SettlementFact label="남은 금액">
+                        {formatWon(result.remainingKrw)}
+                      </SettlementFact>
+                    )}
+                  </dl>
+                )}
               </section>
               <div className="flex flex-wrap justify-end gap-3">
                 <Link className={settlementBackLink} href={backHref}>
