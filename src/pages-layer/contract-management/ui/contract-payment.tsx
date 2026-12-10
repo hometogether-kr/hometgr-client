@@ -1,8 +1,25 @@
+import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
-import type { ContractBilling, ContractDetail, ContractRole } from "@/domains/contract";
+import {
+  type ContractBilling,
+  type ContractDetail,
+  contractQueryKeys,
+  type ContractRole,
+  fetchContractBilling,
+} from "@/domains/contract";
 import { BtnCta } from "@/shared/ui/btn-cta";
 
+import {
+  SettlementAmountCard,
+  SettlementFact,
+  SettlementNoticeCard,
+} from "./settlement/settlement-layout";
+import {
+  paymentStatusOptions,
+  roundsOptions,
+  settlementAmountItems,
+} from "./settlement/settlement-round";
 import {
   contractCardClass,
   ContractNotice,
@@ -17,13 +34,31 @@ interface ContractPaymentProps {
   role: ContractRole;
   userId: string;
   viewerName: string;
-  billing: ContractBilling | undefined;
   selectedRoom: ReactNode;
   actions: ReactNode;
-  isLoading: boolean;
-  isError: boolean;
-  onRetry: () => void;
   onShowDocument: () => void;
+}
+
+function hostFirstRound(billing: ContractBilling | undefined, terms: ContractDetail["terms"]) {
+  const items = billing?.initialPayment.items;
+  const monthly = items?.find((item) => item.kind === "MONTHLY");
+  if (!monthly || !items) return;
+  const depositKrw = items.find((item) => item.kind === "DEPOSIT")?.amountKrw ?? 0;
+  const pricing = terms.settlementPricing;
+  const breakdown =
+    pricing && pricing.rentKrw + pricing.maintenanceKrw === monthly.amountKrw ? pricing : undefined;
+  const feeKrw = breakdown?.feeKrw ?? null;
+  return {
+    isInitial: true,
+    amounts: {
+      depositKrw,
+      monthlyTotalKrw: monthly.amountKrw,
+      rentKrw: breakdown?.rentKrw ?? null,
+      maintenanceKrw: breakdown?.maintenanceKrw ?? null,
+      feeKrw,
+      totalKrw: feeKrw === null ? null : depositKrw + monthly.amountKrw + feeKrw,
+    },
+  };
 }
 
 export function ContractPayment({
@@ -31,18 +66,34 @@ export function ContractPayment({
   role,
   userId,
   viewerName,
-  billing,
   selectedRoom,
   actions,
-  isLoading,
-  isError,
-  onRetry,
   onShowDocument,
 }: ContractPaymentProps) {
-  const items = billing?.initialPayment.items ?? [];
-  const amount = items.reduce((sum, item) => sum + item.amountKrw, 0);
-  const outstanding = items.reduce((sum, item) => sum + item.outstandingKrw, 0);
   const { terms } = contract;
+  const canView = contract.allowedActions.includes("VIEW_BILLING");
+  const rounds = useQuery({
+    ...roundsOptions(userId, contract.id),
+    enabled: canView && role === "student",
+  });
+  const first = rounds.data?.find((round) => round.isInitial);
+  const status = useQuery({
+    ...paymentStatusOptions(userId, first?.id ?? ""),
+    enabled: canView && role === "student" && !!first,
+  });
+  const billing = useQuery({
+    queryKey: contractQueryKeys.billing(userId, role, contract.id),
+    queryFn: ({ signal }) => fetchContractBilling(contract.id, signal),
+    enabled: canView && role === "host",
+  });
+  const source = role === "student" ? rounds : billing;
+  const round = role === "student" ? first : hostFirstRound(billing.data, terms);
+  const total = round?.amounts.totalKrw;
+  const remaining = role === "student" && !status.isError ? status.data?.remainingKrw : null;
+  const invoices = role === "host" ? billing.data?.initialPayment.items : undefined;
+  const principalRemaining = invoices?.some((item) => item.confirmedKrw > 0)
+    ? invoices.reduce((sum, item) => sum + item.outstandingKrw, 0)
+    : null;
   const pricing = terms.settlementPricing;
   const summaryItems = [
     { label: "임대인", value: role === "host" ? viewerName : contract.counterpartyName },
@@ -57,79 +108,58 @@ export function ContractPayment({
       value: `${formatWon(terms.depositKrw)} / ${formatWon(pricing?.rentKrw ?? terms.monthlyTotalKrw)}`,
     },
   ];
-  const monthlyRows = items
-    .filter((item) => item.kind === "MONTHLY")
-    .flatMap((item) => {
-      if (pricing && pricing.rentKrw + pricing.maintenanceKrw === item.amountKrw) {
-        return [
-          { key: `${item.invoiceId}-rent`, label: "첫 달 월세", amountKrw: pricing.rentKrw },
-          {
-            key: `${item.invoiceId}-maintenance`,
-            label: "첫 달 관리비",
-            amountKrw: pricing.maintenanceKrw,
-          },
-        ];
-      }
-      return [{ key: item.invoiceId, label: "첫 달 월세·관리비", amountKrw: item.amountKrw }];
-    });
-  const rows = [
-    ...monthlyRows,
-    ...items
-      .filter((item) => item.kind === "DEPOSIT")
-      .map((item) => ({ key: item.invoiceId, label: "보증금", amountKrw: item.amountKrw })),
-  ];
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(310px,416px)]">
       <div className="space-y-4">
-        <section className={`${contractCardClass} border border-primary-500 md:px-8`}>
-          <h2 className="text-title-3 font-semibold">학생 입금 대기 금액</h2>
-          <p className="mt-2 text-label-1 text-grayscale-700">
-            입금이 확인되기 전에는 결제가 완료되지 않습니다.
-          </p>
-          <div className="mt-7">
-            {isLoading && <ContractNotice>최초 청구 내역을 불러오고 있어요.</ContractNotice>}
-            {isError && (
-              <div className="flex flex-wrap items-center gap-3">
-                <ContractNotice error>청구 내역을 불러오지 못했어요.</ContractNotice>
-                <BtnCta size="xs" variant="stroke" onClick={onRetry}>
+        {source.isLoading ? (
+          <SettlementNoticeCard>최초 청구 내역을 불러오고 있어요.</SettlementNoticeCard>
+        ) : source.isError ? (
+          <SettlementNoticeCard onRetry={() => void source.refetch()}>
+            청구 내역을 불러오지 못했어요.
+          </SettlementNoticeCard>
+        ) : canView && round ? (
+          <SettlementAmountCard
+            title="학생 입금 대기 금액"
+            items={settlementAmountItems(round)}
+            totalLabel={role === "host" ? "합계" : "총 납입금"}
+            total={round.amounts.totalKrw}
+          >
+            {round.amounts.totalKrw === null && (
+              <ContractNotice>납부 금액 확정 대기</ContractNotice>
+            )}
+            {remaining != null && total != null && remaining < total && (
+              <dl className="mt-4 text-body-2">
+                <SettlementFact label="남은 금액">{formatWon(remaining)}</SettlementFact>
+              </dl>
+            )}
+            {principalRemaining != null && principalRemaining > 0 && (
+              <dl className="mt-4 text-body-2">
+                <SettlementFact label="보증금·월세·관리비 잔액">
+                  {formatWon(principalRemaining)}
+                </SettlementFact>
+              </dl>
+            )}
+            {role === "student" && status.isError && (
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <ContractNotice error>입금 상태를 불러오지 못했어요.</ContractNotice>
+                <BtnCta size="xs" variant="stroke" onClick={() => void status.refetch()}>
                   다시 시도
                 </BtnCta>
               </div>
             )}
-            {billing && rows.length > 0 && (
-              <dl className="space-y-2 text-body-2">
-                {rows.map((row) => (
-                  <div key={row.key} className="flex justify-between gap-3">
-                    <dt>{row.label}</dt>
-                    <dd className="shrink-0 text-right font-semibold text-primary-600">
-                      {formatWon(row.amountKrw)}
-                    </dd>
-                  </div>
-                ))}
-                <div className="mt-5 flex justify-between gap-3 border-t border-dashed border-grayscale-300 pt-5 text-title-3 font-semibold">
-                  <dt>{role === "host" ? "합계" : "총 납입금"}</dt>
-                  <dd className="text-right text-primary-600">{formatWon(amount)}</dd>
-                </div>
-                {outstanding > 0 && outstanding !== amount && (
-                  <div className="flex justify-between gap-3">
-                    <dt>청구 잔액</dt>
-                    <dd>{formatWon(outstanding)}</dd>
-                  </div>
-                )}
-              </dl>
-            )}
-            {!isLoading && !isError && !rows.length && (
-              <ContractNotice>최초 청구 항목이 없어요.</ContractNotice>
-            )}
-          </div>
-        </section>
-        <dl
-          className={`${contractCardClass} flex flex-wrap justify-between gap-2 py-4 text-body-2 md:px-8 md:py-5`}
-        >
-          <dt className="font-semibold">입금기한</dt>
-          <dd>{formatContractTime(contract.moveInCutoffAt)}까지</dd>
-        </dl>
+          </SettlementAmountCard>
+        ) : (
+          <SettlementNoticeCard>최초 청구 항목이 없어요.</SettlementNoticeCard>
+        )}
+        {canView && !source.isError && total != null && (
+          <dl
+            className={`${contractCardClass} flex flex-wrap justify-between gap-2 py-4 text-body-2 md:px-8 md:py-5`}
+          >
+            <dt className="font-semibold">입금기한</dt>
+            <dd>{formatContractTime(contract.moveInCutoffAt)}까지</dd>
+          </dl>
+        )}
         {actions}
       </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import {
@@ -8,7 +9,6 @@ import {
   contractQueryKeys,
   type ContractRole,
   fetchContractAddress,
-  fetchContractBilling,
   fetchContractDetail,
   fetchContractDocument,
   useContractApplication,
@@ -111,11 +111,6 @@ function ContractDetailContent({
     queryFn: ({ signal }) => fetchContractDocument(contractId, signal),
     enabled: canViewDocument && (!isPaymentPending || documentOpen),
     refetchOnWindowFocus: "always",
-  });
-  const billing = useQuery({
-    queryKey: contractQueryKeys.billing(userId, role, contractId),
-    queryFn: ({ signal }) => fetchContractBilling(contractId, signal),
-    enabled: isPaymentPending && canViewBilling,
   });
   const address = useQuery({
     queryKey: contractQueryKeys.address(userId, contractId),
@@ -232,7 +227,7 @@ function ContractDetailContent({
   const title = isPaymentPending
     ? role === "host"
       ? "최초 결제 대기중입니다"
-      : "계약금을 결제하겠습니다"
+      : "최초 납부 안내"
     : role === "student" &&
         (contract.phase === "AGREEMENT_IN_PROGRESS" || contract.phase === "REQUESTED")
       ? "계약 조건을 다시 확인해주세요"
@@ -281,12 +276,8 @@ function ContractDetailContent({
             role={role}
             userId={userId}
             viewerName={viewerName}
-            billing={billing.data}
             selectedRoom={role === "host" ? roomUnit || contract.listingName : selectedRoom}
             actions={actions}
-            isLoading={billing.isLoading}
-            isError={billing.isError}
-            onRetry={() => void billing.refetch()}
             onShowDocument={() => setDocumentOpen(true)}
           />
         ) : (
@@ -353,6 +344,16 @@ function ContractDetailContent({
             )}
             {actions}
           </>
+        )}
+        {canViewBilling && (
+          <div className="flex justify-end px-3">
+            <Link
+              href={ROUTES.settlements.forContract(role, contract.id)}
+              className="inline-flex min-h-11 items-center rounded-xl border border-primary-200 px-5 text-label-1 font-semibold text-primary-600 hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-primary-500"
+            >
+              정산 관리
+            </Link>
+          </div>
         )}
       </div>
 

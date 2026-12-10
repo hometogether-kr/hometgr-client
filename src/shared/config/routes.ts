@@ -78,6 +78,16 @@ export const ROUTES = {
     hostDetail: (contractId: string) => `/host/contracts/${encodeURIComponent(contractId)}`,
     application: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}/contracts/new`,
   },
+  settlements: {
+    student: "/settlements",
+    host: "/host/settlements",
+    forContract: (role: "student" | "host", contractId: string, recordId?: string) => {
+      const path = role === "host" ? "/host/settlements" : "/settlements";
+      const params = new URLSearchParams({ contractId });
+      if (recordId) params.set(role === "host" ? "payoutId" : "roundId", recordId);
+      return `${path}?${params}`;
+    },
+  },
   hostReservations: "/host/reservations",
   hostReservationDetail: (id: string) => `/host/reservations/${encodeURIComponent(id)}`,
   reservations: "/reservations",
