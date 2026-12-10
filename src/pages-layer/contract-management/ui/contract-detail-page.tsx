@@ -9,7 +9,6 @@ import {
   contractQueryKeys,
   type ContractRole,
   fetchContractAddress,
-  fetchContractBilling,
   fetchContractDetail,
   fetchContractDocument,
   useContractApplication,
@@ -112,11 +111,6 @@ function ContractDetailContent({
     queryFn: ({ signal }) => fetchContractDocument(contractId, signal),
     enabled: canViewDocument && (!isPaymentPending || documentOpen),
     refetchOnWindowFocus: "always",
-  });
-  const billing = useQuery({
-    queryKey: contractQueryKeys.billing(userId, role, contractId),
-    queryFn: ({ signal }) => fetchContractBilling(contractId, signal),
-    enabled: isPaymentPending && canViewBilling,
   });
   const address = useQuery({
     queryKey: contractQueryKeys.address(userId, contractId),
@@ -233,7 +227,7 @@ function ContractDetailContent({
   const title = isPaymentPending
     ? role === "host"
       ? "최초 결제 대기중입니다"
-      : "계약금을 결제하겠습니다"
+      : "최초 납부 안내"
     : role === "student" &&
         (contract.phase === "AGREEMENT_IN_PROGRESS" || contract.phase === "REQUESTED")
       ? "계약 조건을 다시 확인해주세요"
@@ -282,12 +276,8 @@ function ContractDetailContent({
             role={role}
             userId={userId}
             viewerName={viewerName}
-            billing={billing.data}
             selectedRoom={role === "host" ? roomUnit || contract.listingName : selectedRoom}
             actions={actions}
-            isLoading={billing.isLoading}
-            isError={billing.isError}
-            onRetry={() => void billing.refetch()}
             onShowDocument={() => setDocumentOpen(true)}
           />
         ) : (

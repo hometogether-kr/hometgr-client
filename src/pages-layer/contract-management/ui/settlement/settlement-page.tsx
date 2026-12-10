@@ -1,6 +1,6 @@
 "use client";
 
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -28,8 +28,9 @@ interface SettlementManagementPageProps {
 const settlementContractPriorities: Partial<Record<ContractPhase, number>> = {
   ACTIVE: 0,
   PREPARING_MOVE_IN: 1,
-  ENDED: 2,
-  CANCELLED: 3,
+  AGREEMENT_IN_PROGRESS: 2,
+  ENDED: 3,
+  CANCELLED: 4,
 };
 
 async function fetchSettlementContracts(role: ContractRole, signal: AbortSignal) {
@@ -58,17 +59,39 @@ function SettlementContent({
   viewerName,
 }: SettlementManagementPageProps & { userId: string; viewerName: string }) {
   const router = useRouter();
-  const contracts = useQuery({
+  const list = useQuery({
     queryKey: [...contractQueryKeys.account(userId, role), "settlement-choices"],
     queryFn: ({ signal }) => fetchSettlementContracts(role, signal),
+    enabled: !recordId,
   });
-  const selected = contractId ?? contracts.data?.[0]?.id;
+  const candidates = recordId ? [] : (list.data ?? []);
+  // 서명 중인 계약과 서명 전에 취소된 계약에는 정산 조회 권한이 없다.
+  const ambiguous = candidates.filter(
+    ({ phase }) => phase === "AGREEMENT_IN_PROGRESS" || phase === "CANCELLED",
+  );
+  const checks = useQueries({
+    queries: ambiguous.map(({ id }) => ({
+      queryKey: contractQueryKeys.detail(userId, role, id),
+      queryFn: ({ signal }) => fetchContractDetail(role, id, signal),
+      staleTime: 15_000,
+    })),
+  });
+  const canView = new Map(
+    ambiguous.map(({ id }, index) => [
+      id,
+      checks[index].data?.allowedActions.includes("VIEW_BILLING"),
+    ]),
+  );
+  const choices = candidates.filter(({ id }) => !canView.has(id) || canView.get(id));
+  const checking = checks.some((check) => check.isPending);
+  const failedChecks = checks.filter((check) => check.isError);
+  const selected = contractId ?? (checking ? undefined : choices[0]?.id);
   const contract = useQuery({
     queryKey: contractQueryKeys.detail(userId, role, selected ?? ""),
     queryFn: selected ? ({ signal }) => fetchContractDetail(role, selected, signal) : skipToken,
   });
   const selector =
-    selected && contracts.data && contracts.data.length > 1 && !recordId ? (
+    selected && !recordId && choices.some((item) => item.id !== selected) ? (
       <label className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-xl border border-grayscale-200 bg-white px-3 text-label-1 font-semibold text-grayscale-800 focus-within:outline-2 focus-within:outline-primary-500">
         <Icon name="home" size={18} />
         <span className="shrink-0">매물 변경</span>
@@ -80,12 +103,12 @@ function SettlementContent({
           }
           className="min-h-10 max-w-[220px] min-w-0 flex-1 bg-transparent outline-hidden"
         >
-          {!contracts.data.some((item) => item.id === selected) && (
+          {!choices.some((item) => item.id === selected) && (
             <option value={selected} disabled>
               현재 선택한 계약
             </option>
           )}
-          {contracts.data.map((item) => (
+          {choices.map((item) => (
             <option key={item.id} value={item.id}>
               {item.listingName} ({item.startDate})
             </option>
@@ -94,8 +117,23 @@ function SettlementContent({
       </label>
     ) : undefined;
 
+  const retryChecks = () => {
+    for (const check of failedChecks) void check.refetch();
+  };
+  const chooser =
+    failedChecks.length && !recordId ? (
+      <div className="space-y-2">
+        {selector}
+        <SettlementNoticeCard onRetry={retryChecks}>
+          일부 계약의 정산 조회 권한을 확인하지 못했어요.
+        </SettlementNoticeCard>
+      </div>
+    ) : (
+      selector
+    );
+
   if (contract.data?.allowedActions.includes("VIEW_BILLING")) {
-    const props = { contract: contract.data, userId, viewerName, recordId, chooser: selector };
+    const props = { contract: contract.data, userId, viewerName, recordId, chooser };
     return role === "host" ? (
       <HostSettlement key={contract.data.id} {...props} />
     ) : (
@@ -105,9 +143,13 @@ function SettlementContent({
 
   return (
     <SettlementShell role={role} action={selector}>
-      {!selected && contracts.isError ? (
-        <SettlementNoticeCard onRetry={() => void contracts.refetch()}>
+      {!selected && list.isError ? (
+        <SettlementNoticeCard onRetry={() => void list.refetch()}>
           계약 목록을 불러오지 못했어요.
+        </SettlementNoticeCard>
+      ) : !selected && failedChecks.length ? (
+        <SettlementNoticeCard onRetry={retryChecks}>
+          계약의 정산 조회 권한을 확인하지 못했어요.
         </SettlementNoticeCard>
       ) : selected && contract.isError ? (
         <SettlementNoticeCard onRetry={() => void contract.refetch()}>
@@ -115,7 +157,7 @@ function SettlementContent({
         </SettlementNoticeCard>
       ) : contract.data ? (
         <SettlementNoticeCard>정산 정보를 조회할 수 없는 계약이에요.</SettlementNoticeCard>
-      ) : !selected && contracts.isSuccess ? (
+      ) : !selected && list.isSuccess && !checking ? (
         <SettlementNoticeCard>정산 정보를 조회할 수 있는 계약이 없어요.</SettlementNoticeCard>
       ) : (
         <SettlementNoticeCard>계약 정보를 불러오고 있어요.</SettlementNoticeCard>

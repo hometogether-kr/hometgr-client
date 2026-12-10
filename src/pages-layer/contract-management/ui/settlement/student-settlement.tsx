@@ -1,11 +1,9 @@
-import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import {
-  fetchSettlementPaymentStatus,
   fetchSettlementReceipt,
-  fetchSettlementRounds,
   type SettlementPaymentStatus,
   settlementQueryKeys,
   type SettlementRound,
@@ -43,6 +41,7 @@ import {
   todayInSeoul,
   useLedgerPeriod,
 } from "./settlement-layout";
+import { paymentStatusOptions, roundsOptions, settlementAmountItems } from "./settlement-round";
 
 interface StudentSettlementProps extends SettlementContractProps {
   recordId?: string;
@@ -50,14 +49,6 @@ interface StudentSettlementProps extends SettlementContractProps {
 }
 
 const listLimit = 5;
-
-function statusOptions(userId: string, roundId: string) {
-  return queryOptions({
-    queryKey: settlementQueryKeys.paymentStatus(userId, roundId),
-    queryFn: ({ signal }) => fetchSettlementPaymentStatus(roundId, signal),
-    staleTime: 15_000,
-  });
-}
 
 function isPaid(status?: SettlementPaymentStatus) {
   return status?.state === "PAID" && status.matchState === "MATCHED";
@@ -67,39 +58,24 @@ function studentBadge(
   round: SettlementRound,
   status: SettlementPaymentStatus | undefined,
   error: boolean,
+  cancelled: boolean,
 ): SettlementBadge {
-  if (!status) return { label: error ? "상태 확인 필요" : "확인 중", tone: "neutral" };
   if (isPaid(status)) {
     return {
       label: round.amounts.totalKrw === 0 ? "납부 필요 없음" : "납부 완료",
       tone: "complete",
     };
   }
-  if (status.state === "CANCELLED") return { label: "납부 취소", tone: "neutral" };
+  if (cancelled || status?.state === "CANCELLED") return { label: "납부 취소", tone: "neutral" };
+  if (!status) return { label: error ? "상태 확인 필요" : "확인 중", tone: "neutral" };
   if (status.state === "EXPIRED") return { label: "납부 기한 지남", tone: "attention" };
   if (status.matchState === "REVIEW_REQUIRED") return { label: "입금 검토 중", tone: "attention" };
+  if (round.amounts.totalKrw === null || status.remainingKrw === null)
+    return { label: "납부 금액 확정 대기", tone: "neutral" };
   if (status.state === "OVERDUE") return { label: "납부 기한 지남", tone: "attention" };
   if (status.matchState === "PARTIAL") return { label: "부분 입금", tone: "pending" };
   if (status.state === "NOT_OPEN") return { label: "납부 예정", tone: "neutral" };
   return { label: "납부 대기", tone: "pending" };
-}
-
-function guestAmountItems(round: SettlementRound) {
-  const amounts = round.amounts;
-  const items =
-    amounts.rentKrw === null || amounts.maintenanceKrw === null
-      ? [{ label: "월세·관리비", amount: amounts.monthlyTotalKrw }]
-      : [
-          { label: "월세", amount: amounts.rentKrw },
-          { label: "관리비", amount: amounts.maintenanceKrw },
-        ];
-  return [
-    ...items,
-    { label: "홈투게더 수수료", amount: amounts.feeKrw },
-    ...(round.isInitial && amounts.depositKrw > 0
-      ? [{ label: "보증금", amount: amounts.depositKrw }]
-      : []),
-  ];
 }
 
 function periodLabel(round: SettlementRound) {
@@ -121,29 +97,31 @@ function GuestLedgerRow({
   contractId,
   status,
   error,
+  cancelled,
 }: {
   round: SettlementRound;
   contractId: string;
   status?: SettlementPaymentStatus;
   error: boolean;
+  cancelled: boolean;
 }) {
   const paidAt = status && isPaid(status) && status.matchedKrw > 0 ? status.paidAt : null;
   const date = paidAt ? (
     <>
       <time dateTime={paidAt}>{formatContractTime(paidAt)}</time> 납부 확인
     </>
-  ) : (
+  ) : !cancelled && status?.state !== "CANCELLED" && round.amounts.totalKrw !== null ? (
     <>
       <DueTime round={round} /> 납부 기한
     </>
-  );
+  ) : undefined;
   return (
     <LedgerRow
       href={ROUTES.settlements.forContract("student", contractId, round.id)}
       title={monthLabel(round.period.startDate)}
       number={round.roundNumber}
       amount={round.amounts.totalKrw}
-      badge={studentBadge(round, status, error)}
+      badge={studentBadge(round, status, error, cancelled)}
       date={date}
     />
   );
@@ -155,6 +133,7 @@ function StudentSettlementLedger({
   ...props
 }: StudentSettlementProps & { rounds: SettlementRound[]; firstRound: SettlementRound }) {
   const { contract, userId, chooser } = props;
+  const cancelled = contract.phase === "CANCELLED";
   const [tab, setTab] = useState<SettlementTab>("all");
   const [visible, setVisible] = useState(listLimit);
   const today = todayInSeoul();
@@ -171,7 +150,7 @@ function StudentSettlementLedger({
       [...periodRows, currentRound, ...(nextRound ? [nextRound] : [])].map((round) => round.id),
     ),
   ];
-  const statuses = useQueries({ queries: ids.map((id) => statusOptions(userId, id)) });
+  const statuses = useQueries({ queries: ids.map((id) => paymentStatusOptions(userId, id)) });
   const byRound = new Map(ids.map((id, index) => [id, statuses[index]]));
   const activeRound =
     isPaid(byRound.get(currentRound.id)?.data) && nextRound ? nextRound : currentRound;
@@ -181,7 +160,9 @@ function StudentSettlementLedger({
     const status = byRound.get(round.id)?.data;
     if (!status) return false;
     if (tab === "completed") return isPaid(status);
-    return !isPaid(status) && status.state !== "CANCELLED" && status.state !== "EXPIRED";
+    return (
+      !cancelled && !isPaid(status) && status.state !== "CANCELLED" && status.state !== "EXPIRED"
+    );
   });
   const incompleteStatus = periodRows.some((round) => byRound.get(round.id)?.isPending);
   const statusErrors = periodRows.some((round) => byRound.get(round.id)?.isError);
@@ -215,6 +196,7 @@ function StudentSettlementLedger({
                       contractId={contract.id}
                       status={status?.isError ? undefined : status?.data}
                       error={!!status?.isError}
+                      cancelled={cancelled}
                     />
                   );
                 })}
@@ -233,21 +215,27 @@ function StudentSettlementLedger({
           </SettlementLedger>
         </div>
         <div className="min-w-0 space-y-4">
-          <SettlementAmountCard
-            title="이번 납부"
-            period={periodLabel(activeRound)}
-            items={guestAmountItems(activeRound)}
-            totalLabel="총 납입금"
-            total={activeRound.amounts.totalKrw}
-            action={
-              <Link
-                className={cn(settlementActionLink, "w-full")}
-                href={ROUTES.settlements.forContract("student", contract.id, activeRound.id)}
-              >
-                {isPaid(activeStatus) ? "납부 내역" : "납부 상세 보기"}
-              </Link>
-            }
-          />
+          {!cancelled && activeStatus?.state !== "CANCELLED" && (
+            <SettlementAmountCard
+              title="이번 납부"
+              period={periodLabel(activeRound)}
+              items={settlementAmountItems(activeRound)}
+              totalLabel="총 납입금"
+              total={activeRound.amounts.totalKrw}
+              action={
+                <Link
+                  className={cn(settlementActionLink, "w-full")}
+                  href={ROUTES.settlements.forContract("student", contract.id, activeRound.id)}
+                >
+                  {isPaid(activeStatus)
+                    ? "납부 내역"
+                    : activeRound.amounts.totalKrw === null
+                      ? "회차 상세 보기"
+                      : "납부 상세 보기"}
+                </Link>
+              }
+            />
+          )}
           <SettlementContractSummary role="student" {...props} />
         </div>
       </div>
@@ -285,7 +273,7 @@ function StudentReceipt({
       <SettlementAmountCard
         title={monthLabel(round.period.startDate)}
         period={periodLabel(round)}
-        items={guestAmountItems(round)}
+        items={settlementAmountItems(round)}
         totalLabel="총 납입금"
         total={data.amountKrw}
       >
@@ -314,19 +302,28 @@ function StudentRoundDetail({
 }: StudentSettlementProps & { round: SettlementRound }) {
   const { contract, userId } = props;
   const [confirmationOpen, setConfirmationOpen] = useState(false);
-  const status = useQuery(statusOptions(userId, round.id));
+  const status = useQuery(paymentStatusOptions(userId, round.id));
   const result = status.isError ? undefined : status.data;
   const paid = isPaid(result);
-  const expired = result?.state === "EXPIRED" || result?.state === "OVERDUE";
-  const canCheck = result?.state === "WAITING" || result?.state === "OVERDUE";
-  const showDepositAccount =
-    canCheck && result.matchState !== "REVIEW_REQUIRED" && (result.remainingKrw ?? 0) > 0;
+  const cancelled = !paid && (contract.phase === "CANCELLED" || result?.state === "CANCELLED");
+  const pricePending = round.amounts.totalKrw === null || result?.remainingKrw === null;
+  const canPay =
+    !cancelled &&
+    !pricePending &&
+    (result?.state === "WAITING" || result?.state === "OVERDUE") &&
+    result.matchState !== "REVIEW_REQUIRED" &&
+    (result.remainingKrw ?? 0) > 0;
+  const badge = studentBadge(round, result, status.isError, cancelled);
   const backHref = ROUTES.settlements.forContract("student", contract.id);
   const title = paid
     ? "납부 내역"
-    : expired
-      ? "납부 기한이 지났습니다"
-      : "월세와 관리비를 납부해주세요";
+    : cancelled
+      ? "취소된 납부 회차"
+      : canPay && result?.state === "WAITING"
+        ? "월세와 관리비를 납부해주세요"
+        : result
+          ? badge.label
+          : "납부 정보";
   const confirmationTitle = status.isError
     ? "입금 상태를 확인하지 못했어요"
     : paid
@@ -356,41 +353,43 @@ function StudentRoundDetail({
             <StudentReceipt round={round} userId={userId} backHref={backHref} />
           ) : (
             <>
-              <SettlementAmountCard
-                title={monthLabel(round.period.startDate)}
-                period={periodLabel(round)}
-                items={guestAmountItems(round)}
-                totalLabel="총 납입금"
-                total={round.amounts.totalKrw}
-              />
+              {!cancelled && (
+                <SettlementAmountCard
+                  title={monthLabel(round.period.startDate)}
+                  period={periodLabel(round)}
+                  items={settlementAmountItems(round)}
+                  totalLabel="총 납입금"
+                  total={round.amounts.totalKrw}
+                />
+              )}
               <section className={contractCardClass}>
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
                   <h2 className="text-title-3 font-bold">
-                    {showDepositAccount ? "입금 계좌 안내" : "납부 정보"}
+                    {canPay ? "입금 계좌 안내" : "납부 정보"}
                   </h2>
-                  {showDepositAccount && (
+                  {canPay && (
                     <p className="text-label-1 text-grayscale-700">
                       은행 앱에서 입금 후 납부 상태를 확인해주세요.
                     </p>
                   )}
                 </div>
-                {showDepositAccount && <SettlementDepositAccount />}
-                <dl className="mt-3 rounded-[14px] bg-grayscale-100/70 px-5 py-3 text-body-2">
-                  <SettlementFact label="입금기한">
-                    <DueTime round={round} />
-                  </SettlementFact>
-                </dl>
+                {canPay && <SettlementDepositAccount />}
+                {!cancelled && !pricePending && (
+                  <dl className="mt-3 rounded-[14px] bg-grayscale-100/70 px-5 py-3 text-body-2">
+                    <SettlementFact label="입금기한">
+                      <DueTime round={round} />
+                    </SettlementFact>
+                  </dl>
+                )}
                 {result && (
                   <dl className="mt-3 space-y-2 rounded-[14px] bg-grayscale-100/70 px-5 py-3 text-body-2">
-                    <SettlementFact label="납부 상태">
-                      {studentBadge(round, result, false).label}
-                    </SettlementFact>
+                    <SettlementFact label="납부 상태">{badge.label}</SettlementFact>
                     {result.matchedKrw > 0 && (
                       <SettlementFact label="확인된 입금">
                         {formatWon(result.matchedKrw)}
                       </SettlementFact>
                     )}
-                    {result.remainingKrw !== null && (
+                    {!cancelled && !pricePending && result.remainingKrw !== null && (
                       <SettlementFact label="남은 금액">
                         {formatWon(result.remainingKrw)}
                       </SettlementFact>
@@ -402,7 +401,7 @@ function StudentRoundDetail({
                 <Link className={settlementBackLink} href={backHref}>
                   정산 관리로 돌아가기
                 </Link>
-                {canCheck && (
+                {canPay && (
                   <BtnCta
                     size="m"
                     loading={status.isFetching}
@@ -417,46 +416,49 @@ function StudentRoundDetail({
         </div>
         <SettlementContractSummary role="student" {...props} />
       </div>
-      {confirmationOpen && (
-        <Modal
-          open
-          title={confirmationTitle}
-          onClose={() => setConfirmationOpen(false)}
-          footer={
-            <BtnCta size="m" className="w-full" onClick={() => setConfirmationOpen(false)}>
-              확인
-            </BtnCta>
-          }
-        >
-          {status.isError ? (
-            <ContractNotice error>잠시 후 입금 상태를 다시 확인해 주세요.</ContractNotice>
-          ) : result && (paid || result.matchedKrw > 0) ? (
-            <dl className="space-y-3 rounded-xl bg-grayscale-100/70 p-5 text-body-2">
-              <SettlementFact label="확인된 입금">{formatWon(result.matchedKrw)}</SettlementFact>
-              {!paid && result.remainingKrw !== null && (
-                <SettlementFact label="남은 금액">{formatWon(result.remainingKrw)}</SettlementFact>
-              )}
-              {paid && result.matchedKrw > 0 && result.paidAt && (
-                <SettlementFact label="납부 확인일">
-                  <time dateTime={result.paidAt}>{formatContractTime(result.paidAt)}</time>
-                </SettlementFact>
-              )}
-            </dl>
-          ) : (
-            <ContractNotice>이미 입금하셨다면 잠시 후 상태를 다시 확인해 주세요.</ContractNotice>
-          )}
-        </Modal>
-      )}
+      {confirmationOpen &&
+        (status.isError ||
+          paid ||
+          canPay ||
+          (!cancelled && result?.matchState === "REVIEW_REQUIRED")) && (
+          <Modal
+            open
+            title={confirmationTitle}
+            onClose={() => setConfirmationOpen(false)}
+            footer={
+              <BtnCta size="m" className="w-full" onClick={() => setConfirmationOpen(false)}>
+                확인
+              </BtnCta>
+            }
+          >
+            {status.isError ? (
+              <ContractNotice error>잠시 후 입금 상태를 다시 확인해 주세요.</ContractNotice>
+            ) : result && (paid || result.matchedKrw > 0) ? (
+              <dl className="space-y-3 rounded-xl bg-grayscale-100/70 p-5 text-body-2">
+                <SettlementFact label="확인된 입금">{formatWon(result.matchedKrw)}</SettlementFact>
+                {!paid && result.remainingKrw !== null && (
+                  <SettlementFact label="남은 금액">
+                    {formatWon(result.remainingKrw)}
+                  </SettlementFact>
+                )}
+                {paid && result.matchedKrw > 0 && result.paidAt && (
+                  <SettlementFact label="납부 확인일">
+                    <time dateTime={result.paidAt}>{formatContractTime(result.paidAt)}</time>
+                  </SettlementFact>
+                )}
+              </dl>
+            ) : (
+              <ContractNotice>이미 입금하셨다면 잠시 후 상태를 다시 확인해 주세요.</ContractNotice>
+            )}
+          </Modal>
+        )}
     </SettlementShell>
   );
 }
 
 export function StudentSettlement(props: StudentSettlementProps) {
   const { contract, userId, recordId, chooser } = props;
-  const rounds = useQuery({
-    queryKey: settlementQueryKeys.rounds(userId, contract.id),
-    queryFn: ({ signal }) => fetchSettlementRounds(contract.id, signal),
-  });
+  const rounds = useQuery(roundsOptions(userId, contract.id));
 
   let notice: ReactNode;
   if (rounds.isPending) {
