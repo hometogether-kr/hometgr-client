@@ -10,7 +10,8 @@ export function useUpdateIntroduction() {
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: updateIntroduction,
-    onSuccess: (session: Session) => queryClient.setQueryData(userQueryKeys.me(), session),
+    onSuccess: (session: Session) =>
+      queryClient.setQueryData(userQueryKeys.me(session.user), session),
   });
 
   return {

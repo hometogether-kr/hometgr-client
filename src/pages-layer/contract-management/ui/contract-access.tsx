@@ -17,12 +17,12 @@ interface ContractAccessProps {
 }
 
 export function ContractAccess({ role, returnTo, section, children }: ContractAccessProps) {
-  const { isLoading, isAuthenticated, onboardingRequired, session, account } = useSession();
+  const { isLoading, isAuthenticated, onboardingRequired, account } = useSession();
   const listHref =
     section?.href ?? (role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList);
 
   if (!isLoading && isAuthenticated && !onboardingRequired && account?.role === role) {
-    return children({ id: account.id, name: session.user?.name ?? null });
+    return children({ id: account.id, name: account.name });
   }
 
   const loginSearch = new URLSearchParams({ mode: role === "host" ? "host" : "guest", returnTo });

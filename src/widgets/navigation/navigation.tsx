@@ -108,7 +108,7 @@ function SubMenu({ items }: { items: readonly SubMenuItem[] }) {
 export function Navigation() {
   const router = useRouter();
   const pathname = usePathname();
-  const { isAuthenticated, session } = useSession();
+  const { isAuthenticated, account } = useSession();
   const { mode, homeHref, isModeReady } = useAccountMode();
   const [openMenu, setOpenMenu] = useState<"listing" | "finding" | null>(null);
   const open = isModeReady && openMenu === (mode === "host" ? "listing" : "finding");
@@ -200,9 +200,7 @@ export function Navigation() {
                   <Link
                     href={ROUTES.myPage}
                     className="flex items-center px-3 py-1.5"
-                    aria-label={
-                      session.user?.name ? `${session.user.name}님 마이페이지` : "마이페이지"
-                    }
+                    aria-label={account?.name ? `${account.name}님 마이페이지` : "마이페이지"}
                   >
                     <span className="flex size-8 items-center justify-center overflow-hidden rounded-full bg-grayscale-100 text-grayscale-400">
                       <Icon name="account_circle" size={32} filled />

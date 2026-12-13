@@ -7,9 +7,11 @@ import { useEffect, useState } from "react";
 import {
   ACCOUNT_MODE_HOME,
   type AccountMode,
+  toSessionIdentity,
   useAccountMode,
   userQueryKeys,
   useSession,
+  useUserProfile,
 } from "@/domains/user";
 import {
   clearOnboardingTermsAgreement,
@@ -33,7 +35,11 @@ interface OnboardingProfilePageProps {
 export function OnboardingProfilePage({ returnMode, returnTo }: OnboardingProfilePageProps) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { session, isAuthenticated, isLoading } = useSession({ mode: "always" });
+  const { account, isAuthenticated, isLoading, onboardingRequired, isError, refetch } = useSession({
+    mode: "always",
+  });
+  const details = useUserProfile(onboardingRequired ? account : null);
+  const profile = details.data;
   const { setMode } = useAccountMode();
   const [formError, setFormError] = useState<string>();
   const destination = returnTo ?? ACCOUNT_MODE_HOME[returnMode];
@@ -43,20 +49,21 @@ export function OnboardingProfilePage({ returnMode, returnTo }: OnboardingProfil
 
   // 세션과 브라우저에 저장된 동의 기록을 확인한 뒤 가입 화면에 머물 수 있습니다.
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || isError) return;
     if (!isAuthenticated) {
       const params = new URLSearchParams({ error: "session_expired" });
       if (returnTo) params.set("returnTo", returnTo);
       router.replace(`${ROUTES.auth.login}?${params}`);
-    } else if (!session.onboardingRequired) {
+    } else if (!onboardingRequired) {
       router.replace(destination);
     } else if (!hasRequiredOnboardingTermsAgreement()) {
       router.replace(termsHref);
     }
   }, [
     isLoading,
+    isError,
     isAuthenticated,
-    session.onboardingRequired,
+    onboardingRequired,
     destination,
     returnTo,
     termsHref,
@@ -65,14 +72,16 @@ export function OnboardingProfilePage({ returnMode, returnTo }: OnboardingProfil
 
   const mutation = useMutation({
     mutationFn: completeOnboarding,
-    onSuccess: (nextSession) => {
+    onSuccess: async (nextSession) => {
       if (nextSession.onboardingRequired) {
         setFormError("가입이 완료되지 않았습니다. 입력 정보와 약관 동의를 확인해주세요.");
         return;
       }
       clearOnboardingTermsAgreement();
       setMode(returnMode);
-      queryClient.setQueryData(userQueryKeys.me(), nextSession);
+      await queryClient.cancelQueries({ queryKey: userQueryKeys.all });
+      queryClient.setQueryData(userQueryKeys.identity(), toSessionIdentity(nextSession));
+      queryClient.setQueryData(userQueryKeys.me(nextSession.user), nextSession);
       router.replace(destination);
     },
     onError: () => setFormError("가입을 완료하지 못했습니다. 잠시 후 다시 시도해주세요."),
@@ -85,7 +94,7 @@ export function OnboardingProfilePage({ returnMode, returnTo }: OnboardingProfil
       router.push(termsHref);
       return;
     }
-    if (!session.user?.email) {
+    if (!profile?.user.email) {
       setFormError("카카오 계정 이메일 제공 동의가 필요합니다. 다시 로그인해주세요.");
       return;
     }
@@ -97,7 +106,7 @@ export function OnboardingProfilePage({ returnMode, returnTo }: OnboardingProfil
     mutation.mutate({
       ...values,
       phone,
-      email: session.user.email,
+      email: profile.user.email,
       marketingOptIn: isOnboardingTermAgreed("marketing"),
     });
   }
@@ -108,15 +117,26 @@ export function OnboardingProfilePage({ returnMode, returnTo }: OnboardingProfil
       description="이름과 연락처를 확인하면 가입이 완료됩니다."
       onBack={() => router.push(termsHref)}
     >
-      {isLoading || !session.user || !session.onboardingRequired ? (
+      {isError || details.isError ? (
+        <div role="alert" className="space-y-3">
+          <p>가입 정보를 불러오지 못했어요.</p>
+          <button
+            type="button"
+            className="font-semibold text-primary-600 underline"
+            onClick={() => void (isError ? refetch() : details.refetch())}
+          >
+            다시 불러오기
+          </button>
+        </div>
+      ) : isLoading || !profile || !onboardingRequired ? (
         <div className="min-h-[340px]" role="status">
           가입 정보를 확인하고 있습니다.
         </div>
       ) : (
         <OnboardingProfileForm
-          key={session.user.id}
-          initialName={session.user.name ?? ""}
-          initialPhone={session.user.phone ?? ""}
+          key={profile.user.id}
+          initialName={profile.user.name ?? ""}
+          initialPhone={profile.user.phone ?? ""}
           isSubmitting={mutation.isPending}
           error={formError}
           onSubmit={handleSubmit}

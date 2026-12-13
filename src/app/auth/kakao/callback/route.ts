@@ -107,7 +107,7 @@ export async function GET(request: NextRequest) {
     redirectResponse.cookies.delete(AUTH_MODE_COOKIE);
     redirectResponse.cookies.delete(AUTH_RETURN_TO_COOKIE);
   }
-  writeSessionTokensToResponse(redirectResponse, owner);
+  writeSessionTokensToResponse(redirectResponse, owner, owner.user);
   clearOAuthStateCookieFromResponse(redirectResponse);
 
   return redirectResponse;

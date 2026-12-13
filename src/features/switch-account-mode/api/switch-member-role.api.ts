@@ -1,4 +1,9 @@
-import { type MemberRole, type Session, toCurrentUser, toUserRole } from "@/domains/user";
+import {
+  type MemberRole,
+  type SessionIdentity,
+  toSessionIdentity,
+  toUserRole,
+} from "@/domains/user";
 import { ApiError, toApiError } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 
@@ -7,7 +12,7 @@ import {
   switchMemberRoleResponseSchema,
 } from "../model/switch-member-role.schema";
 
-export async function switchMemberRole(memberRole: MemberRole): Promise<Session> {
+export async function switchMemberRole(memberRole: MemberRole): Promise<SessionIdentity> {
   const input = switchMemberRoleRequestSchema.parse({ role: toUserRole(memberRole) });
   let response: Response;
   try {
@@ -31,11 +36,5 @@ export async function switchMemberRole(memberRole: MemberRole): Promise<Session>
     });
   }
 
-  return {
-    isAuthenticated: true,
-    onboardingRequired: result.data.onboardingRequired,
-    user: toCurrentUser(result.data.user),
-    // 역할별 동의 상태는 전환 후 /me에서 다시 조회합니다.
-    consents: null,
-  };
+  return toSessionIdentity(result.data);
 }

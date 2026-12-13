@@ -79,9 +79,13 @@ export async function handleMemberRoleSwitch(request: NextRequest): Promise<Next
 
   const { accessToken: nextAccessToken, refreshToken: nextRefreshToken, ...owner } = result.data;
   const nextResponse = NextResponse.json(owner, { headers: RESPONSE_HEADERS });
-  writeSessionTokensToResponse(nextResponse, {
-    accessToken: nextAccessToken,
-    refreshToken: nextRefreshToken,
-  });
+  writeSessionTokensToResponse(
+    nextResponse,
+    {
+      accessToken: nextAccessToken,
+      refreshToken: nextRefreshToken,
+    },
+    owner.user,
+  );
   return nextResponse;
 }
