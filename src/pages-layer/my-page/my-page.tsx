@@ -37,7 +37,7 @@ function MyPageShell({ children }: { children: ReactNode }) {
 export function MyPage() {
   const router = useRouter();
   const { mode } = useAccountMode();
-  const { session, isLoading, isAuthenticated } = useSession();
+  const { session, account, isLoading, isAuthenticated } = useSession();
   const queryClient = useQueryClient();
   const { deleteAccount, isDeletingAccount } = useDeleteAccount();
   const { updateIntroduction, isUpdating } = useUpdateIntroduction();
@@ -95,7 +95,7 @@ export function MyPage() {
     );
   }
 
-  if (!isAuthenticated || !session.user) {
+  if (!isAuthenticated || !account) {
     return (
       <MyPageShell>
         <div className="flex flex-1 flex-col items-center justify-center gap-6 py-24 text-center">
@@ -114,7 +114,7 @@ export function MyPage() {
   const { user } = session;
 
   const handleIntroductionSave = async (introduction: string) => {
-    if (!session.consents) {
+    if (!user || !session.consents) {
       showToast("현재 동의 정보를 확인할 수 없습니다.", { variant: "error" });
       return;
     }
@@ -140,20 +140,25 @@ export function MyPage() {
       </h1>
 
       <div className="flex flex-col gap-6 md:gap-7">
-        <ProfileSection
-          user={user}
-          memberRole={mode}
-          isSavingIntroduction={isUpdating}
-          onSaveIntroduction={(introduction) => void handleIntroductionSave(introduction)}
-        />
+        {user ? (
+          <ProfileSection
+            user={user}
+            memberRole={mode}
+            isSavingIntroduction={isUpdating}
+            onSaveIntroduction={(introduction) => void handleIntroductionSave(introduction)}
+          />
+        ) : (
+          <p role="status">회원 프로필 정보를 불러오지 못했어요.</p>
+        )}
 
-        {(user.role === "student" || user.role === "host") &&
+        {(account.role === "student" || account.role === "host") &&
           [
             {
-              href: user.role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList,
+              href:
+                account.role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList,
               label: "계약서 관리",
             },
-            { href: ROUTES.settlements[user.role], label: "정산 관리" },
+            { href: ROUTES.settlements[account.role], label: "정산 관리" },
           ].map(({ href, label }) => (
             <Link
               key={href}

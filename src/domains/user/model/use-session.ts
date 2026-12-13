@@ -4,11 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 
 import { fetchSession } from "../api/me.api";
 import { userQueryKeys } from "../api/user-query-keys";
-import { ANONYMOUS_SESSION, type Session } from "./current-user";
+import { ANONYMOUS_SESSION, type CurrentUser, type Session } from "./current-user";
 import { useSessionHint } from "./session-hint";
 
 export interface UseSessionResult {
   session: Session;
+  account: Pick<CurrentUser, "id" | "role"> | null;
   /** 사용자 정보를 아직 받지 못한 상태 — 이름·이메일이 필요한 화면에서 확인하세요. */
   isLoading: boolean;
   /**
@@ -50,6 +51,7 @@ export function useSession({ mode = "hinted" }: UseSessionOptions = {}): UseSess
 
   return {
     session,
+    account: session.user ?? session.identity ?? null,
     isLoading,
     isAuthenticated: data ? data.isAuthenticated : hintedAuthenticated,
     onboardingRequired: session.onboardingRequired,

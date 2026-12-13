@@ -21,8 +21,7 @@ export function ReservationAccess({
   returnTo: string;
   children: (account: string) => ReactNode;
 }) {
-  const { session, isLoading, onboardingRequired } = useSession();
-  const user = session.user;
+  const { account: user, isLoading, onboardingRequired } = useSession();
   const params = new URLSearchParams({ returnTo });
   if (isLoading)
     return (

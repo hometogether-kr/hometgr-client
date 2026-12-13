@@ -10,8 +10,7 @@ import { SiteLayout } from "@/widgets/site-layout";
 import { RoomReservationSummary } from "./room-reservation-summary";
 
 export function VisitRequestPage({ roomId }: { roomId: string }) {
-  const { session, isLoading } = useSession();
-  const user = session.user;
+  const { account: user, isLoading } = useSession();
   const account = user ? `${user.id}:${user.role}` : "anonymous";
   const query = useVisitContext(roomId, account, !isLoading);
   const context = query.data;

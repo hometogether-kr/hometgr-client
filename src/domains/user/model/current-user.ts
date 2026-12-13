@@ -35,6 +35,8 @@ export interface Session {
   /** 필수 온보딩(약관 동의·기본 정보)이 남았는지 */
   onboardingRequired: boolean;
   user: CurrentUser | null;
+  /** 학생 프로필을 조회할 수 없을 때 API가 확인한 계정. */
+  identity?: Pick<CurrentUser, "id" | "role">;
   consents: UserConsents | null;
 }
 

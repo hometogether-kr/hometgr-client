@@ -109,14 +109,14 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
             />
           </div>
 
-          {canViewMemberDetail ? (
+          {isAuthenticated ? (
             <PriceSidebarMember
               roomId={room.id}
               price={room.price}
               visitAction={<VisitRequestEntry roomId={room.id} />}
             />
           ) : (
-            <PriceSidebarGuest price={room.price} visitHref={ROUTES.newRoomReservation(room.id)} />
+            <PriceSidebarGuest price={room.price} onLogin={requireLogin} />
           )}
         </div>
       </div>
