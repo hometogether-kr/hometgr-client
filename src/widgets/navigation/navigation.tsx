@@ -12,8 +12,8 @@ import { BtnCta } from "@/shared/ui/btn-cta";
 import { BtnText } from "@/shared/ui/btn-text";
 import { Icon } from "@/shared/ui/icons";
 
-/** 아이콘과 워드마크가 합쳐진 113×20 로고 */
-const LOGO = "/images/logos/logo-s.svg";
+/** 아이콘과 워드마크가 합쳐진 155×28 로고 */
+const LOGO = "/images/logos/logo-m.svg";
 const IC_ARROW_DOWN = "/icons/ic_nav_arrow.svg";
 
 interface SubMenuItem {
@@ -122,12 +122,12 @@ export function Navigation() {
         if (event.key === "Escape") setOpenMenu(null);
       }}
     >
-      <div className="flex h-[52px] items-center justify-center border-b border-grayscale-100 px-4 xl:px-12 2xl:px-[200px]">
-        <div className="flex min-w-0 flex-1 items-center justify-between px-5 py-1">
+      <div className="flex h-[52px] items-center justify-center border-b border-grayscale-100">
+        <div className="site-container flex min-w-0 items-center justify-between py-1">
           <div className="flex items-center gap-4 xl:gap-12">
             <Link href={homeHref} className="flex items-center py-2" aria-label="Home Together">
               {/* eslint-disable-next-line @next/next/no-img-element -- next/image는 dangerouslyAllowSVG 없이 SVG를 막습니다 */}
-              <img src={LOGO} alt="Home Together" width={113} height={20} className="block" />
+              <img src={LOGO} alt="Home Together" width={155} height={28} className="block" />
             </Link>
             <nav className="flex items-center gap-2 xl:gap-8">
               <div className="p-2.5">

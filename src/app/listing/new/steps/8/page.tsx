@@ -1,23 +1,28 @@
 "use client";
 
-import { Suspense, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 
-import { useDraftPhotos, useDraftStepFlow } from "@/features/save-listing-draft";
+import { draftFormSchemas, restoreDraftForm, useDraftPhotos } from "@/features/save-listing-draft";
 import { ListingStep8Page } from "@/pages-layer/listing-step-8-photos";
 import { ApiError } from "@/shared/api";
 import { useToast } from "@/shared/ui/toast";
-import { ListingDraftState } from "@/widgets/listing-step-layout";
+import { useListingDraftStep } from "@/widgets/listing-step-layout";
 
-function Step8() {
-  const { draftId, draft, isLoading, isSaving, saveAndGoNext, goPrev } = useDraftStepFlow(9);
-  const { uploadPhotos, isUploading, deletePhoto, isDeleting } = useDraftPhotos(draftId ?? "");
+export default function Page() {
+  const { draft, isSaving, saveAndGoNext, goPrev, onChange } = useListingDraftStep();
+  const { uploadPhotos, isUploading, deletePhoto, isDeleting } = useDraftPhotos(draft.draftId);
   const actionPending = useRef(false);
   const { showToast } = useToast();
 
-  const photos = useMemo(
-    () => (draft?.photos ?? []).map((photo) => ({ id: photo.id, url: photo.readUrl })),
-    [draft?.photos],
-  );
+  const photos = useMemo(() => {
+    const { values } = restoreDraftForm(draft, 9, draftFormSchemas[9]);
+    const byId = new Map(draft.photos.map((photo) => [photo.id, photo]));
+    const ids = new Set([...values.mediaIds, ...byId.keys()]);
+    return Array.from(ids).flatMap((id) => {
+      const photo = byId.get(id);
+      return photo ? [{ id, url: photo.readUrl }] : [];
+    });
+  }, [draft]);
 
   /*
    * 사진은 다음 단계로 넘어갈 때가 아니라 고르는 즉시 업로드합니다.
@@ -72,19 +77,11 @@ function Step8() {
       isUploading={isUploading}
       isSaving={isSaving}
       isDeleting={isDeleting}
-      isLoading={isLoading || !draft}
+      onChange={(mediaIds) => onChange({ mediaIds, representativeMediaId: mediaIds[0] ?? null })}
       onDeletePhoto={(mediaId) => void handleDeletePhoto(mediaId)}
       onAddFiles={(files) => void handleAddFiles(files)}
       onPrev={goPrev}
       onNext={(values) => void handleNext(values)}
     />
-  );
-}
-
-export default function Page() {
-  return (
-    <Suspense fallback={<ListingDraftState status="loading" />}>
-      <Step8 />
-    </Suspense>
   );
 }

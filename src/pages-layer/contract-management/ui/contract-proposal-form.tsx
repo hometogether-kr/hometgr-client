@@ -4,7 +4,6 @@ import { type FormEvent, type ReactNode, useId, useState } from "react";
 
 import type { ContractApplication, ContractTerms } from "@/domains/contract";
 import {
-  CONTRACT_MAX_AMOUNT,
   CONTRACT_MAX_MONTHS,
   type ContractProposal,
   contractProposalSchema,
@@ -57,43 +56,32 @@ export function ContractProposalForm({
   onSubmit,
   onCancel,
 }: ContractProposalFormProps) {
-  const initialDeposit = terms?.depositKrw ?? defaults.depositKrw;
-  const initialRent =
-    terms?.settlementPricing?.rentKrw ?? terms?.monthlyTotalKrw ?? defaults.monthlyRentKrw;
+  const { depositKrw, monthlyRentKrw, maintenanceFeeKrw, monthlyTotalKrw } = defaults;
   const [startDate, setStartDate] = useState(terms?.startDate ?? defaults.earliestStartDate);
   const [duration, setDuration] = useState(
     String(terms?.durationMonths ?? defaults.minDurationMonths),
   );
   const [occupants, setOccupants] = useState(String(terms?.occupantCount ?? 1));
-  const [deposit, setDeposit] = useState(String(initialDeposit));
-  const [rent, setRent] = useState(String(initialRent));
   const [message, setMessage] = useState(terms?.message ?? "");
   const [validationError, setValidationError] = useState(false);
   const [review, setReview] = useState<ContractProposal | null>(null);
   const messageId = useId();
   const room = useContractRoom(listingId, userId);
 
-  const maintenanceFee = terms
-    ? terms.settlementPricing?.maintenanceKrw
-    : defaults.maintenanceFeeKrw;
   const canChangeOccupants = defaults.maxOccupants !== 1 || (terms?.occupantCount ?? 1) > 1;
-  const pricingChanged = initialDeposit !== readNumber(deposit) || initialRent !== readNumber(rent);
   const back = { href: listHref, text: "계약서 관리로 돌아가기" };
 
   function reviewProposal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const rentKrw = readNumber(rent);
     const result = contractProposalSchema.safeParse({
       listingTermsVersion: defaults.listingTermsVersion,
       startDate,
       durationMonths: readNumber(duration),
       occupantCount: readNumber(occupants),
-      depositKrw: readNumber(deposit),
-      monthlyTotalKrw: rentKrw + (maintenanceFee ?? 0),
-      ...(maintenanceFee !== undefined && {
-        monthlyRentKrw: rentKrw,
-        maintenanceFeeKrw: maintenanceFee,
-      }),
+      depositKrw,
+      monthlyRentKrw,
+      maintenanceFeeKrw,
+      monthlyTotalKrw,
       message: message.trim() || undefined,
     });
     if (
@@ -127,10 +115,8 @@ export function ContractProposalForm({
           userId={userId}
           landlordName={room.data?.hostName ?? null}
           tenantName={tenantName}
-          changed={pricingChanged}
           terms={{
             ...review,
-            ...(maintenanceFee !== undefined && { monthlyRentKrw: readNumber(rent) }),
             message: review.message ?? null,
             houseRules: defaults.houseRules,
             specialTerms: defaults.specialTerms,
@@ -155,7 +141,7 @@ export function ContractProposalForm({
             disabled={isPending}
             onClick={() => setReview(null)}
           >
-            계약 조건 수정
+            신청 내용 수정
           </button>
           <div className="ml-auto flex flex-wrap justify-end gap-2">
             <BtnCta variant="stroke" disabled={isPending} onClick={onCancel}>
@@ -229,53 +215,22 @@ export function ContractProposalForm({
           </section>
 
           <section className={contractCardClass}>
-            <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h2 className="text-heading-2 font-semibold">계약 금액</h2>
-              <span className="text-label-2 text-grayscale-700">
-                투어 시 협의한 금액으로 수정 가능
-              </span>
-              {pricingChanged && (
-                <span className="ml-auto rounded-sm border border-primary-300 bg-primary-100 px-1.5 text-label-2 text-primary-600">
-                  수정사항이 있습니다
-                </span>
-              )}
-            </div>
-            <div className="space-y-4">
-              <ProposalField label="보증금" unit="원">
-                <input
-                  aria-label="보증금(원)"
-                  className={contractFieldClass}
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={CONTRACT_MAX_AMOUNT}
-                  value={deposit}
-                  onChange={(event) => setDeposit(event.target.value)}
-                  required
-                />
-              </ProposalField>
-              <ProposalField
-                label={maintenanceFee === undefined ? "월세·관리비" : "월세"}
-                unit="원"
-              >
-                <input
-                  aria-label={maintenanceFee === undefined ? "월세·관리비(원)" : "월세(원)"}
-                  className={contractFieldClass}
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={CONTRACT_MAX_AMOUNT - (maintenanceFee ?? 0)}
-                  value={rent}
-                  onChange={(event) => setRent(event.target.value)}
-                  required
-                />
-              </ProposalField>
-              {maintenanceFee !== undefined && maintenanceFee > 0 && (
-                <p className="text-label-2 text-grayscale-700">
-                  관리비 {formatWon(maintenanceFee)}이 월 납부액에 포함돼요.
-                </p>
-              )}
-            </div>
+            <h2 className="mb-6 text-heading-2 font-semibold">계약 금액</h2>
+            <dl className="space-y-4">
+              {(
+                [
+                  ["보증금", depositKrw],
+                  ["월세", monthlyRentKrw],
+                  ["관리비", maintenanceFeeKrw],
+                  ["월 납부액", monthlyTotalKrw],
+                ] as const
+              ).map(([label, amount]) => (
+                <div key={label} className="flex flex-wrap items-center justify-between gap-2">
+                  <dt className="text-body-1 font-medium text-grayscale-700">{label}</dt>
+                  <dd className="text-body-1 font-semibold">{formatWon(amount)}</dd>
+                </div>
+              ))}
+            </dl>
           </section>
         </div>
 

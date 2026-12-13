@@ -46,7 +46,7 @@ export const roomDtoSchema = z.object({
   /** 입주 가능 날짜 — "YYYY-MM-DD" */
   availableFrom: z.string().nullish(),
   roomStatus: z.string(),
-  /** immediate | occupied | scheduled | null — 매퍼가 2상태로 축약 */
+  /** immediate | occupied | scheduled | null */
   availabilityStatus: z.string().nullish(),
   createdAt: z.string(),
   media: z.array(publicRoomMediaSchema),

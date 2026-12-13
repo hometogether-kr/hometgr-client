@@ -75,9 +75,9 @@ export function ListingCompletePage() {
             </ol>
           </div>
           <div className="mt-8 flex flex-col justify-center gap-3 md:flex-row">
-            <Link href={ROUTES.home} className="w-full md:w-auto">
+            <Link href={ROUTES.intro.host} className="w-full md:w-auto">
               <BtnCta variant="stroke" size="m" className="h-11 w-full md:w-[196px]">
-                홈으로 가기
+                집주인 홈으로 가기
               </BtnCta>
             </Link>
             {/* TODO: 신청 내역 라우트가 정해지면 교체하세요. */}
