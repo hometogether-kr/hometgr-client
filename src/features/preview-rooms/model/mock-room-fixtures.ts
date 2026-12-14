@@ -48,7 +48,7 @@ export function createMockListings(): MockListing[] {
           neighborhood: district,
           transitSummary: null,
           thumbnailUrl: null,
-          availability: "available",
+          availability: "immediate",
           availableFrom,
         },
         detail: {

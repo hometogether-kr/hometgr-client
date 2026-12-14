@@ -2,31 +2,16 @@
 
 import { useState } from "react";
 
-export function DraftFormNotice({
-  status,
-  error,
-  warnings,
-}: {
-  status: string;
-  error: string | null;
-  warnings: readonly string[];
-}) {
+export function DraftFormNotice({ warnings }: { warnings: readonly string[] }) {
   const [recoveryWarnings] = useState(warnings);
+  if (!recoveryWarnings.length) return null;
   return (
-    <div className="min-h-12 space-y-2 text-sm">
-      <p role="status" className="text-grayscale-600">
-        {status}
-      </p>
+    <div className="space-y-2 text-sm">
       {recoveryWarnings.map((warning) => (
         <p key={warning} role="alert" className="text-system-error">
           {warning}
         </p>
       ))}
-      {error && (
-        <p role="alert" className="text-system-error">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

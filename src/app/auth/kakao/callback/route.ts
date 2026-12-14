@@ -4,8 +4,12 @@ import {
   ACCOUNT_MODE_HOME,
   AUTH_MODE_COOKIE,
   authOwnerResponseDtoSchema,
+  getPageAccountMode,
   resolveAccountMode,
+  toMemberRole,
+  toUserRole,
 } from "@/domains/user";
+import { requestMemberRole } from "@/features/switch-account-mode/server";
 import {
   backendFetch,
   clearOAuthStateCookieFromResponse,
@@ -34,7 +38,9 @@ export async function GET(request: NextRequest) {
   const returnTo = parseAuthReturnPath(request.cookies.get(AUTH_RETURN_TO_COOKIE)?.value);
   if (returnTo) loginUrl.searchParams.set("returnTo", returnTo);
 
+  const savedMode = request.cookies.get(AUTH_MODE_COOKIE)?.value;
   const failWith = (reason: string) => {
+    if (savedMode === "guest" || savedMode === "host") loginUrl.searchParams.set("mode", savedMode);
     loginUrl.searchParams.set("error", reason);
     const response = NextResponse.redirect(loginUrl);
     clearOAuthStateCookieFromResponse(response);
@@ -67,12 +73,32 @@ export async function GET(request: NextRequest) {
   const parsed = authOwnerResponseDtoSchema.safeParse(await response.json().catch(() => null));
   if (!parsed.success) return failWith("kakao_failed");
 
-  const { accessToken, refreshToken, onboardingRequired } = parsed.data;
+  let owner = parsed.data;
+  const { onboardingRequired } = owner;
+  const currentMode = toMemberRole(owner.user.role);
 
   const mode = resolveAccountMode({
-    pageMode: null,
-    savedMode: request.cookies.get(AUTH_MODE_COOKIE)?.value,
+    pageMode: returnTo ? getPageAccountMode(new URL(returnTo, APP_BASE_URL).pathname) : null,
+    savedMode: savedMode ?? currentMode,
   });
+  if (!onboardingRequired && currentMode && currentMode !== mode) {
+    try {
+      const switched = await requestMemberRole(toUserRole(mode), owner.accessToken);
+      const result = authOwnerResponseDtoSchema.safeParse(await switched.json());
+      if (
+        !switched.ok ||
+        !result.success ||
+        result.data.user.id !== owner.user.id ||
+        result.data.user.role !== toUserRole(mode) ||
+        result.data.onboardingRequired
+      ) {
+        return failWith("mode_switch_failed");
+      }
+      owner = result.data;
+    } catch {
+      return failWith("mode_switch_failed");
+    }
+  }
   const nextPath = onboardingRequired ? ROUTES.auth.terms : (returnTo ?? ACCOUNT_MODE_HOME[mode]);
   const destination = new URL(nextPath, APP_BASE_URL);
   if (onboardingRequired && returnTo) destination.searchParams.set("returnTo", returnTo);
@@ -81,7 +107,7 @@ export async function GET(request: NextRequest) {
     redirectResponse.cookies.delete(AUTH_MODE_COOKIE);
     redirectResponse.cookies.delete(AUTH_RETURN_TO_COOKIE);
   }
-  writeSessionTokensToResponse(redirectResponse, { accessToken, refreshToken });
+  writeSessionTokensToResponse(redirectResponse, owner, owner.user);
   clearOAuthStateCookieFromResponse(redirectResponse);
 
   return redirectResponse;

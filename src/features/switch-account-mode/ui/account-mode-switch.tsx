@@ -16,7 +16,7 @@ const SWITCH_CLASS_NAME =
 export function AccountModeSwitch() {
   const router = useRouter();
   const { mode, setMode, canSwitchMode } = useAccountMode();
-  const { session, isAuthenticated, isLoading } = useSession();
+  const { account, isAuthenticated, isLoading } = useSession();
   const { switchMemberRole, isSwitchingRole } = useSwitchMemberRole();
   const [isNavigating, startTransition] = useTransition();
   const { showToast } = useToast();
@@ -41,7 +41,7 @@ export function AccountModeSwitch() {
   const isBusy = isSwitchingRole || isNavigating;
 
   const handleSwitchRole = async () => {
-    if (isBusy || isLoading || !session.user) return;
+    if (isBusy || isLoading || !account) return;
     try {
       await switchMemberRole(nextMode);
       startTransition(() => {
@@ -60,7 +60,7 @@ export function AccountModeSwitch() {
     <button
       type="button"
       onClick={() => void handleSwitchRole()}
-      disabled={isBusy || isLoading || !session.user}
+      disabled={isBusy || isLoading || !account}
       aria-busy={isBusy}
       aria-label={accessibleLabel}
       className={SWITCH_CLASS_NAME}

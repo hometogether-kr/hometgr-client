@@ -129,10 +129,14 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
   });
   nextResponse.cookies.delete(AUTH_MODE_COOKIE);
   nextResponse.cookies.delete(AUTH_RETURN_TO_COOKIE);
-  writeSessionTokensToResponse(nextResponse, {
-    accessToken: nextAccessToken,
-    refreshToken: nextRefreshToken,
-  });
+  writeSessionTokensToResponse(
+    nextResponse,
+    {
+      accessToken: nextAccessToken,
+      refreshToken: nextRefreshToken,
+    },
+    session.user,
+  );
 
   return nextResponse;
 }

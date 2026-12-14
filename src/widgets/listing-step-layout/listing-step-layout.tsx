@@ -1,9 +1,12 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { type ReactNode, useContext } from "react";
 
 import { BtnCta } from "@/shared/ui/btn-cta";
 import { ProgressBar } from "@/shared/ui/progress-bar";
 import { ResponsiveHeader } from "@/widgets/responsive-header";
 
+import { ListingDraftContext } from "./listing-draft-flow";
 import { ListingStepper } from "./listing-stepper";
 import { LISTING_STEPS, type ListingStepIndex } from "./listing-steps";
 
@@ -43,10 +46,14 @@ export function ListingStepLayout({
   nextDisabled,
   autoSaving,
 }: ListingStepLayoutProps) {
+  const session = useContext(ListingDraftContext);
+  const saveNotice =
+    session?.saveError ??
+    (session?.loadError ? "최신 초안을 확인하지 못했습니다. 현재 입력을 확인해 주세요." : null);
   const totalSteps = LISTING_STEPS.length;
 
   return (
-    <div className="min-h-screen bg-white md:bg-grayscale-50">
+    <div onClickCapture={session?.followLink} className="min-h-screen bg-white md:bg-grayscale-50">
       <ResponsiveHeader
         mobile={{
           variant: "title",
@@ -57,7 +64,7 @@ export function ListingStepLayout({
       />
 
       <main className="flex justify-center px-5 pt-4 pb-[104px] md:px-4 md:pt-[100px] md:pb-[152px]">
-        <div className="flex w-full flex-col items-start gap-4 md:w-auto md:flex-row md:items-start md:gap-6">
+        <div className="flex w-full flex-col items-start gap-4 md:max-w-[1206px] md:flex-row md:items-start md:gap-6">
           {/* 모바일 진행 표시 */}
           <div className="flex w-full flex-col gap-2 md:hidden">
             <ProgressBar value={step} max={totalSteps} />
@@ -66,7 +73,7 @@ export function ListingStepLayout({
             </p>
           </div>
 
-          <section className="flex w-full flex-col justify-between md:min-h-[720px] md:w-[850px] md:rounded-[20px] md:bg-white md:px-10 md:py-8">
+          <section className="flex w-full flex-col justify-between md:min-h-[720px] md:max-w-[850px] md:min-w-0 md:flex-1 md:rounded-[20px] md:bg-white md:px-10 md:py-8">
             <div className="flex w-full flex-col gap-3">
               <p className="hidden text-base leading-[1.5] font-medium whitespace-nowrap text-grayscale-500 md:block">
                 {eyebrow ?? LISTING_STEPS[step - 1]}
@@ -82,14 +89,46 @@ export function ListingStepLayout({
                     </p>
                   )}
                 </div>
-                {children}
+                {session && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span aria-live="polite" className="text-grayscale-600">
+                      {autoSaving ? "저장 중" : session.status}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={autoSaving}
+                      onClick={session.saveAndExit}
+                      className="min-h-11 font-semibold text-primary-600"
+                    >
+                      저장하고 나가기
+                    </button>
+                    {saveNotice && (
+                      <p role="alert" className="w-full text-system-error">
+                        {saveNotice}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {session ? (
+                  <fieldset disabled={autoSaving} className="min-w-0">
+                    {children}
+                  </fieldset>
+                ) : (
+                  children
+                )}
               </div>
             </div>
 
             {/* 데스크톱 하단 버튼 */}
             <div className="hidden w-full justify-end pt-8 md:flex">
               <div className="flex items-start gap-3">
-                <BtnCta variant="stroke" size="m" className="h-11 w-auto" onClick={onPrev}>
+                <BtnCta
+                  variant="stroke"
+                  size="m"
+                  className="h-11 w-auto"
+                  onClick={onPrev}
+                  disabled={autoSaving}
+                >
                   이전으로
                 </BtnCta>
                 <BtnCta size="m" className="w-[196px]" onClick={onNext} disabled={nextDisabled}>
@@ -99,7 +138,7 @@ export function ListingStepLayout({
             </div>
           </section>
 
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <ListingStepper current={step} autoSaving={autoSaving} />
           </div>
         </div>

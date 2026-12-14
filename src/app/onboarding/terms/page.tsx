@@ -9,21 +9,20 @@ import { parseAuthReturnPath } from "@/shared/lib/auth-return";
 
 export default function Page() {
   const router = useRouter();
+  function navigate(path: string) {
+    const returnTo = parseAuthReturnPath(
+      new URLSearchParams(window.location.search).get("returnTo"),
+    );
+    router.push(returnTo ? `${path}?${new URLSearchParams({ returnTo })}` : path);
+  }
 
   return (
     <OnboardingTermsPage
       onSubmit={(agreedIds) => {
         saveOnboardingTermsAgreement(agreedIds);
-        router.push(ROUTES.auth.profile);
+        navigate(ROUTES.auth.profile);
       }}
-      onBack={() => {
-        const returnTo = parseAuthReturnPath(
-          new URLSearchParams(window.location.search).get("returnTo"),
-        );
-        const params = new URLSearchParams();
-        if (returnTo) params.set("returnTo", returnTo);
-        router.push(`${ROUTES.auth.login}${params.size ? `?${params}` : ""}`);
-      }}
+      onBack={() => navigate(ROUTES.auth.login)}
     />
   );
 }

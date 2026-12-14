@@ -11,8 +11,8 @@
  * 레거시 응답은 매퍼에서 대체 표시하며, 선택 부제목은 null로 보존합니다.
  */
 
-/** 예약 가능 여부 */
-export const ROOM_AVAILABILITIES = ["available", "unavailable"] as const;
+/** 매물 입주 상태 */
+export const ROOM_AVAILABILITIES = ["immediate", "scheduled", "occupied", "unknown"] as const;
 export type RoomAvailability = (typeof ROOM_AVAILABILITIES)[number];
 
 export interface Room {

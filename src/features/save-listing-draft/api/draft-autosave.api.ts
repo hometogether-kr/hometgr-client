@@ -1,9 +1,14 @@
 import { z } from "zod";
 
-import { draftAutosaveEntrySchema, type ListingDraft, toScreenStep } from "@/domains/listing-draft";
+import {
+  type ApiStep,
+  draftAutosaveEntrySchema,
+  type ListingDraft,
+  toScreenStep,
+} from "@/domains/listing-draft";
 import { apiRequest } from "@/shared/api";
 
-import { draftFormSchemas, type EditableDraftStep } from "../model/draft-form.schema";
+import { draftFormSchemas } from "../model/draft-form.schema";
 import { expectedVersionSchema } from "../model/step-command.schema";
 
 const autosaveResponseSchema = z.object({
@@ -16,10 +21,10 @@ const autosaveResponseSchema = z.object({
 
 export async function saveDraftSnapshot(
   draft: ListingDraft,
-  step: EditableDraftStep,
+  step: ApiStep,
   input: unknown,
 ): Promise<ListingDraft> {
-  const data = draftFormSchemas[step].parse(input);
+  const data = step === 9 ? photoSnapshot(draft, input) : draftFormSchemas[step].parse(input);
   const result = await apiRequest({
     method: "PATCH",
     path: `/host/rooms/drafts/${draft.draftId}/autosave`,
@@ -34,4 +39,11 @@ export async function saveDraftSnapshot(
     lastSavedAt: new Date(result.lastSavedAt),
     autosaves: result.autosaves,
   };
+}
+
+function photoSnapshot(draft: ListingDraft, input: unknown) {
+  const { mediaIds } = draftFormSchemas[9].parse(input);
+  const uploaded = new Set(draft.photos.map((photo) => photo.id));
+  const ordered = [...new Set([...mediaIds.filter((id) => uploaded.has(id)), ...uploaded])];
+  return { mediaIds: ordered, representativeMediaId: ordered[0] ?? null };
 }

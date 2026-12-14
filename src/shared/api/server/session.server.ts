@@ -9,6 +9,7 @@ import type { NextResponse } from "next/server";
  */
 const ACCESS_TOKEN_COOKIE = "ht_access_token";
 const REFRESH_TOKEN_COOKIE = "ht_refresh_token";
+const DISPLAY_NAME_COOKIE = "ht_display_name";
 const OAUTH_STATE_COOKIE = "ht_oauth_state";
 
 /** 카카오 인증 화면을 오가는 동안만 유지하면 되는 값입니다. */
@@ -33,20 +34,39 @@ export interface SessionTokens {
   refreshToken: string;
 }
 
+// 이름은 화면 표시에만 사용합니다. 서버가 검증한 계정 ID와 일치할 때만 읽습니다.
+const DISPLAY_NAME_OPTIONS = { ...BASE_COOKIE_OPTIONS, path: "/api/auth/session-identity" };
+
+export async function readSessionDisplayName(userId: string): Promise<string | null> {
+  const value = (await cookies()).get(DISPLAY_NAME_COOKIE)?.value;
+  const prefix = `${userId}:`;
+  if (!value?.startsWith(prefix)) return null;
+  const name = value.slice(prefix.length);
+  return name.length > 0 && name.length <= 100 ? name : null;
+}
+
 export function writeSessionTokensToResponse(
   response: NextResponse,
   { accessToken, refreshToken }: SessionTokens,
+  displayUser?: { id: string; name: string | null },
 ): void {
   response.cookies.set(ACCESS_TOKEN_COOKIE, accessToken, BASE_COOKIE_OPTIONS);
   response.cookies.set(REFRESH_TOKEN_COOKIE, refreshToken, {
     ...BASE_COOKIE_OPTIONS,
     maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS,
   });
+  if (displayUser) {
+    response.cookies.set(DISPLAY_NAME_COOKIE, `${displayUser.id}:${displayUser.name ?? ""}`, {
+      ...DISPLAY_NAME_OPTIONS,
+      maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS,
+    });
+  }
 }
 
 export function clearSessionTokensFromResponse(response: NextResponse): void {
   response.cookies.set(ACCESS_TOKEN_COOKIE, "", { ...BASE_COOKIE_OPTIONS, maxAge: 0 });
   response.cookies.set(REFRESH_TOKEN_COOKIE, "", { ...BASE_COOKIE_OPTIONS, maxAge: 0 });
+  response.cookies.set(DISPLAY_NAME_COOKIE, "", { ...DISPLAY_NAME_OPTIONS, maxAge: 0 });
 }
 
 export function writeOAuthStateCookieToResponse(
@@ -67,7 +87,7 @@ export function clearOAuthStateCookieFromResponse(response: NextResponse): void 
  * 세션 쿠키가 있는지만 확인합니다.
  *
  * 토큰의 유효성까지는 알 수 없지만, 첫 HTML을 로그인 상태로 그릴지 판단하는 데는
- * 충분합니다. 실제 검증은 클라이언트에서 `/me`를 받아 확정합니다.
+ * 충분합니다. 실제 계정은 세션 확인 응답으로 확정합니다.
  */
 export async function hasSessionCookie(): Promise<boolean> {
   const cookieStore = await cookies();
@@ -106,6 +126,7 @@ export async function clearSessionTokens(): Promise<void> {
 
   cookieStore.delete(ACCESS_TOKEN_COOKIE);
   cookieStore.delete(REFRESH_TOKEN_COOKIE);
+  cookieStore.set(DISPLAY_NAME_COOKIE, "", { ...DISPLAY_NAME_OPTIONS, maxAge: 0 });
 }
 
 /**

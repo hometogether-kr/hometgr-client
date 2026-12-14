@@ -53,10 +53,7 @@ export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardP
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 to-transparent to-[87%]"
           />
-          <RoomAvailabilityChip
-            availability={room.availability}
-            className="absolute top-4 left-4"
-          />
+          <RoomAvailabilityChip room={room} className="absolute top-4 left-4" />
         </div>
 
         <div className="mt-4 flex flex-col gap-5">

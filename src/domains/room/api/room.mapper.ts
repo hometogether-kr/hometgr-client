@@ -15,19 +15,9 @@ function pickThumbnail(media: RoomDto["media"]): string | null {
   return [...media].sort((a, b) => a.displayOrder - b.displayOrder)[0].readUrl;
 }
 
-/**
- * `availabilityStatus`(immediate·occupied·scheduled·null) → 2상태 칩.
- *
- * - immediate → available (지금 예약 가능)
- * - scheduled → available (입주 예정이지만 예약은 받는다고 가정) ⚠️ 디자이너 확인
- * - occupied·null·기타 → unavailable (보수적으로)
- *
- * 설계 칩은 2상태뿐이라 3상태를 축약합니다. `scheduled` 전용 상태가 필요하면
- * 여기와 `RoomAvailabilityChip`을 함께 확장합니다.
- */
-function toAvailability(status: string | null | undefined): RoomAvailability {
-  if (status === "immediate" || status === "scheduled") return "available";
-  return "unavailable";
+function toAvailability(status: RoomDto["availabilityStatus"]): RoomAvailability {
+  if (status === "immediate" || status === "scheduled" || status === "occupied") return status;
+  return "unknown";
 }
 
 export function toRoom(dto: RoomDto): Room {

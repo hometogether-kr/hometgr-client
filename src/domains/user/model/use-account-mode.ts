@@ -51,8 +51,8 @@ function writeMode(key: string, mode: AccountMode) {
 
 export function useAccountMode() {
   const pathname = usePathname();
-  const { session, isAuthenticated } = useSession();
-  const userId = session.user?.id;
+  const { account, isAuthenticated } = useSession();
+  const userId = account?.id;
   const key = userId ? `hometgr:account-mode:${userId}` : VISITOR_KEY;
   const savedMode = useSyncExternalStore(
     subscribe,

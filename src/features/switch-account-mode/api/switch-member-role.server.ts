@@ -24,6 +24,18 @@ function errorResponse(status: number, message: string): NextResponse {
   );
 }
 
+export function requestMemberRole(
+  role: "student" | "host",
+  accessToken?: string,
+): Promise<Response> {
+  return backendFetch("/me/role", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ role }),
+    accessToken,
+  });
+}
+
 export async function handleMemberRoleSwitch(request: NextRequest): Promise<NextResponse> {
   const input = switchMemberRoleRequestSchema.safeParse(await request.json().catch(() => null));
   if (!input.success) return errorResponse(400, "전환할 회원 유형을 확인해주세요.");
@@ -37,23 +49,14 @@ export async function handleMemberRoleSwitch(request: NextRequest): Promise<Next
     return response;
   }
 
-  function switchRole(token?: string): Promise<Response> {
-    return backendFetch("/me/role", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input.data),
-      accessToken: token,
-    });
-  }
-
   let response: Response;
   try {
-    response = await switchRole(accessToken);
+    response = await requestMemberRole(input.data.role, accessToken);
     if (response.status === 401 && refreshToken) {
       const renewed = await refreshTokenPair(refreshToken);
       if (!renewed) return withRefreshedSession(errorResponse(401, "로그인이 필요합니다."));
       renewedTokens = renewed;
-      response = await switchRole(renewed.accessToken);
+      response = await requestMemberRole(input.data.role, renewed.accessToken);
     }
   } catch {
     return withRefreshedSession(errorResponse(502, "API 서버에 연결하지 못했습니다."));
@@ -76,9 +79,13 @@ export async function handleMemberRoleSwitch(request: NextRequest): Promise<Next
 
   const { accessToken: nextAccessToken, refreshToken: nextRefreshToken, ...owner } = result.data;
   const nextResponse = NextResponse.json(owner, { headers: RESPONSE_HEADERS });
-  writeSessionTokensToResponse(nextResponse, {
-    accessToken: nextAccessToken,
-    refreshToken: nextRefreshToken,
-  });
+  writeSessionTokensToResponse(
+    nextResponse,
+    {
+      accessToken: nextAccessToken,
+      refreshToken: nextRefreshToken,
+    },
+    owner.user,
+  );
   return nextResponse;
 }

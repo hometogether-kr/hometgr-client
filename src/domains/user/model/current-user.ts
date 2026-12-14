@@ -29,18 +29,9 @@ export interface CurrentUser {
   isOnboarded: boolean;
 }
 
-/** 현재 세션 상태 — 비로그인 상태도 하나의 값으로 표현합니다. */
+/** /me에서 읽은 상세 회원 정보와 동의 상태 */
 export interface Session {
-  isAuthenticated: boolean;
-  /** 필수 온보딩(약관 동의·기본 정보)이 남았는지 */
   onboardingRequired: boolean;
-  user: CurrentUser | null;
+  user: CurrentUser;
   consents: UserConsents | null;
 }
-
-export const ANONYMOUS_SESSION: Session = {
-  isAuthenticated: false,
-  onboardingRequired: false,
-  user: null,
-  consents: null,
-};

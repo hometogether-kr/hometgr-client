@@ -1,7 +1,23 @@
 import type { ConsentStateItem, UserConsents } from "../model/consent";
 import type { CurrentUser, Session } from "../model/current-user";
 import { toMemberRole } from "../model/role-mapping";
-import type { ConsentStateItemDto, MeConsentsDto, MeResponseDto, UserProfileDto } from "./user.dto";
+import type {
+  ConsentStateItemDto,
+  MeConsentsDto,
+  MeResponseDto,
+  SessionIdentity,
+  UserProfileDto,
+} from "./user.dto";
+
+export function toSessionIdentity({
+  user,
+  onboardingRequired,
+}: {
+  user: Pick<UserProfileDto, "id" | "role" | "name">;
+  onboardingRequired: boolean;
+}): SessionIdentity {
+  return { id: user.id, role: user.role, name: user.name, onboardingRequired };
+}
 
 export function toCurrentUser(dto: UserProfileDto): CurrentUser {
   return {
@@ -35,7 +51,6 @@ export function toUserConsents(dto: MeConsentsDto): UserConsents {
 
 export function toSession(dto: MeResponseDto): Session {
   return {
-    isAuthenticated: true,
     onboardingRequired: dto.onboardingRequired,
     user: toCurrentUser(dto.user),
     consents: dto.consents ? toUserConsents(dto.consents) : null,

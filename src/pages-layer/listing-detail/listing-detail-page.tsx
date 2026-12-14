@@ -48,7 +48,7 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
 
   const requireLogin = () => setLoginModalOpen(true);
 
-  // 서버 렌더 중 갱신할 수 없던 토큰을 /me BFF가 복구하면 서버 상세도 다시 조회합니다.
+  // 세션 확인으로 토큰을 갱신한 뒤에는 회원용 매물 상세도 다시 조회합니다.
   useEffect(() => {
     if (!isLoading && isAuthenticated && room.viewerAccess === "guest") router.refresh();
   }, [isLoading, isAuthenticated, room.viewerAccess, room.id, router]);
@@ -109,14 +109,14 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
             />
           </div>
 
-          {canViewMemberDetail ? (
+          {isAuthenticated ? (
             <PriceSidebarMember
               roomId={room.id}
               price={room.price}
               visitAction={<VisitRequestEntry roomId={room.id} />}
             />
           ) : (
-            <PriceSidebarGuest price={room.price} visitHref={ROUTES.newRoomReservation(room.id)} />
+            <PriceSidebarGuest price={room.price} onLogin={requireLogin} />
           )}
         </div>
       </div>
