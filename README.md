@@ -85,6 +85,14 @@ Google Sheets 유입 기록은 Vercel OIDC와 Google Workload Identity Federatio
 신한 신청과 베타 추적은 환경·origin·연결 조건을 별도로 검증합니다.
 소스가 존재하는 것과 해당 환경에서 실제로 활성화된 것은 구분합니다.
 
+### 집주인 온라인 임대차 계약
+
+알림톡 진입 경로는 `/host-contracts/access?token={token}`과 `/host-contracts/copy?token={token}`입니다. 템플릿에 연결하기 전에 최초 요청의 쿼리가 CDN·호스팅·APM 로그에서 마스킹되는지 확인합니다. 웹은 즉시 토큰 없는 주소로 이동하며 계약별 쿠키를 그 경로 아래로 제한합니다.
+
+계약 웹 서버에는 API와 동일한 `HOST_CONTRACT_BFF_KEY`(32바이트 정규 base64)와 기존 `API_BASE_URL`, `APP_BASE_URL`을 설정합니다. HTTPS 환경의 IP는 Vercel의 `x-vercel-forwarded-for`를 사용합니다. Cloudflare 프록시를 거치는 배포에서는 전용 `HOST_CONTRACT_CF_INGRESS_SECRET`(64자리 소문자 hex)과 ingress에서 덮어쓴 `x-host-contract-ingress-key`, `x-host-contract-visitor-ip`를 함께 설정합니다. 웹과 API 주소가 모두 로컬 루프백인 경우에는 로컬 IP로 서명합니다.
+
+계약 입력의 단일 ‘기타’ 저장, 기존 작성본 복원, 계좌번호·연락처 정규화는 `node scripts/verify-online-lease-input.mjs`로 검증합니다.
+
 ## 인증 구조
 
 일반 서비스 인증은 Next.js Route Handler를 BFF로 사용합니다.
