@@ -299,7 +299,7 @@ export function LeaseSigning({
     ? phone + "에서 문자를 보냈는지 확인해 주세요."
     : isDesktop
       ? phone + "의 카메라로 아래 QR을 스캔하세요. 문자 앱이 열리면 전송을 눌러 주세요."
-      : phone + "에서 아래 번호로 코드를 보내 주세요.";
+      : phone + "에서 문자 앱을 열고 미리 입력된 인증코드를 보내 주세요.";
   async function copy(value: string) {
     await task.run(async () => {
       await navigator.clipboard.writeText(value);
@@ -319,7 +319,8 @@ export function LeaseSigning({
       error={task.error}
     >
       {challenge &&
-        (isDesktop && !waiting ? (
+        !waiting &&
+        (isDesktop ? (
           <div className={styles.qr}>
             {challenge.qrCode ? (
               <Image
@@ -345,14 +346,8 @@ export function LeaseSigning({
             <span>문자 인증 QR</span>
           </div>
         ) : (
-          <dl className={styles.signData}>
-            <Row label="받는 번호">{challenge.receiver}</Row>
-            <Row label="문자 내용">{challenge.code}</Row>
-          </dl>
+          <Secondary onClick={() => openSms(challenge)}>문자 앱 열기</Secondary>
         ))}
-      {challenge && !waiting && !isDesktop && (
-        <Secondary onClick={() => openSms(challenge)}>문자 앱 열기</Secondary>
-      )}
       {challenge && (
         <div className={styles.timer}>
           <span>
@@ -386,7 +381,7 @@ export function LeaseSigning({
           계약서 다시 보기
         </button>
       )}
-      {challenge && !waiting && (
+      {challenge && (
         <details className={styles.fallback}>
           <summary>문자 앱을 열 수 없나요?</summary>
           {isDesktop && (
@@ -394,9 +389,10 @@ export function LeaseSigning({
               이 기기에서 문자 앱 열기
             </button>
           )}
-          <p>
-            {challenge.receiver}로 {challenge.code}을 보내 주세요.
-          </p>
+          <dl className={styles.signData}>
+            <Row label="받는 번호">{challenge.receiver}</Row>
+            <Row label="인증코드">{challenge.code}</Row>
+          </dl>
           <button
             className={styles.link}
             type="button"
