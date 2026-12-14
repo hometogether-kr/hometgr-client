@@ -1,5 +1,6 @@
 import "server-only";
 
+import { setTimeout as wait } from "node:timers/promises";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -29,6 +30,7 @@ import {
 import { requestLeaseApi, upstreamError } from "./upstream.server";
 
 const empty = z.strictObject({});
+const qrCooldownMs = 5_000;
 const reads = {
   summary: ["", summarySchema],
   inputs: ["/inputs", savedInputSchema],
@@ -177,15 +179,28 @@ async function handle(request: NextRequest, flow: string, op: string) {
   if (!empty.safeParse(body).success) return error("INPUT_INVALID", 422);
   if (!attempt) return error("CHALLENGE_EXPIRED", 410);
   if (op === "issue") {
-    const upstream = await send("POST", "/signing-challenges", attempt.body, attempt.key);
+    const issue = () => send("POST", "/signing-challenges", attempt.body, attempt.key);
+    const restoringQr = !!attempt.challengeId && attempt.body.presentation === "desktop";
+    let upstream = await issue();
+    // Replaying an issued desktop challenge also requests a QR, which has its own cooldown.
+    if (restoringQr && upstream.status === 429) {
+      const failure = await upstreamError(upstream);
+      if (failure.code !== "SIGNING_RATE_LIMITED") return error(failure.code, failure.status);
+      await wait(qrCooldownMs, undefined, { signal: request.signal });
+      upstream = await issue();
+    }
     if (!upstream.ok) {
-      const issue = await upstreamError(upstream);
-      return error(issue.code, issue.status);
+      const failure = await upstreamError(upstream);
+      if (restoringQr && failure.code === "SIGNING_RATE_LIMITED")
+        return error("QR_RATE_LIMITED", failure.status);
+      return error(failure.code, failure.status);
     }
     const issued = challengeSchema.safeParse(await upstream.json());
-    if (!issued.success) return error("LEASE_UNAVAILABLE", 502);
+    if (!issued.success || (attempt.challengeId && issued.data.challengeId !== attempt.challengeId))
+      return error("LEASE_UNAVAILABLE", 502);
     const next = reply(issued.data);
-    putCookie(next, flow, "attempt", { ...attempt, challengeId: issued.data.challengeId });
+    if (!attempt.challengeId)
+      putCookie(next, flow, "attempt", { ...attempt, challengeId: issued.data.challengeId });
     return next;
   }
   if (!attempt.challengeId) return error("CHALLENGE_EXPIRED", 410);

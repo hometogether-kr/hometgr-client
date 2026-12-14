@@ -112,6 +112,8 @@ export function messageFor(error: unknown) {
       return "확인 요청이 많아요. 잠시 후 다시 시도해 주세요.";
     case "SIGNING_RATE_LIMITED":
       return "인증 요청이 너무 많아 잠시 진행을 제한하고 있어요.";
+    case "QR_RATE_LIMITED":
+      return "잠시 후 인증 화면으로 다시 돌아가 주세요. 이미 문자를 보냈다면 인증 확인을 눌러 주세요.";
     case "OCTOMO_RATE_LIMITED":
       return "문자 인증 서비스에 요청이 많아요. 잠시 후 다시 시도해 주세요.";
     case "TEMPLATE_NOT_READY":
