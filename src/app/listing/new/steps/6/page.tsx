@@ -1,17 +1,15 @@
 "use client";
 
-import { Suspense } from "react";
-
-import { useDraftStepFlow } from "@/features/save-listing-draft";
+import { draftFormSchemas, restoreDraftForm } from "@/features/save-listing-draft";
 import {
   ListingStep6Page,
   type ListingStep6Values,
 } from "@/pages-layer/listing-step-6-house-rules";
-import { ListingDraftState } from "@/widgets/listing-step-layout";
+import { useListingDraftStep } from "@/widgets/listing-step-layout";
 
-function Step6() {
-  const { draft, isSaving, saveAndGoNext, goPrev } = useDraftStepFlow(7);
-  const preferences = draft?.data.preferences;
+export default function Page() {
+  const { draft, isSaving, saveAndGoNext, goPrev, onChange } = useListingDraftStep();
+  const { values } = restoreDraftForm(draft, 7, draftFormSchemas[7]);
 
   const handleNext = ({ additionalGuidance, ...values }: ListingStep6Values) =>
     saveAndGoNext({
@@ -21,27 +19,11 @@ function Step6() {
 
   return (
     <ListingStep6Page
-      key={draft?.draftId}
-      initialValues={{
-        visitorPolicy: preferences?.visitorPolicy ?? null,
-        petAllowed: preferences?.petAllowed ?? null,
-        smokingPreference: preferences?.smokingPreference ?? null,
-        preferredGender: preferences?.preferredGender ?? null,
-        roomCapacity: preferences?.roomCapacity ?? null,
-        interactionPreference: preferences?.interactionPreference ?? null,
-        additionalGuidance: preferences?.additionalGuidance ?? "",
-      }}
+      initialValues={values}
+      onChange={onChange}
       isSaving={isSaving}
       onPrev={goPrev}
       onNext={(values) => void handleNext(values)}
     />
-  );
-}
-
-export default function Page() {
-  return (
-    <Suspense fallback={<ListingDraftState status="loading" />}>
-      <Step6 />
-    </Suspense>
   );
 }

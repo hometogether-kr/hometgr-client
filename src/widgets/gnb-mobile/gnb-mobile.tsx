@@ -80,7 +80,7 @@ export function GnbMobile(props: GnbMobileProps) {
       <>
         <header
           className={cn(
-            "flex w-full items-center justify-between border-b border-grayscale-100 bg-white px-5 py-2",
+            "flex w-full items-center justify-between border-b border-grayscale-100 bg-white px-[var(--site-gutter)] py-2",
             className,
           )}
         >

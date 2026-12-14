@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import type { SearchRegion } from "@/domains/region";
-import { fetchRooms, type Room, roomQueryKeys } from "@/domains/room";
+import { fetchRooms, type Room, RoomAvailabilityChip, roomQueryKeys } from "@/domains/room";
 import {
   EMPTY_ROOM_FILTER,
   getRoomRegionFilter,
@@ -35,6 +35,7 @@ function PropertyCard({ room }: { room: Room }) {
             사진 준비 중
           </span>
         )}
+        <RoomAvailabilityChip room={room} className="absolute top-2 left-2 sm:top-4 sm:left-4" />
       </span>
       <span className={styles.propertyName}>{room.buildingName}</span>
     </Link>

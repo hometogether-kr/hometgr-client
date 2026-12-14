@@ -8,6 +8,7 @@ export {
 } from "./lib/parse-input";
 export type { HouseholdForm, LocationForm, PrivateSpaceForm } from "./model/draft-form.schema";
 export {
+  draftFormSchemas,
   householdFormSchema,
   locationFormSchema,
   privateSpaceFormSchema,

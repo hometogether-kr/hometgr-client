@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import { userQueryKeys } from "@/domains/user";
+import { clearUserSession } from "@/domains/user";
 import { ApiError } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { parseAuthReturnPath } from "@/shared/lib/auth-return";
@@ -57,7 +57,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 
     created.client = createQueryClient(() => {
       // 헤더가 곧바로 비로그인으로 돌아오도록 세션 캐시를 비웁니다.
-      created.client?.removeQueries({ queryKey: userQueryKeys.me() });
+      if (created.client) void clearUserSession(created.client);
       const params = new URLSearchParams({ error: "session_expired" });
       const returnTo = parseAuthReturnPath(window.location.pathname + window.location.search);
       if (returnTo) params.set("returnTo", returnTo);

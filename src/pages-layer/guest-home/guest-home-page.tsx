@@ -23,7 +23,7 @@ export function GuestHomePage({ previewOptions }: { previewOptions?: MockRoomSou
       />
       <GuestHero previewOptions={previewOptions} />
       {previewOptions ? (
-        <p className="mx-auto max-w-[1200px] px-5 py-8 text-sm text-grayscale-600">
+        <p className="site-container py-8 text-sm text-grayscale-600">
           모의 검색 미리보기 · 지역별 추천 매물과 상세 화면 연결은 후속 단계에서 확인합니다.
         </p>
       ) : (

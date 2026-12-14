@@ -1,1 +1,1 @@
-export { handleMemberRoleSwitch } from "./api/switch-member-role.server";
+export { handleMemberRoleSwitch, requestMemberRole } from "./api/switch-member-role.server";

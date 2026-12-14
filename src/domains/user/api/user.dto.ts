@@ -27,6 +27,14 @@ export const userProfileDtoSchema = z.object({
 
 export type UserProfileDto = z.infer<typeof userProfileDtoSchema>;
 
+export const sessionIdentitySchema = userProfileDtoSchema
+  .pick({ id: true, role: true, name: true })
+  .extend({
+    onboardingRequired: z.boolean(),
+  });
+
+export type SessionIdentity = z.infer<typeof sessionIdentitySchema>;
+
 /** OpenAPI: ConsentKey */
 export const consentKeyDtoSchema = z.enum(CONSENT_KEYS);
 

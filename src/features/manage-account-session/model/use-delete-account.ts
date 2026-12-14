@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { userQueryKeys } from "@/domains/user";
+import { clearUserSession } from "@/domains/user";
 import { ApiError } from "@/shared/api";
 
 import { deleteAccount } from "../api/account-session.api";
@@ -19,15 +19,13 @@ import { deleteAccount } from "../api/account-session.api";
 export function useDeleteAccount() {
   const queryClient = useQueryClient();
 
-  const clearSessionCache = () => {
-    queryClient.removeQueries({ queryKey: userQueryKeys.me() });
-  };
+  const clearSessionCache = () => clearUserSession(queryClient);
 
   const mutation = useMutation({
     mutationFn: deleteAccount,
     onSuccess: clearSessionCache,
     onError: (error) => {
-      if (error instanceof ApiError && error.isUnauthorized) clearSessionCache();
+      if (error instanceof ApiError && error.isUnauthorized) return clearSessionCache();
     },
   });
 

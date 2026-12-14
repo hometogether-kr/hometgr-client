@@ -1,3 +1,7 @@
+import type { QueryClient } from "@tanstack/react-query";
+
+import type { CurrentUser } from "../model/current-user";
+
 /**
  * user 도메인 쿼리 키
  *
@@ -5,5 +9,14 @@
  */
 export const userQueryKeys = {
   all: ["user"] as const,
-  me: () => [...userQueryKeys.all, "me"] as const,
+  identity: () => [...userQueryKeys.all, "identity"] as const,
+  profiles: () => [...userQueryKeys.all, "me"] as const,
+  me: (account: Pick<CurrentUser, "id" | "role"> | null) =>
+    [...userQueryKeys.profiles(), account?.id, account?.role] as const,
 };
+
+export async function clearUserSession(client: QueryClient) {
+  await client.cancelQueries({ queryKey: userQueryKeys.all });
+  client.setQueryData(userQueryKeys.identity(), null);
+  client.removeQueries({ queryKey: userQueryKeys.profiles() });
+}

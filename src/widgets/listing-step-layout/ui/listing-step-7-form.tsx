@@ -28,6 +28,8 @@ export interface ListingStep7Values {
 }
 
 export interface ListingStep7InitialValues {
+  depositMode?: AmountMode;
+  maintenanceMode?: AmountMode;
   monthlyRent: string;
   deposit: string;
   maintenanceFee: string;
@@ -76,17 +78,25 @@ export function ListingStep7Page({
 }: ListingStep7PageProps) {
   const [rent, setRent] = useState(initialValues.monthlyRent);
   const [depositMode, setDepositMode] = useState<AmountMode>(
-    initialValues.deposit === "" ? null : initialValues.deposit === "0" ? "none" : "custom",
+    initialValues.depositMode !== undefined
+      ? initialValues.depositMode
+      : initialValues.deposit === ""
+        ? null
+        : initialValues.deposit === "0"
+          ? "none"
+          : "custom",
   );
   const [deposit, setDeposit] = useState(
     initialValues.deposit === "0" ? "" : initialValues.deposit,
   );
   const [maintenanceMode, setMaintenanceMode] = useState<AmountMode>(
-    initialValues.maintenanceFee === ""
-      ? null
-      : initialValues.maintenanceFee === "0"
-        ? "none"
-        : "custom",
+    initialValues.maintenanceMode !== undefined
+      ? initialValues.maintenanceMode
+      : initialValues.maintenanceFee === ""
+        ? null
+        : initialValues.maintenanceFee === "0"
+          ? "none"
+          : "custom",
   );
   const [maintenance, setMaintenance] = useState(
     initialValues.maintenanceFee === "0" ? "" : initialValues.maintenanceFee,
@@ -98,6 +108,7 @@ export function ListingStep7Page({
 
   const notifyChange = (patch: Partial<ListingStep7InitialValues>) =>
     onChange?.({
+      ...(presentation === "registration" && { depositMode, maintenanceMode }),
       monthlyRent: rent,
       deposit: depositMode === "none" ? "0" : deposit,
       maintenanceFee: maintenanceMode === "none" ? "0" : maintenance,
@@ -195,7 +206,10 @@ export function ListingStep7Page({
           mode={depositMode}
           onModeChange={(mode) => {
             setDepositMode(mode);
-            notifyChange({ deposit: mode === "none" ? "0" : deposit });
+            notifyChange({
+              ...(presentation === "registration" && { depositMode: mode }),
+              deposit: mode === "none" ? "0" : deposit,
+            });
           }}
           value={deposit}
           onValueChange={(value) => {
@@ -211,7 +225,10 @@ export function ListingStep7Page({
           mode={maintenanceMode}
           onModeChange={(mode) => {
             setMaintenanceMode(mode);
-            notifyChange({ maintenanceFee: mode === "none" ? "0" : maintenance });
+            notifyChange({
+              ...(presentation === "registration" && { maintenanceMode: mode }),
+              maintenanceFee: mode === "none" ? "0" : maintenance,
+            });
           }}
           value={maintenance}
           onValueChange={(value) => {

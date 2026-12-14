@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export const hostContainer = "mx-auto w-full max-w-[1248px] px-6";
+export const hostContainer = "site-container";
 interface SectionHeadingProps {
   label?: string;
   children: ReactNode;
