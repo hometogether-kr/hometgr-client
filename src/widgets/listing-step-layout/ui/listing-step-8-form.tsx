@@ -4,7 +4,12 @@ import Image from "next/image";
 import type { ComponentType } from "react";
 import { useMemo, useRef, useState } from "react";
 
-import { MAX_LISTING_PHOTOS, MIN_LISTING_PHOTOS } from "@/features/save-listing-draft";
+import {
+  MAX_LISTING_PHOTOS,
+  MIN_LISTING_PHOTOS,
+  photoTypes,
+  type UploadRow,
+} from "@/features/save-listing-draft";
 import { BtnCta } from "@/shared/ui/btn-cta";
 import { InfoBox } from "@/shared/ui/info-box";
 import { useToast } from "@/shared/ui/toast";
@@ -28,9 +33,8 @@ const GUIDE_LINES = [
 const MIN_PHOTOS = MIN_LISTING_PHOTOS;
 const MAX_PHOTOS = MAX_LISTING_PHOTOS;
 const MIN_PHOTOS_MESSAGE = `최소 ${MIN_PHOTOS}장의 사진을 필수로 등록해야합니다.`;
-const ACCEPTED_PHOTO_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+
 const ACCEPTED_PHOTO_TYPES_MESSAGE = "JPEG, PNG, WebP 형식의 사진만 업로드할 수 있어요.";
-type AcceptedPhotoMimeType = (typeof ACCEPTED_PHOTO_MIME_TYPES)[number];
 
 /** 서버에 저장된 초안 사진 */
 export interface ListingStep8Photo {
@@ -51,6 +55,9 @@ export interface ListingStep8PageProps {
   onPrev?: () => void;
   /** 정렬된 사진 ID — 첫 번째가 대표 사진입니다. */
   onNext?: (orderedPhotoIds: string[]) => void;
+  uploads?: readonly UploadRow[];
+  onRetry?: (index: number) => void;
+  onDismiss?: (index: number) => void;
   isUploading?: boolean;
   isSaving?: boolean;
 }
@@ -67,10 +74,6 @@ function orderSavedPhotos(
   const added = savedPhotos.filter((photo) => !orderedIds.has(photo.id));
 
   return [...ordered, ...added];
-}
-
-function isAcceptedPhotoMimeType(type: string): type is AcceptedPhotoMimeType {
-  return (ACCEPTED_PHOTO_MIME_TYPES as readonly string[]).includes(type);
 }
 
 /**
@@ -91,6 +94,9 @@ export function ListingStep8Page({
   isLoading = false,
   onPrev,
   onNext,
+  uploads = [],
+  onRetry,
+  onDismiss,
   isUploading = false,
   isSaving = false,
 }: ListingStep8PageProps) {
@@ -106,7 +112,8 @@ export function ListingStep8Page({
     [orderedPhotoIds, savedPhotos],
   );
 
-  const isBusy = isUploading || isSaving || isDeleting || isLoading;
+  const failed = uploads.some((row) => row.status === "실패");
+  const isBusy = failed || isUploading || isSaving || isDeleting || isLoading;
   const hasError = photos.length < MIN_PHOTOS;
 
   const handleNext = () => {
@@ -123,8 +130,12 @@ export function ListingStep8Page({
     if (!fileList || isBusy) return;
 
     const selectedFiles = Array.from(fileList);
+    if (presentation === "registration") {
+      onAddFiles?.(selectedFiles);
+      return;
+    }
     const files = selectedFiles
-      .filter((file) => isAcceptedPhotoMimeType(file.type))
+      .filter((file) => photoTypes.includes(file.type))
       .slice(0, MAX_PHOTOS - photos.length);
     if (files.length !== selectedFiles.length) {
       showToast(ACCEPTED_PHOTO_TYPES_MESSAGE, { variant: "error" });
@@ -147,7 +158,8 @@ export function ListingStep8Page({
       title="사용할 공간의 사진과 영상을 업로드해주세요"
       description="방의 분위기가 잘 보이는 사진일수록 입주자가 더 안심하고 선택할 수 있어요."
       onPrev={() => {
-        if (!isBusy) onPrev?.();
+        if (isUploading) showToast("사진 업로드가 끝난 뒤 이동해 주세요.", { variant: "error" });
+        else if (!isSaving && !isDeleting && !isLoading) onPrev?.();
       }}
       onNext={handleNext}
       nextDisabled={isBusy}
@@ -159,6 +171,52 @@ export function ListingStep8Page({
         </p>
       )}
       <div className="flex w-full flex-col items-center gap-2">
+        {(isUploading || failed) && (
+          <ul aria-label="사진 업로드 상태" className="flex w-full flex-col gap-2">
+            {uploads.map((row) =>
+              !row.mediaId || photos.some((photo) => photo.id === row.mediaId) ? (
+                <li
+                  key={row.id}
+                  className="flex flex-wrap items-center gap-2 rounded-lg bg-grayscale-50 px-3 py-2 text-sm"
+                >
+                  <span className="min-w-0 flex-1 truncate">{row.name}</span>
+                  <span aria-live="polite">{row.status}</span>
+                  {row.status === "업로드 중" && (
+                    <progress
+                      className="w-20 accent-primary-500"
+                      aria-label={row.name}
+                      max={1}
+                      value={row.progress}
+                    />
+                  )}
+                  {row.status === "실패" && (
+                    <>
+                      {row.retryable && (
+                        <button
+                          type="button"
+                          className="min-h-11 font-semibold text-primary-600"
+                          disabled={isUploading}
+                          onClick={() => onRetry?.(row.id)}
+                        >
+                          재시도
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="min-h-11"
+                        disabled={isUploading}
+                        onClick={() => onDismiss?.(row.id)}
+                      >
+                        제외
+                      </button>
+                      <span className="w-full text-system-error">{row.error}</span>
+                    </>
+                  )}
+                </li>
+              ) : null,
+            )}
+          </ul>
+        )}
         {photos.length === 0 ? (
           <div className="flex min-h-[257px] w-full items-center justify-center rounded-[10px] border border-dashed border-grayscale-400 px-4 py-[120px]">
             <div className="flex w-[92px] flex-col items-center gap-5">
@@ -271,7 +329,7 @@ export function ListingStep8Page({
         <input
           ref={inputRef}
           type="file"
-          accept={ACCEPTED_PHOTO_MIME_TYPES.join(",")}
+          accept={presentation === "registration" ? "image/*" : photoTypes.join(",")}
           multiple
           disabled={isBusy}
           className="sr-only"
