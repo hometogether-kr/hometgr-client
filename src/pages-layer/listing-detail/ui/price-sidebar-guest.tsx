@@ -17,18 +17,9 @@ export function PriceSidebarGuest({ price, onLogin }: { price: RoomPrice; onLogi
         <BtnCta size="l" disabled>
           바로 계약하기
         </BtnCta>
-        <BtnCta size="l" variant="sub" disabled>
+        <BtnCta size="l" variant="sub" disabled={!onLogin} onClick={onLogin}>
           방문 예약 신청
         </BtnCta>
-        {onLogin && (
-          <button
-            type="button"
-            className="min-h-11 text-body-2 font-semibold text-primary-600 underline"
-            onClick={onLogin}
-          >
-            로그인하고 신청하기
-          </button>
-        )}
       </div>
     </aside>
   );

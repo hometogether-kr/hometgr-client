@@ -66,7 +66,7 @@ export function PriceSidebarMember({ roomId, price, visitAction }: PriceSidebarM
       <div className="flex flex-col gap-3">
         {showContractInquiry && (
           <p className="text-center text-body-2 font-medium text-grayscale-500">
-            계약은 카카오 채널로 문의해 주세요.
+            문의 사항은 카카오 채널로 문의해 주세요
           </p>
         )}
         <KakaoInquiryLink />
