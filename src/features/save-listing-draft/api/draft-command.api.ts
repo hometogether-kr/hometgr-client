@@ -68,67 +68,6 @@ export async function submitListingDraft(
   });
 }
 
-export interface UploadDraftPhotosInput {
-  draftId: string;
-  expectedVersion: number;
-  files: readonly File[];
-}
-
-/** API가 한 요청에 받을 수 있는 파일 수 상한 */
-const MAX_FILES_PER_REQUEST = 10;
-
-function uploadPhotoChunk(
-  draftId: string,
-  expectedVersion: number,
-  files: readonly File[],
-): Promise<DraftMediaMutationDto> {
-  const formData = new FormData();
-  // multipart에서는 숫자를 문자열로만 보낼 수 있습니다.
-  formData.append("expectedVersion", String(expectedVersion));
-  for (const file of files) formData.append("files", file);
-
-  return apiRequest({
-    method: "POST",
-    path: `${DRAFTS_PATH}/${draftId}/media`,
-    formData,
-    schema: draftMediaMutationSchema,
-  });
-}
-
-/**
- * 초안 사진 업로드
- *
- * 화면은 최대 20장을 허용하지만 API는 한 요청에 10장까지만 받습니다. 나눠 보내되,
- * 업로드마다 version이 올라가므로 직전 응답의 version을 다음 요청에 넘깁니다.
- *
- * `FormData` 조립은 전송 형식이라 컴포넌트가 아니라 여기서 처리합니다.
- */
-export async function uploadDraftPhotos({
-  draftId,
-  expectedVersion,
-  files,
-}: UploadDraftPhotosInput): Promise<DraftMediaMutationDto> {
-  if (files.length === 0) {
-    throw new ApiError("업로드할 사진을 선택해주세요.", { status: 0, kind: "validation" });
-  }
-
-  let result = await uploadPhotoChunk(
-    draftId,
-    expectedVersion,
-    files.slice(0, MAX_FILES_PER_REQUEST),
-  );
-
-  for (let offset = MAX_FILES_PER_REQUEST; offset < files.length; offset += MAX_FILES_PER_REQUEST) {
-    result = await uploadPhotoChunk(
-      draftId,
-      result.version,
-      files.slice(offset, offset + MAX_FILES_PER_REQUEST),
-    );
-  }
-
-  return result;
-}
-
 export interface DeleteDraftPhotoInput {
   draftId: string;
   mediaId: string;
