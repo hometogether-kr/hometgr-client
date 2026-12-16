@@ -124,15 +124,17 @@ export function VisitInquiry({
   const summary = Object.values(labels(query)).join(" · ");
   const [schedule, setSchedule] = useState("");
   const [today] = useState(() => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10));
-  async function copyInquiry() {
+  const text = `안녕하세요. ${room.title} 방문 가능 여부를 문의드려요.\n${summary ? "희망 조건은 " + summary + "입니다.\n" : ""}${schedule ? "방문 희망 일정은 " + schedule + "입니다.\n" : ""}`;
+  async function copyInquiry(message: string) {
+    const field = dialog.current?.querySelector("input");
+    if (field && !field.reportValidity()) return;
     try {
-      await navigator.clipboard.writeText(text + location.origin + ROUTES.roomDetail(room.id));
+      await navigator.clipboard.writeText(message + location.origin + ROUTES.roomDetail(room.id));
       status("문의 내용을 복사했어요.");
     } catch {
       status("위 내용을 직접 선택해 복사해 주세요.");
     }
   }
-  const text = `안녕하세요. ${room.title} 방문 가능 여부를 문의드려요.\n${summary ? "희망 조건은 " + summary + "입니다.\n" : ""}${schedule ? "방문 희망 일정은 " + schedule + "입니다.\n" : ""}`;
   return (
     <div id="inquiry" className="flex scroll-mt-24 flex-col gap-3 break-keep">
       <b>{room.title}</b>
@@ -189,7 +191,7 @@ export function VisitInquiry({
               </p>
               <button
                 className="min-h-12 cursor-pointer rounded-xl border border-primary-600 font-semibold text-primary-600"
-                onClick={() => void copyInquiry()}
+                onClick={() => void copyInquiry(text)}
               >
                 문의 내용 복사
               </button>
