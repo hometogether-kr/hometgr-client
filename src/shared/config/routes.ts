@@ -5,6 +5,7 @@
  */
 export const ROUTES = {
   home: "/",
+  rentDiagnosis: (step: 1 | 2 | 3) => `/rent-diagnosis/steps/${step}`,
   /** 게스트 메인은 루트, 집주인 메인은 별도 경로를 사용합니다. */
   intro: {
     root: "/",
