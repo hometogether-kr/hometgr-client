@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
+import { SEARCH_REGIONS } from "@/domains/region";
 import { GENDER_PREFERENCE_OPTIONS, ROOM_TYPE_OPTIONS } from "@/domains/room";
 import { getKakaoMapJavaScriptKey } from "@/shared/config";
 
-import { lookupPlaces, regionPoint, suggestions } from "../model/places";
+import { districtPlace, lookupPlaces, regionPoint, suggestions } from "../model/places";
 import {
   assess,
   discoverySchema,
@@ -265,13 +266,34 @@ export function SearchBox({
                   <small>{v.address}</small>
                 </button>
               ))}
-              {term && !choices.length && (
-                <p role="status">
-                  {places.isFetching || term !== word
-                    ? "장소를 찾고 있어요."
-                    : "검색 가능한 장소가 없어요. 서울 지역의 구·동 이름으로 찾아보세요."}
-                </p>
-              )}
+              {term &&
+                !choices.length &&
+                (places.isFetching || term !== word ? (
+                  <p role="status">장소를 찾고 있어요.</p>
+                ) : (
+                  <>
+                    <p role="status">
+                      일치하는 장소가 없어요. 동 이름을 입력하거나 구를 선택해 주세요.
+                    </p>
+                    <select
+                      aria-label="서울 지역 직접 선택"
+                      value=""
+                      onChange={(e) => {
+                        const region = SEARCH_REGIONS.find((r) => r.name === e.target.value);
+                        if (region) pick(districtPlace(region.name));
+                      }}
+                    >
+                      <option value="" disabled>
+                        서울 지역 직접 선택
+                      </option>
+                      {SEARCH_REGIONS.map((r) => (
+                        <option key={r.sigungu} value={r.name}>
+                          {r.name}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                ))}
             </div>
           )}
           {selected && (

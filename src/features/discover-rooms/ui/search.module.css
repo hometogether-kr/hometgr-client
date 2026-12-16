@@ -346,6 +346,7 @@
   line-height: 24px;
   margin-top: 6px;
 }
+.choices select,
 .controls select,
 .fields select,
 .fields input {
