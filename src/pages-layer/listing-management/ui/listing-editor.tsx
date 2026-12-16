@@ -1,26 +1,32 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
-import { fetchHostRoom, type HostRoomDetail, hostRoomQueryKeys } from "@/domains/listing-draft";
 import {
+  fetchManagedRoom,
+  hostRoomDetailSchema,
+  hostRoomQueryKeys,
+  type ManagedRoom,
+} from "@/domains/listing-draft";
+import {
+  createListingSaver,
   createRestorableListing,
   EDIT_MENUS,
   type EditMenuId,
+  type EditorRoom,
   hasListingChanges,
-  isReviewing,
   type ListingEditReceiptScope,
-  type ListingManagementCommands,
+  type ListingEditSnapshot,
   ListingRevisionComplete,
+  ListingVisibilityToggle,
   saveListingEditReceipt,
-  useListingEditReceipt,
 } from "@/features/manage-listing";
-import { parseKrwAmount, parseStayMonths } from "@/features/save-listing-draft";
+import { MIN_LISTING_PHOTOS, parseKrwAmount, parseStayMonths } from "@/features/save-listing-draft";
 import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib/cn";
 import { BtnCta } from "@/shared/ui/btn-cta";
@@ -48,6 +54,7 @@ interface EditLayoutState {
   saved: boolean;
   pending: boolean;
   canSave: boolean;
+  locked: boolean;
   isLastMenu: boolean;
   onReset: () => void;
   listHref: string;
@@ -83,7 +90,11 @@ function EditFormLayout({ step, title, description, children, onNext }: ListingS
               </p>
             )}
           </div>
-          <fieldset disabled={state.pending || state.saved} inert={state.saved} className="min-w-0">
+          <fieldset
+            disabled={state.pending || state.saved || state.locked}
+            inert={state.saved || state.locked}
+            className="min-w-0"
+          >
             {children}
           </fieldset>
         </div>
@@ -115,7 +126,7 @@ function EditFormLayout({ step, title, description, children, onNext }: ListingS
                   alt=""
                   className="absolute top-0"
                 />
-                <span className="relative">홈투게더에서 확인 후 반영돼요</span>
+                <span className="relative">저장하면 바로 반영돼요</span>
               </div>
             )}
             <BtnCta
@@ -140,26 +151,27 @@ function EditFormLayout({ step, title, description, children, onNext }: ListingS
 }
 
 interface ListingEditorProps {
-  room: HostRoomDetail;
-  commands?: ListingManagementCommands;
+  room: EditorRoom;
+  management?: ManagedRoom;
+  onSave?: (snapshot: ListingEditSnapshot) => Promise<ManagedRoom>;
   menu: EditMenuId;
   onMenuChange: (menu: EditMenuId) => void;
   listHref?: string;
-  onSaved?: (snapshot: HostRoomDetail) => void;
   initiallySaved?: boolean;
   receiptScope?: ListingEditReceiptScope;
 }
 
 export function ListingEditor({
   room,
-  commands,
+  management,
+  onSave,
   menu,
   onMenuChange,
   listHref = ROUTES.listing.manage,
-  onSaved,
   initiallySaved = false,
   receiptScope = "host",
 }: ListingEditorProps) {
+  const [version, setVersion] = useState(management?.version);
   const [baseline, setBaseline] = useState(() => createEditorValues(room));
   const [values, setValues] = useState(baseline);
   const [revision, setRevision] = useState(0);
@@ -172,6 +184,14 @@ export function ListingEditor({
   const localFiles = useRef(new Map<string, File>());
   const { showToast } = useToast();
   const dirty = hasListingChanges(baseline, values);
+  const canSave = !editingTitle && (!!onSave || receiptScope === "preview");
+  const locks = management?.protection.lockedFieldPaths ?? [];
+  const visibilityAllowed =
+    management?.actions.changeVisibility.allowed &&
+    (baseline.isPublic ||
+      management.roomStatus === "published" ||
+      management.registrationContractVersion !== 2);
+  const lockedMenu = locks.includes("content." + menu);
   const activeIndex = EDIT_MENUS.findIndex((item) => item.id === menu);
   const isLastMenu = activeIndex === EDIT_MENUS.length - 1;
   const photo = values.photos[0];
@@ -191,6 +211,17 @@ export function ListingEditor({
 
   function update<K extends keyof EditorValues>(field: K, value: EditorValues[K]) {
     if (saved || pending) return;
+    for (const path of locks) {
+      const [, section, key] = path.split(".");
+      if (section !== field) continue;
+      const read = (v: EditorValues[K]) =>
+        key && v && typeof v === "object" ? Reflect.get(v, key) : v;
+      if (hasListingChanges(read(baseline[field]), read(value))) {
+        showToast("신청 또는 계약과 관련된 항목은 변경할 수 없어요.", { variant: "error" });
+        setRevision((current) => current + 1);
+        return;
+      }
+    }
     setValues({ ...values, [field]: value });
     setSaved(false);
   }
@@ -206,7 +237,12 @@ export function ListingEditor({
     setSaved(false);
   };
   const save = async () => {
-    if (pending || saved || !dirty || !isLastMenu || !commands) return;
+    if (pending || saved || !dirty || !isLastMenu || !canSave) return;
+    if (values.photos.length < MIN_LISTING_PHOTOS) {
+      showToast(`사진을 ${MIN_LISTING_PHOTOS}장 이상 등록해주세요.`, { variant: "error" });
+      onMenuChange("photos");
+      return;
+    }
     setPending(true);
     try {
       const snapshot = {
@@ -216,25 +252,38 @@ export function ListingEditor({
           return file ? [{ id: photo.id, file }] : [];
         }),
       };
-      if (!z.string().trim().min(1).max(100).safeParse(snapshot.title).success) {
+      if (!z.string().trim().min(1).max(255).safeParse(snapshot.title).success) {
         showToast("입력값을 다시 확인해주세요.", { variant: "error" });
         return;
       }
-      const restoredRoom = await createRestorableListing(
-        { ...room, ...snapshot },
-        localFiles.current,
-      );
-      await commands.requestChanges(room.roomId, snapshot);
-      const receipt = saveListingEditReceipt(receiptScope, restoredRoom);
-      const savedValues = createEditorValues(receipt.room);
+      let result: EditorRoom;
+      if (onSave) {
+        if (version !== management?.version)
+          throw new Error("매물이 변경됐어요. 입력한 내용을 확인하고 새로고침해주세요.");
+        const updated = await onSave(snapshot);
+        setVersion(updated.version);
+        result = updated;
+        for (const url of localUrls.current) URL.revokeObjectURL(url);
+        localUrls.current.clear();
+        localFiles.current.clear();
+      } else {
+        const restored = await createRestorableListing(
+          hostRoomDetailSchema.parse({ ...room, ...snapshot }),
+          localFiles.current,
+        );
+        const receipt = saveListingEditReceipt(receiptScope, restored);
+        const search = new URLSearchParams(window.location.search);
+        search.set("saved", receipt.id);
+        window.history.replaceState(null, "", `?${search.toString()}`);
+        result = receipt.room;
+      }
+      const savedValues = createEditorValues(result);
       setBaseline(savedValues);
       setValues(savedValues);
+      setTitleInput(savedValues.title);
+      setRevision((current) => current + 1);
       setSaved(true);
       setComplete(true);
-      const search = new URLSearchParams(window.location.search);
-      search.set("saved", receipt.id);
-      window.history.replaceState(null, "", `?${search.toString()}`);
-      onSaved?.(receipt.room);
     } catch (error) {
       showToast(
         error instanceof z.ZodError
@@ -390,7 +439,7 @@ export function ListingEditor({
               <TextField
                 aria-label="매물 제목"
                 value={titleInput}
-                maxLength={100}
+                maxLength={255}
                 onChange={(event) => setTitleInput(event.target.value)}
                 className="max-w-[500px]"
               />
@@ -438,6 +487,7 @@ export function ListingEditor({
         <aside className="flex w-full shrink-0 flex-col gap-4 md:w-[215px]">
           <button
             type="button"
+            disabled={pending}
             onClick={() => onMenuChange("photos")}
             aria-label="사진 업로드"
             aria-current={menu === "photos" ? "step" : undefined}
@@ -508,20 +558,52 @@ export function ListingEditor({
             dirty,
             saved,
             pending,
-            canSave: !!commands,
+            canSave,
+            locked: lockedMenu,
             isLastMenu,
             onReset: reset,
             listHref,
           }}
         >
           <div key={`${menu}-${revision}`} className="w-full min-w-0 flex-1">
+            {management && isLastMenu && (
+              <div className="mb-4 flex items-center justify-between gap-4 rounded-2xl bg-white p-5">
+                <div>
+                  <p className="font-semibold">매물 공개 설정</p>
+                  <p className="text-sm text-grayscale-600">
+                    {visibilityAllowed
+                      ? "수정사항을 저장하면 함께 반영돼요."
+                      : "현재 공개 설정을 변경할 수 없어요."}
+                  </p>
+                </div>
+                <ListingVisibilityToggle
+                  isPublic={values.isPublic}
+                  disabled={saved || pending || !visibilityAllowed}
+                  onToggle={() => update("isPublic", !values.isPublic)}
+                />
+              </div>
+            )}
+            {management?.protection.warnings.map((w) => (
+              <p key={w} className="mb-3 text-sm">
+                {w}
+              </p>
+            ))}
+            {locks.some((path) => path.split(".")[1] === menu) && (
+              <p className="mb-3 text-sm" role="status">
+                {lockedMenu ? "이 단계는" : "일부 항목은"} 신청 또는 계약이 진행 중이라 수정할 수
+                없어요.
+              </p>
+            )}
             {forms[menu]}
           </div>
         </EditLayoutContext>
       </div>
       <ListingRevisionComplete
         open={complete}
-        onClose={() => setComplete(false)}
+        onClose={() => {
+          setComplete(false);
+          setSaved(false);
+        }}
         onContinue={() => {
           setComplete(false);
           setSaved(false);
@@ -539,27 +621,49 @@ export function ListingEditor({
 }
 
 export function ConnectedListingEditor({ roomId }: { roomId: string }) {
+  const queryClient = useQueryClient();
+  const [save] = useState(createListingSaver);
+  const key = [...hostRoomQueryKeys.detail(roomId), "management"];
   const query = useQuery({
-    queryKey: hostRoomQueryKeys.detail(roomId),
-    queryFn: ({ signal }) => fetchHostRoom(roomId, signal),
+    queryKey: key,
+    queryFn: ({ signal }) => fetchManagedRoom(roomId, signal),
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const params = useSearchParams();
   const router = useRouter();
-  const receipt = useListingEditReceipt("host", roomId);
-  const savedReceipt = receipt?.id === params.get("saved") ? receipt : null;
   const menu = z
     .enum(EDIT_MENUS.map((item) => item.id))
     .catch("photos")
     .parse(params.get("menu") ?? undefined);
-  if (query.isPending || receipt === undefined)
+  if (query.isPending)
     return <div className="h-[674px] animate-pulse rounded-[28px] bg-white" aria-busy="true" />;
-  if (query.isError) return <p role="alert">{query.error.message}</p>;
-  if (isReviewing(query.data)) return <p>심사 중에는 수정이 제한됩니다</p>;
+  if (query.isError)
+    return (
+      <p role="alert">
+        {query.error.message}{" "}
+        <button type="button" onClick={() => void query.refetch()}>
+          다시 시도
+        </button>
+      </p>
+    );
   return (
     <ListingEditor
-      key={query.data.roomId}
-      room={savedReceipt?.room ?? query.data}
-      initiallySaved={!!savedReceipt}
+      key={roomId}
+      room={query.data}
+      management={query.data}
+      onSave={async (snapshot) => {
+        const updated = await save(query.data, snapshot);
+        queryClient.setQueryData(key, updated);
+        void queryClient.invalidateQueries({ queryKey: hostRoomQueryKeys.list() });
+        void queryClient.invalidateQueries({
+          queryKey: hostRoomQueryKeys.detail(roomId),
+          exact: true,
+        });
+        return updated;
+      }}
       menu={menu}
       onMenuChange={(next) => {
         const search = new URLSearchParams(params.toString());

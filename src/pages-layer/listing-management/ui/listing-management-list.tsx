@@ -202,11 +202,18 @@ export function ListingManagementList({
                         수정
                       </Link>
                     )}
-                    {!reviewing && (
+                    {!reviewing && !commands && (
+                      <Link
+                        className="text-sm font-semibold text-primary-600"
+                        href={editHref(room.id) + "?menu=descriptions"}
+                      >
+                        공개 설정
+                      </Link>
+                    )}
+                    {!reviewing && commands && (
                       <ListingVisibilityToggle
                         isPublic={room.isPublic}
                         disabled={
-                          !commands ||
                           ![
                             "published",
                             "hidden",

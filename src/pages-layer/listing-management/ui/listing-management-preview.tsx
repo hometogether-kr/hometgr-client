@@ -39,7 +39,6 @@ export function ListingManagementPreview() {
       setRooms((current) => current.map((item) => (item.id === id ? { ...item, isPublic } : item)));
       return Promise.resolve();
     },
-    requestChanges: () => Promise.resolve(),
   };
   if (receipt === undefined) {
     return (
@@ -53,7 +52,6 @@ export function ListingManagementPreview() {
       {editing ? (
         <ListingEditor
           room={room}
-          commands={commands}
           initiallySaved={!!savedReceipt}
           receiptScope="preview"
           menu={menu}
