@@ -151,6 +151,47 @@
 .bar .primary {
   width: 280px;
 }
+.desktopHero {
+  position: relative;
+}
+.desktopHero .bar .primary {
+  width: 118px;
+  min-height: 60px;
+  padding: 10px 16px;
+  font-size: 18px;
+}
+.desktopHero .input {
+  border-color: #9dc5ff;
+}
+.desktopHero .suggest {
+  position: absolute;
+  z-index: 5;
+  width: 100%;
+  top: calc(100% + 10px);
+  max-height: min(450px, 55vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.peek {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.peek > span {
+  width: 88px;
+  height: 62px;
+  overflow: hidden;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+@media (min-width: 801px) and (max-width: 1080px) {
+  .desktopHero .bar {
+    flex-direction: column;
+  }
+  .desktopHero .bar .primary {
+    width: 100%;
+  }
+}
 .example {
   color: var(--accent);
   text-align: left;

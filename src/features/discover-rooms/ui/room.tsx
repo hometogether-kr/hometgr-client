@@ -2,8 +2,9 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import type { Room } from "@/domains/room";
+import { LivingCover, type Room } from "@/domains/room";
 import { ROUTES } from "@/shared/config";
+import { useGuestDesktop } from "@/shared/lib/use-guest-desktop";
 
 import { hrefFor, note, type Result, type Search } from "../model/search";
 import { useRooms } from "../model/use-rooms";
@@ -33,6 +34,7 @@ export function RoomLink({
   small?: boolean;
   panel?: boolean;
 }) {
+  const desktop = useGuestDesktop();
   const href = hrefFor({ ...query, selected: room.id });
   return (
     <Link
@@ -44,7 +46,9 @@ export function RoomLink({
       href={ROUTES.roomDetail(room.id) + "?" + new URLSearchParams({ returnTo: href }).toString()}
     >
       <div className={s.thumb}>
-        {room.thumbnailUrl ? (
+        {desktop ? (
+          <LivingCover room={room} />
+        ) : room.thumbnailUrl ? (
           <Image src={room.thumbnailUrl} fill unoptimized alt="" />
         ) : (
           "사진 준비 중"

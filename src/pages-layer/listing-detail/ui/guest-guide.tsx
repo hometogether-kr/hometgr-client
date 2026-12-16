@@ -3,9 +3,10 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { formatPriceKrw, type RoomDetail } from "@/domains/listing";
-import type { Room } from "@/domains/room";
+import { LivingCover, type Room } from "@/domains/room";
 import { labels, readSearch } from "@/features/discover-rooms";
 import { ROUTES } from "@/shared/config";
+import { useGuestDesktop } from "@/shared/lib/use-guest-desktop";
 
 import { KakaoInquiryLink } from "./kakao-inquiry-link";
 
@@ -111,13 +112,16 @@ export function GuestGuide({
 
 export function VisitInquiry({
   room,
+  publicRoom,
   returnHref,
   occupied,
 }: {
   room: RoomDetail;
+  publicRoom?: Room;
   returnHref: string;
   occupied: boolean;
 }) {
+  const desktop = useGuestDesktop();
   const dialog = useRef<HTMLDialogElement>(null);
   const [copied, status] = useState("");
   const query = readSearch(returnHref) ?? {};
@@ -168,6 +172,14 @@ export function VisitInquiry({
                   닫기
                 </button>
               </div>
+              {desktop && (
+                <div className="flex items-center gap-4">
+                  <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg">
+                    <LivingCover room={publicRoom} />
+                  </div>
+                  <b>{room.title}</b>
+                </div>
+              )}
               <label className="flex flex-col gap-2">
                 방문 희망일 (선택)
                 <input

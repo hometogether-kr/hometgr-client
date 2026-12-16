@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 
 import { formatMonthlyRent, formatPriceKrw, type RoomDetail } from "@/domains/listing";
+import { SummaryCover } from "@/features/discover-rooms";
 import { BtnCta } from "@/shared/ui/btn-cta";
 import { InfoBox } from "@/shared/ui/info-box";
 
@@ -26,10 +27,15 @@ export function RoomSummaryCard({ room, detailHref }: RoomSummaryCardProps) {
       <h2 className="text-title-3 font-semibold text-grayscale-900">매물 정보</h2>
       <div className="flex flex-col gap-5 2xl:flex-row 2xl:items-start">
         <div className="h-[125px] w-full shrink-0 overflow-hidden rounded-xl 2xl:w-[180px]">
-          <img
-            alt={room.title}
-            src={room.photos[0]?.url}
-            className="block size-full object-cover"
+          <SummaryCover
+            id={room.id}
+            mobile={
+              <img
+                alt={room.title}
+                src={room.photos[0]?.url}
+                className="block size-full object-cover"
+              />
+            }
           />
         </div>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-5">

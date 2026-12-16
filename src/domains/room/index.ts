@@ -8,4 +8,6 @@ export { DEFAULT_ROOM_SORT, ROOM_AVAILABILITIES, ROOM_SORT_LABEL, ROOM_SORTS } f
 export type { RoomDistrict } from "./model/room-district";
 export * from "./model/room-options";
 export { useRoomDistricts } from "./model/use-room-districts";
+export { orderDetailPhotos } from "./model/verified-photos";
 export { RoomAvailabilityChip, RoomCard } from "./ui";
+export { LivingCover } from "./ui/living-cover";

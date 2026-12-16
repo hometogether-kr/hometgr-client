@@ -7,6 +7,7 @@ import {
   type VisitReservationPage,
   type VisitReservationTab,
 } from "@/domains/reservation";
+import { GuestVisitCover } from "@/features/discover-rooms";
 import { ROUTES } from "@/shared/config";
 
 import { getReservationListHref } from "../lib/get-reservation-list-href";
@@ -50,6 +51,9 @@ export function ReservationList({
       <div className="space-y-4 md:space-y-6">
         {items.map((reservation) => (
           <ReservationCard
+            thumbnail={
+              viewer === "student" ? <GuestVisitCover room={reservation.room} /> : undefined
+            }
             key={reservation.id}
             reservation={reservation}
             viewer={viewer}

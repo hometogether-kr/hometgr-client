@@ -1,4 +1,5 @@
 import type { Room, RoomAvailability, RoomListResult } from "../model/room";
+import { livingRoomCover } from "../model/verified-photos";
 import type { RoomDto, RoomListResponseDto } from "./room.dto";
 
 /**
@@ -48,6 +49,11 @@ export function toRoom(dto: RoomDto): Room {
     // 교통 요약에 대응하는 API 필드가 없습니다. approximateLocation이 있으면 쓰되 대개 null입니다.
     transitSummary: dto.approximateLocation ?? null,
     thumbnailUrl: pickThumbnail(dto.media),
+    livingRoomUrl: livingRoomCover(dto.id, dto.media),
+    apartment: (dto.buildingType ?? dto.propertyType) === "apartment",
+    privateRoom: dto.rentalSpaceType
+      ? dto.rentalSpaceType === "onePrivateRoom"
+      : dto.roomType === "private",
     maintenance: dto.maintenanceFeeKrw ?? null,
     minStay: dto.minStayMonths ?? null,
     ...facilities(dto),

@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { GuestViewport } from "@/features/discover-rooms";
 import type { MockRoomSourceOptions } from "@/features/preview-rooms";
 import { GuestRegionForm } from "@/features/request-guest-region";
 import { StartHostListingLink } from "@/features/start-host-listing";
@@ -10,12 +11,18 @@ import { GuestHero } from "./ui/guest-hero";
 import { GuestProperties } from "./ui/guest-properties";
 import { GuestQuestions } from "./ui/guest-questions";
 import { GuestReviews } from "./ui/guest-reviews";
+import { DesktopLanding } from "./desktop-landing";
 import { LifeLanding } from "./life-landing";
 
 import styles from "./ui/guest-home.module.css";
 
 export function GuestHomePage({ previewOptions }: { previewOptions?: MockRoomSourceOptions }) {
-  if (!previewOptions) return <LifeLanding />;
+  if (!previewOptions)
+    return (
+      <GuestViewport mobile={<LifeLanding />}>
+        <DesktopLanding />
+      </GuestViewport>
+    );
   return (
     <SiteLayout background="white" contentClassName="[zoom:67%]">
       {/* eslint-disable-next-line @next/next/no-page-custom-font -- Figma의 Noto Sans KR는 입주자 페이지에만 적용합니다. */}

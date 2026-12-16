@@ -1,8 +1,12 @@
+"use client";
 import Image from "next/image";
 import Link from "next/link";
 
+import { useGuestDesktop } from "@/shared/lib/use-guest-desktop";
+
 import { formatRoomPrice } from "../model/format-room-price";
 import type { Room } from "../model/room";
+import { LivingCover } from "./living-cover";
 import { RoomAvailabilityChip } from "./room-availability-chip";
 
 interface RoomCardProps {
@@ -22,6 +26,7 @@ interface RoomCardProps {
  * 사진이 없으면 회색 박스로 대체합니다. 하단에는 부제목만 표시해 주소 반복을 피합니다.
  */
 export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardProps) {
+  const desktop = useGuestDesktop();
   return (
     <li id={`room-card-${room.id}`}>
       <Link
@@ -31,7 +36,9 @@ export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardP
         className="group block rounded-2xl focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:outline-none"
       >
         <div className="relative h-[255px] w-full overflow-hidden rounded-2xl">
-          {room.thumbnailUrl ? (
+          {desktop ? (
+            <LivingCover room={room} />
+          ) : room.thumbnailUrl ? (
             <Image
               src={room.thumbnailUrl}
               alt={`${room.buildingName} 대표 사진`}

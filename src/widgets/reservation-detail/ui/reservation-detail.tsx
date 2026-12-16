@@ -8,6 +8,7 @@ import {
   ReservationStatusSummary,
   type VisitReservationDetail,
 } from "@/domains/reservation";
+import { GuestVisitCover } from "@/features/discover-rooms";
 
 import { ReservationDetailAside } from "./reservation-detail-aside";
 
@@ -28,7 +29,11 @@ export function ReservationDetail({ reservation, serverTime, children }: Reserva
     <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,33%)] xl:gap-12">
       <div className="flex min-w-0 flex-col gap-7">
         {!closed && statusSummary}
-        <ReservationRoomSummary room={room} hostName={participant.name} />
+        <ReservationRoomSummary
+          thumbnail={<GuestVisitCover room={room} />}
+          room={room}
+          hostName={participant.name}
+        />
         {closed ? (
           statusSummary
         ) : (

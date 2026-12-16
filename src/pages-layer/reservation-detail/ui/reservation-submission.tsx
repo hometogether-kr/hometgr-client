@@ -8,6 +8,7 @@ import {
   ReservationPropertyPreview,
   type VisitReservationDetail,
 } from "@/domains/reservation";
+import { GuestVisitCover } from "@/features/discover-rooms";
 import { ROUTES } from "@/shared/config";
 import { Icon } from "@/shared/ui/icons";
 
@@ -30,6 +31,7 @@ export function ReservationSubmission({
         </ReservationJourneyHeading>
         <section className="space-y-7 rounded-[20px] bg-grayscale-50 p-5 md:space-y-8 md:p-12">
           <ReservationPropertyPreview
+            thumbnail={<GuestVisitCover room={room} eager />}
             room={room}
             eyebrow={`보증금 ${formatPriceKrw(room.depositKrw)} / 월세 ${formatMonthlyRent(room.monthlyRentKrw)}`}
             caption={address.building || address.approximate || room.subtitle || room.region}

@@ -7,7 +7,13 @@ import { AccountModeSwitch } from "@/features/switch-account-mode";
 import { ROUTES } from "@/shared/config";
 
 import s from "./search.module.css";
-export function DiscoveryHeader({ home = false }: { home?: boolean }) {
+export function DiscoveryHeader({
+  home = false,
+  desktop = false,
+}: {
+  home?: boolean;
+  desktop?: boolean;
+}) {
   const { isAuthenticated } = useSession();
   return (
     <header className={s.header}>
@@ -21,10 +27,10 @@ export function DiscoveryHeader({ home = false }: { home?: boolean }) {
         />
       </Link>
       <nav>
-        <Link href="/#life">생활 안내</Link>
-        <Link href="/#steps">입주 과정</Link>
-        {!home && <Link href="/#faq">FAQ</Link>}
-        <Link href={home ? "/rooms" : "#search"}>방 찾기</Link>
+        <Link href={desktop ? "#housing" : "/#life"}>생활 안내</Link>
+        <Link href={desktop ? "#move-in" : "/#steps"}>입주 과정</Link>
+        {(!home || desktop) && <Link href="/#faq">FAQ</Link>}
+        <Link href={desktop ? "#listings" : home ? "/rooms" : "#search"}>방 찾기</Link>
       </nav>
       <details>
         <summary aria-label="계정과 메뉴">
@@ -42,8 +48,8 @@ export function DiscoveryHeader({ home = false }: { home?: boolean }) {
             {isAuthenticated ? "마이페이지" : "로그인/회원가입"}
           </Link>
           <AccountModeSwitch />
-          <Link href="/#life">생활 안내</Link>
-          <Link href="/#steps">입주 과정</Link>
+          <Link href={desktop ? "#housing" : "/#life"}>생활 안내</Link>
+          <Link href={desktop ? "#move-in" : "/#steps"}>입주 과정</Link>
           <Link href="/#faq">자주 묻는 질문</Link>
           <Link href={ROUTES.reservations}>예약 관리</Link>
           <Link href={ROUTES.favorites}>관심 목록</Link>

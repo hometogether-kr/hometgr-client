@@ -10,6 +10,7 @@ import {
   useVisitReservation,
   type VisitReview,
 } from "@/domains/reservation";
+import { GuestVisitCover } from "@/features/discover-rooms";
 import { ReservationAccess, ReservationProblem } from "@/features/manage-reservation";
 import { VisitReviewForm } from "@/features/write-visit-review";
 import { ROUTES } from "@/shared/config";
@@ -96,7 +97,11 @@ function VisitReviewContent({
   const mayWrite = canUseVisitAction(actions.writeReview, query.serverTime);
   return (
     <>
-      <ReservationRoomSummary room={room} hostName={participant.name} />
+      <ReservationRoomSummary
+        thumbnail={<GuestVisitCover room={room} />}
+        room={room}
+        hostName={participant.name}
+      />
       {visitId && saved?.visitId === visitId ? (
         <ReviewSummary review={saved} />
       ) : visitId && review.submitted ? (

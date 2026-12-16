@@ -48,8 +48,7 @@ export const roomDtoSchema = z.object({
   /** 매물 제목 — 실데이터에서 자주 비어 옴 */
   title: z.string().nullish(),
   subtitle: z.string().nullish(),
-  /* 유형 4종(v1: propertyType·roomType / v2: buildingType·rentalSpaceType).
-     지금은 필터·표시에 쓰지 않아 문자열로만 받아둡니다 — 백엔드 확답 후 사용(설계 §11). */
+  /* 건물·공간 유형은 v2 우선, 없을 때만 v1 값을 사용합니다. */
   propertyType: z.string().nullish(),
   roomType: z.string().nullish(),
   buildingType: z.string().nullish(),

@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { SEARCH_REGIONS } from "@/domains/region";
-import { GENDER_PREFERENCE_OPTIONS, ROOM_TYPE_OPTIONS } from "@/domains/room";
-import { getKakaoMapJavaScriptKey } from "@/shared/config";
+import { GENDER_PREFERENCE_OPTIONS, LivingCover, ROOM_TYPE_OPTIONS } from "@/domains/room";
+import { getKakaoMapJavaScriptKey, ROUTES } from "@/shared/config";
+import { useGuestDesktop } from "@/shared/lib/use-guest-desktop";
 
 import { districtPlace, lookupPlaces, regionPoint, suggestions } from "../model/places";
 import {
@@ -35,7 +36,7 @@ function stored() {
     return null;
   }
 }
-export function Resume() {
+export function Resume({ desktop = false }: { desktop?: boolean } = {}) {
   const value = useSyncExternalStore(subscribe, stored, () => null);
   const q = value?.startsWith("/rooms?") ? readSearch(value) : undefined;
   return (
@@ -48,7 +49,7 @@ export function Resume() {
       )}
       <div>
         <Link className={s.primary} href={q ? hrefFor(q) : "/rooms"}>
-          {q ? "검색 이어보기" : "지도에서 방 찾기"}
+          {desktop ? "방 찾기" : q ? "검색 이어보기" : "지도에서 방 찾기"}
         </Link>
         <a
           className={s.text}
@@ -56,7 +57,7 @@ export function Resume() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          궁금한 점 상담하기
+          {desktop ? "상담하기" : "궁금한 점 상담하기"}
         </a>
       </div>
     </div>
@@ -79,6 +80,7 @@ export function Chips({ query, onChange }: { query: Search; onChange: (q: Search
   );
 }
 function SearchPreview({ draft }: { draft: Search }) {
+  const desktop = useGuestDesktop();
   const result = useRooms(draft, !!readSearch(hrefFor(draft)));
   const preview = result.data
     ?.filter((room) => {
@@ -89,23 +91,43 @@ function SearchPreview({ draft }: { draft: Search }) {
   return preview?.length ? (
     <div className={s.preview}>
       <b>조건에 맞는 방 미리보기</b>
-      {preview.map((room) => (
-        <div key={room.id}>
-          {room.buildingName} · {statuses[room.availability]}
-        </div>
-      ))}
+      {preview.map((room) =>
+        desktop ? (
+          <Link
+            key={room.id}
+            className={s.peek}
+            prefetch={false}
+            href={
+              ROUTES.roomDetail(room.id) +
+              "?" +
+              new URLSearchParams({ returnTo: hrefFor({ ...draft, selected: room.id }) }).toString()
+            }
+          >
+            <span>
+              <LivingCover room={room} />
+            </span>
+            {room.buildingName} · {statuses[room.availability]}
+          </Link>
+        ) : (
+          <div key={room.id}>
+            {room.buildingName} · {statuses[room.availability]}
+          </div>
+        ),
+      )}
     </div>
   ) : null;
 }
 
 export function SearchBox({
   hero = false,
+  desktopHero = false,
   initial,
   onApply,
   onCancel,
   collapsed,
 }: {
   hero?: boolean;
+  desktopHero?: boolean;
   collapsed?: boolean;
   initial?: Search;
   onApply?: (value: Search) => void;
@@ -163,7 +185,7 @@ export function SearchBox({
     onCancel?.();
   }
   function apply() {
-    if (!open) {
+    if (!open && !desktopHero) {
       show(true);
       ref.current?.focus();
       return;
@@ -188,7 +210,7 @@ export function SearchBox({
   }
   return (
     <div
-      className={s.search}
+      className={desktopHero ? s.search + " " + s.desktopHero : s.search}
       onKeyDown={(event) => {
         if (event.key === "Escape" && !event.nativeEvent.isComposing) close();
       }}
@@ -220,7 +242,9 @@ export function SearchBox({
             value={input}
             type="search"
             aria-label="학교·직장·역 이름이나 원하는 생활조건을 입력하세요."
-            placeholder="학교·직장·역 또는 생활조건"
+            placeholder={
+              desktopHero ? "학교·직장·지역 또는 생활조건" : "학교·직장·역 또는 생활조건"
+            }
             maxLength={120}
             onChange={(e) => edit(e.target.value)}
             onFocus={() => show(true)}
@@ -236,7 +260,7 @@ export function SearchBox({
           />
         </div>
         <button className={s.primary}>
-          {hero || initial ? "지도에서 방 찾기" : "지도에서 더 찾아보기"}
+          {desktopHero ? "방 찾기" : hero || initial ? "지도에서 방 찾기" : "지도에서 더 찾아보기"}
         </button>
       </form>
       {hero && !open && (
@@ -342,6 +366,7 @@ export function SearchBox({
 }
 
 export function Filters({
+  startAt,
   query,
   onApply,
   onClose,
@@ -349,6 +374,7 @@ export function Filters({
   query: Search;
   onApply: (q: Search) => void;
   onClose: () => void;
+  startAt?: "schedule" | "life";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [draft, update] = useState(query);
@@ -356,8 +382,9 @@ export function Filters({
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    if (startAt) dialog?.querySelector<HTMLElement>(`[data-target="${startAt}"]`)?.focus();
     return () => dialog?.close();
-  }, []);
+  }, [startAt]);
   function patch(value: Partial<Search>) {
     update({ ...draft, ...value });
     warn("");
@@ -393,6 +420,7 @@ export function Filters({
             입주 희망일
             <input
               type="date"
+              data-target="schedule"
               value={draft.moveIn ?? ""}
               onChange={(e) => patch({ moveIn: e.target.value || undefined })}
             />
@@ -479,6 +507,7 @@ export function Filters({
           <label>
             주방 사용
             <select
+              data-target="life"
               value={draft.cook ?? ""}
               onChange={(e) => {
                 const v = e.target.value;

@@ -1,16 +1,11 @@
 import { formatMonthlyRent, formatPriceKrw } from "@/domains/listing";
-import { ReservationThumbnail, type VisitRoom } from "@/domains/reservation";
-
+import { type VisitRoom } from "@/domains/reservation";
+import { GuestVisitCover } from "@/features/discover-rooms";
 export function RoomReservationSummary({ room }: { room: VisitRoom }) {
   return (
     <section className="flex flex-col gap-6 rounded-[20px] bg-grayscale-50 p-5 sm:flex-row md:gap-7 md:p-10">
       <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[10px] sm:h-[140px] sm:w-[140px]">
-        <ReservationThumbnail
-          key={room.thumbnailUrl}
-          src={room.thumbnailUrl}
-          alt={room.title}
-          eager
-        />
+        <GuestVisitCover room={room} eager />
       </div>
       <div className="flex min-w-0 flex-col justify-center gap-2">
         {(room.subtitle || room.region) && (

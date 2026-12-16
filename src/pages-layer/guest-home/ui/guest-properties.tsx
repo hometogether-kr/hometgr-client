@@ -6,7 +6,13 @@ import Link from "next/link";
 import { useState } from "react";
 
 import type { SearchRegion } from "@/domains/region";
-import { fetchRooms, type Room, RoomAvailabilityChip, roomQueryKeys } from "@/domains/room";
+import {
+  fetchRooms,
+  LivingCover,
+  type Room,
+  RoomAvailabilityChip,
+  roomQueryKeys,
+} from "@/domains/room";
 import {
   EMPTY_ROOM_FILTER,
   getRoomRegionFilter,
@@ -15,14 +21,18 @@ import {
   useRoomFilterRegions,
 } from "@/features/filter-rooms";
 import { ROUTES } from "@/shared/config";
+import { useGuestDesktop } from "@/shared/lib/use-guest-desktop";
 
 import styles from "./guest-home.module.css";
 
 function PropertyCard({ room }: { room: Room }) {
+  const desktop = useGuestDesktop();
   return (
     <Link href={`${ROUTES.rooms}/${room.id}`} prefetch={false} className={styles.propertyCard}>
       <span className={styles.propertyImage}>
-        {room.thumbnailUrl ? (
+        {desktop ? (
+          <LivingCover room={room} />
+        ) : room.thumbnailUrl ? (
           <Image
             src={room.thumbnailUrl}
             alt=""

@@ -8,6 +8,7 @@ import { ReservationThumbnail } from "./reservation-thumbnail";
 export function ReservationPropertyPreview({
   room,
   eyebrow,
+  thumbnail,
   caption,
   children,
   className,
@@ -15,6 +16,7 @@ export function ReservationPropertyPreview({
 }: {
   room: VisitRoom;
   eyebrow?: ReactNode;
+  thumbnail?: ReactNode;
   caption?: ReactNode;
   children?: ReactNode;
   className?: string;
@@ -28,12 +30,14 @@ export function ReservationPropertyPreview({
           className,
         )}
       >
-        <ReservationThumbnail
-          key={room.thumbnailUrl}
-          src={room.thumbnailUrl}
-          alt={room.title}
-          eager={eager}
-        />
+        {thumbnail ?? (
+          <ReservationThumbnail
+            key={room.thumbnailUrl}
+            src={room.thumbnailUrl}
+            alt={room.title}
+            eager={eager}
+          />
+        )}
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         {eyebrow && (

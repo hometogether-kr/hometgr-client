@@ -8,11 +8,13 @@ import {
   MEMBER_LOCATION_DISCLOSURE,
   type RoomDetail,
 } from "@/domains/listing";
+import { orderDetailPhotos } from "@/domains/room";
 import { useSession } from "@/domains/user";
 import { useRooms } from "@/features/discover-rooms";
 import { LoginPromptModal } from "@/features/prompt-login";
 import { VisitRequestEntry } from "@/features/request-visit";
 import { ROUTES } from "@/shared/config";
+import { useGuestDesktop } from "@/shared/lib/use-guest-desktop";
 import { BackLink } from "@/shared/ui/back-link";
 import { SiteLayout } from "@/widgets/site-layout";
 
@@ -48,11 +50,14 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
   const canViewMemberDetail = isAuthenticated && room.viewerAccess === "member";
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
+  const desktop = useGuestDesktop();
   const { data } = useRooms({});
   const publicRoom = data?.find((v) => v.id === room.id);
   const occupied =
     publicRoom?.availability === "occupied" || room.moveInLabel.includes("입주 완료");
-  const inquiry = <VisitInquiry room={room} returnHref={returnHref} occupied={occupied} />;
+  const inquiry = (
+    <VisitInquiry room={room} publicRoom={publicRoom} returnHref={returnHref} occupied={occupied} />
+  );
   const requireLogin = () => setLoginModalOpen(true);
 
   // 세션 확인으로 토큰을 갱신한 뒤에는 회원용 매물 상세도 다시 조회합니다.
@@ -78,7 +83,9 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
         />
 
         {canViewMemberDetail ? (
-          <PhotoGalleryMember photos={room.photos} />
+          <PhotoGalleryMember
+            photos={desktop ? orderDetailPhotos(room.id, room.photos) : room.photos}
+          />
         ) : (
           <PhotoGalleryGuest
             photos={room.photos}

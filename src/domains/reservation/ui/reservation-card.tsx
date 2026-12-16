@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/cn";
 
@@ -20,6 +21,7 @@ interface ReservationCardProps {
   reservation: VisitReservationCard;
   detailHref: string;
   viewer: ReservationViewer;
+  thumbnail?: ReactNode;
   changeHref?: string;
 }
 
@@ -64,6 +66,7 @@ export function ReservationCard({
   reservation,
   detailHref,
   viewer,
+  thumbnail,
   changeHref,
 }: ReservationCardProps) {
   if (viewer === "host")
@@ -76,7 +79,9 @@ export function ReservationCard({
   return (
     <article className="flex flex-col gap-4 rounded-[20px] bg-grayscale-50 p-5 sm:flex-row sm:items-center md:min-h-[191px] md:gap-6 md:p-7">
       <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl sm:h-[135px] sm:w-[180px]">
-        <ReservationThumbnail key={room.thumbnailUrl} src={room.thumbnailUrl} alt={room.title} />
+        {thumbnail ?? (
+          <ReservationThumbnail key={room.thumbnailUrl} src={room.thumbnailUrl} alt={room.title} />
+        )}
         <div className="absolute top-2.5 left-2.5">
           <ReservationStatusChip status={status} />
         </div>
