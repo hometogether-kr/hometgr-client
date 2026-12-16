@@ -21,7 +21,6 @@ import type {
 
 export interface EditorValues {
   title: string;
-  isPublic: boolean;
   registrant: NonNullable<EditorRoom["data"]["registrant"]>["registrantRelationship"] | null;
   location: ListingStep2Values;
   household: ListingStep3InitialValues;
@@ -42,7 +41,6 @@ function nonNullText(object: object | null) {
 export function createEditorValues(room: EditorRoom): EditorValues {
   const d = room.data;
   return {
-    isPublic: room.isPublic,
     title: room.title ?? "",
     registrant: d.registrant?.registrantRelationship ?? null,
     location: locationFormSchema.parse({
@@ -105,7 +103,6 @@ export function buildEditSnapshot(room: EditorRoom, values: EditorValues): Listi
       ? originalDate
       : toKstIsoString(p.moveInAvailableOn);
   return {
-    isPublic: values.isPublic,
     title: values.title.trim(),
     media: values.photos.map((photo, index) => ({
       ...photo,

@@ -23,7 +23,6 @@ import {
   type ListingEditReceiptScope,
   type ListingEditSnapshot,
   ListingRevisionComplete,
-  ListingVisibilityToggle,
   saveListingEditReceipt,
 } from "@/features/manage-listing";
 import { MIN_LISTING_PHOTOS, parseKrwAmount, parseStayMonths } from "@/features/save-listing-draft";
@@ -186,11 +185,6 @@ export function ListingEditor({
   const dirty = hasListingChanges(baseline, values);
   const canSave = !editingTitle && (!!onSave || receiptScope === "preview");
   const locks = management?.protection.lockedFieldPaths ?? [];
-  const visibilityAllowed =
-    management?.actions.changeVisibility.allowed &&
-    (baseline.isPublic ||
-      management.roomStatus === "published" ||
-      management.registrationContractVersion !== 2);
   const lockedMenu = locks.includes("content." + menu);
   const activeIndex = EDIT_MENUS.findIndex((item) => item.id === menu);
   const isLastMenu = activeIndex === EDIT_MENUS.length - 1;
@@ -566,23 +560,6 @@ export function ListingEditor({
           }}
         >
           <div key={`${menu}-${revision}`} className="w-full min-w-0 flex-1">
-            {management && isLastMenu && (
-              <div className="mb-4 flex items-center justify-between gap-4 rounded-2xl bg-white p-5">
-                <div>
-                  <p className="font-semibold">매물 공개 설정</p>
-                  <p className="text-sm text-grayscale-600">
-                    {visibilityAllowed
-                      ? "수정사항을 저장하면 함께 반영돼요."
-                      : "현재 공개 설정을 변경할 수 없어요."}
-                  </p>
-                </div>
-                <ListingVisibilityToggle
-                  isPublic={values.isPublic}
-                  disabled={saved || pending || !visibilityAllowed}
-                  onToggle={() => update("isPublic", !values.isPublic)}
-                />
-              </div>
-            )}
             {management?.protection.warnings.map((w) => (
               <p key={w} className="mb-3 text-sm">
                 {w}

@@ -55,7 +55,6 @@ export type EditorRoom = Pick<HostRoomDetail, "roomId" | "data" | "title" | "isP
   >[];
 };
 export interface ListingEditSnapshot {
-  isPublic: boolean;
   title: string;
   data: HostRoomDetail["data"];
   media: EditorRoom["media"];

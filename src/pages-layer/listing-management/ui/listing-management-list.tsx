@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,6 +18,7 @@ import {
   type ListingManagementCommands,
   listingStatus,
   ListingVisibilityToggle,
+  setListingVisibility,
 } from "@/features/manage-listing";
 import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib/cn";
@@ -202,18 +203,11 @@ export function ListingManagementList({
                         수정
                       </Link>
                     )}
-                    {!reviewing && !commands && (
-                      <Link
-                        className="text-sm font-semibold text-primary-600"
-                        href={editHref(room.id) + "?menu=descriptions"}
-                      >
-                        공개 설정
-                      </Link>
-                    )}
-                    {!reviewing && commands && (
+                    {!reviewing && (
                       <ListingVisibilityToggle
                         isPublic={room.isPublic}
                         disabled={
+                          !commands ||
                           ![
                             "published",
                             "hidden",
@@ -244,6 +238,7 @@ export function ListingManagementList({
 
 export function ConnectedListingManagementList({ filter }: { filter: ListingFilter }) {
   const router = useRouter();
+  const client = useQueryClient();
   const query = useQuery({
     queryKey: hostRoomQueryKeys.list(),
     queryFn: ({ signal }) => fetchHostRooms(signal),
@@ -254,6 +249,19 @@ export function ConnectedListingManagementList({ filter }: { filter: ListingFilt
   return (
     <ListingManagementList
       rooms={query.data}
+      commands={{
+        setVisibility: async (id, isPublic) => {
+          try {
+            await setListingVisibility(id, isPublic);
+            client.setQueryData<HostRoomSummary[]>(hostRoomQueryKeys.list(), (rooms) =>
+              rooms?.map((room) => (room.id === id ? { ...room, isPublic } : room)),
+            );
+          } finally {
+            void client.invalidateQueries({ queryKey: hostRoomQueryKeys.detail(id) });
+            void client.invalidateQueries({ queryKey: hostRoomQueryKeys.list() });
+          }
+        },
+      }}
       filter={filter}
       onFilterChange={(next) =>
         router.replace(`${ROUTES.listing.manage}?filter=${encodeURIComponent(next)}`, {

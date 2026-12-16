@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { type ManagedRoom, managedRoomSchema } from "@/domains/listing-draft";
+import { fetchManagedRoom, type ManagedRoom, managedRoomSchema } from "@/domains/listing-draft";
 import { ApiError, apiRequest } from "@/shared/api";
 
 import type { ListingEditSnapshot } from "../model/listing-management";
@@ -89,25 +89,55 @@ export function createListingSaver() {
     const body = {
       expectedVersion: room.version,
       content,
-      isPublic: snapshot.isPublic === room.isPublic ? undefined : snapshot.isPublic,
     };
     const json = JSON.stringify(body);
     if (previous?.json !== json) previous = { json, key: crypto.randomUUID() };
     const key = previous.key;
-    const send = () =>
-      apiRequest({
-        path,
-        method: "PATCH",
-        body,
-        headers: { "Idempotency-Key": key },
-        schema: managedRoomSchema,
-      });
-    try {
-      return await send();
-    } catch (error) {
-      if (error instanceof ApiError && error.kind === "network") return send();
-      if (error instanceof ApiError && error.code === "VERSION_CONFLICT") throw new Error(conflict);
-      throw error;
-    }
+    return patchListing(path, body, key);
   };
+}
+
+async function patchListing(
+  path: string,
+  body: { expectedVersion: number; content: object; isPublic?: boolean },
+  key: string,
+) {
+  const send = () =>
+    apiRequest({
+      path,
+      method: "PATCH",
+      body,
+      headers: { "Idempotency-Key": key },
+      schema: managedRoomSchema,
+    });
+  try {
+    return await send();
+  } catch (error) {
+    if (error instanceof ApiError && error.kind === "network") return send();
+    if (error instanceof ApiError && error.code === "VERSION_CONFLICT") throw new Error(conflict);
+    throw error;
+  }
+}
+
+// 공개 설정 전용 PATCH가 없어 최신 원본을 그대로 보내고 버전 충돌 시 저장을 중단합니다.
+export async function setListingVisibility(roomId: string, isPublic: boolean) {
+  const room = await fetchManagedRoom(roomId);
+  if (!room.actions.changeVisibility.allowed) throw new Error("현재 공개 설정을 변경할 수 없어요.");
+  if (room.isPublic === isPublic) return;
+  const photos = {
+    mediaIds: room.photos.map((photo) => photo.id),
+    representativeMediaId: room.photos.find((photo) => photo.isRepresentative)?.id,
+  };
+  if (!photos.representativeMediaId) throw new Error("대표 사진을 먼저 확인해주세요.");
+  const updated = await patchListing(
+    `/host/rooms/${room.roomId}`,
+    {
+      expectedVersion: room.version,
+      isPublic,
+      content: { ...room.content, photos },
+    },
+    crypto.randomUUID(),
+  );
+  if (updated.isPublic !== isPublic)
+    throw new Error("공개 상태가 변경됐어요. 목록을 다시 확인해주세요.");
 }
