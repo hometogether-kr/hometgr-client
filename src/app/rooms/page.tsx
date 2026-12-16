@@ -22,6 +22,7 @@ export default async function Page({
   const filter = parseRoomFilter(params);
   return (
     <RoomsPage
+      params={params}
       filter={filter}
       issues={getRoomFilterIssues(params, filter)}
       previewOptions={getRoomPreviewOptions(params)}

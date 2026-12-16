@@ -23,6 +23,26 @@ const publicRoomMediaSchema = z.object({
   readUrlExpiresAt: z.string().nullish(),
 });
 
+const facilityFields = {
+  kitchenUsagePolicy: z
+    .enum(["freeUse", "lightCookingOnly", "notAllowed", "microwaveWaterPurifierOnly", "negotiable"])
+    .nullish()
+    .catch(null),
+  bathroomUsageType: z
+    .enum(["tenantPrivate", "sharedAmongTenants", "sharedWithHost"])
+    .nullish()
+    .catch(null),
+};
+export const facilityDetailSchema = z.object({
+  viewerAccess: z.enum(["preview", "full"]),
+  roomId: z.string().optional(),
+  data: z
+    .object({
+      commonFacilities: z.object(facilityFields).nullish(),
+      pricing: z.object({ minStayMonths: z.number().int().positive().nullish() }).nullish(),
+    })
+    .nullish(),
+});
 export const roomDtoSchema = z.object({
   id: z.string(),
   /** 매물 제목 — 실데이터에서 자주 비어 옴 */
@@ -40,11 +60,13 @@ export const roomDtoSchema = z.object({
   approximateLocation: z.string().nullish(),
   /** 보증금은 원 단위. */
   depositKrw: z.number().int().nullable(),
-  /** API 이름과 달리 월세는 만원 단위입니다. 예) 30 → 30만원. */
+  /** 월세는 원 단위입니다. */
   monthlyRentKrw: z.number().int().nullable(),
   maintenanceFeeKrw: z.number().int().nullish(),
   /** 입주 가능 날짜 — "YYYY-MM-DD" */
   availableFrom: z.string().nullish(),
+  ...facilityFields,
+  minStayMonths: z.number().int().positive().nullish(),
   roomStatus: z.string(),
   /** immediate | occupied | scheduled | null */
   availabilityStatus: z.string().nullish(),

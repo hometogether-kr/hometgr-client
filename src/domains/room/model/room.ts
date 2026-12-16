@@ -31,6 +31,10 @@ export interface Room {
   transitSummary: string | null;
   /** 대표 사진 URL — 만료되는 S3 서명 URL. media 없으면 null → 카드가 대체 표시 */
   thumbnailUrl: string | null;
+  maintenance?: number | null;
+  minStay?: number | null;
+  privateBath?: boolean | null;
+  cooking?: "free" | "light" | "none" | null;
   availability: RoomAvailability;
   /** 입주 가능일 — "YYYY-MM-DD" (미정이면 null) */
   availableFrom: string | null;

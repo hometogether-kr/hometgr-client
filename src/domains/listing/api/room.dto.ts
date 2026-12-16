@@ -2,12 +2,16 @@ import { z } from "zod";
 
 import {
   AREA_RANGES,
+  BATHROOM_USAGE_TYPES,
+  KITCHEN_USAGE_POLICIES,
+  LIVING_ROOM_USAGE_POLICIES,
   PARKING_TYPES,
   PRIVATE_ROOM_OPTIONS_VALUES,
   READABLE_BUILDING_TYPES,
   RESIDENT_GENDER_COMPOSITIONS,
   RESIDENT_TYPES,
   ROOM_CAPACITIES,
+  WASHING_MACHINE_USAGE_POLICIES,
 } from "@/domains/listing-draft";
 
 /**
@@ -195,6 +199,15 @@ export const registrationFullDetailSchema = commonDtoSchema.extend({
     location: registrationLocationDataSchema,
     household: registrationHouseholdDataSchema,
     privateSpace: registrationPrivateSpaceDataSchema,
+    commonFacilities: z
+      .object({
+        kitchenUsagePolicy: z.enum(KITCHEN_USAGE_POLICIES),
+        bathroomUsageType: z.enum(BATHROOM_USAGE_TYPES),
+        livingRoomUsagePolicy: z.enum(LIVING_ROOM_USAGE_POLICIES),
+        washingMachineUsagePolicy: z.enum(WASHING_MACHINE_USAGE_POLICIES),
+      })
+      .nullish()
+      .catch(null),
     preferences: registrationPreferencesDataSchema,
     pricing: registrationPricingDataSchema,
     descriptions: registrationDescriptionsDataSchema,

@@ -19,9 +19,15 @@ export interface PriceSidebarMemberProps {
   roomId?: string;
   price: RoomPrice;
   visitAction?: ReactNode;
+  inquiry?: ReactNode;
 }
 
-export function PriceSidebarMember({ roomId, price, visitAction }: PriceSidebarMemberProps) {
+export function PriceSidebarMember({
+  roomId,
+  price,
+  visitAction,
+  inquiry,
+}: PriceSidebarMemberProps) {
   const router = useRouter();
   const { account, isLoading, onboardingRequired } = useSession();
   const { switchMemberRole, isSwitchingRole } = useSwitchMemberRole();
@@ -56,7 +62,7 @@ export function PriceSidebarMember({ roomId, price, visitAction }: PriceSidebarM
   }
 
   return (
-    <aside className="flex w-full flex-col gap-10 rounded-2xl border border-grayscale-200 bg-white p-7 md:w-[380px] md:shrink-0 md:p-9">
+    <aside className="flex w-full flex-col gap-6 rounded-2xl bg-[#f1f4f7] p-6">
       <div className="flex flex-col gap-3">
         <p className="text-headline-1 font-medium text-grayscale-500">보증금 / 월세</p>
         <p className="text-title-2 font-semibold text-grayscale-800">
@@ -69,7 +75,7 @@ export function PriceSidebarMember({ roomId, price, visitAction }: PriceSidebarM
             계약은 카카오 채널로 문의해 주세요.
           </p>
         )}
-        <KakaoInquiryLink />
+        {inquiry ?? <KakaoInquiryLink />}
         <BtnCta
           size="l"
           className="w-full"

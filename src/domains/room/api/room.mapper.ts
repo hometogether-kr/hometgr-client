@@ -20,6 +20,22 @@ function toAvailability(status: RoomDto["availabilityStatus"]): RoomAvailability
   return "unknown";
 }
 
+export function facilities(
+  dto: Pick<RoomDto, "kitchenUsagePolicy" | "bathroomUsageType">,
+): Pick<Room, "privateBath" | "cooking"> {
+  return {
+    privateBath: dto.bathroomUsageType ? dto.bathroomUsageType === "tenantPrivate" : null,
+    cooking:
+      dto.kitchenUsagePolicy === "freeUse"
+        ? "free"
+        : dto.kitchenUsagePolicy === "lightCookingOnly"
+          ? "light"
+          : dto.kitchenUsagePolicy === "notAllowed" ||
+              dto.kitchenUsagePolicy === "microwaveWaterPurifierOnly"
+            ? "none"
+            : null,
+  };
+}
 export function toRoom(dto: RoomDto): Room {
   return {
     id: dto.id,
@@ -32,6 +48,9 @@ export function toRoom(dto: RoomDto): Room {
     // 교통 요약에 대응하는 API 필드가 없습니다. approximateLocation이 있으면 쓰되 대개 null입니다.
     transitSummary: dto.approximateLocation ?? null,
     thumbnailUrl: pickThumbnail(dto.media),
+    maintenance: dto.maintenanceFeeKrw ?? null,
+    minStay: dto.minStayMonths ?? null,
+    ...facilities(dto),
     availability: toAvailability(dto.availabilityStatus),
     availableFrom: dto.availableFrom ?? null,
   };

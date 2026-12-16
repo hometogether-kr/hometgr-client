@@ -1,11 +1,15 @@
 import {
   AREA_RANGE_LABEL,
+  BATHROOM_USAGE_TYPE_LABEL,
   BUILDING_TYPE_LABEL,
+  KITCHEN_USAGE_POLICY_LABEL,
+  LIVING_ROOM_USAGE_POLICY_LABEL,
   PARKING_TYPE_OPTIONS,
   PRIVATE_ROOM_OPTION_LABEL,
   RESIDENT_GENDER_COMPOSITION_LABEL,
   RESIDENT_TYPE_LABEL,
   ROOM_CAPACITY_LABEL,
+  WASHING_MACHINE_USAGE_POLICY_LABEL,
 } from "@/domains/listing-draft";
 
 import {
@@ -189,7 +193,15 @@ function toLegacyFullDetail(dto: LegacyFullDetailDto): RoomDetail {
 }
 
 function toRegistrationFullDetail(dto: RegistrationFullDetailDto): RoomDetail {
-  const { location, household, privateSpace, preferences, pricing, descriptions } = dto.data;
+  const {
+    commonFacilities,
+    location,
+    household,
+    privateSpace,
+    preferences,
+    pricing,
+    descriptions,
+  } = dto.data;
 
   const buildingTypeLabel =
     location.buildingType === "other"
@@ -232,6 +244,14 @@ function toRegistrationFullDetail(dto: RegistrationFullDetailDto): RoomDetail {
       household.areaRange === "unknown" ? "면적 확인 필요" : AREA_RANGE_LABEL[household.areaRange],
     capacityLabel: ROOM_CAPACITY_LABEL[preferences.roomCapacity],
     minStayMonths: pricing.minStayMonths,
+    facilities: commonFacilities
+      ? {
+          kitchen: KITCHEN_USAGE_POLICY_LABEL[commonFacilities.kitchenUsagePolicy],
+          bath: BATHROOM_USAGE_TYPE_LABEL[commonFacilities.bathroomUsageType],
+          living: LIVING_ROOM_USAGE_POLICY_LABEL[commonFacilities.livingRoomUsagePolicy],
+          laundry: WASHING_MACHINE_USAGE_POLICY_LABEL[commonFacilities.washingMachineUsagePolicy],
+        }
+      : undefined,
     // v2 등록 플로우는 층수를 입력받지 않는다 — floor는 항상 비어 있다.
     floor: undefined,
     moveInLabel: toMoveInLabel(pricing.moveInAvailableAt),

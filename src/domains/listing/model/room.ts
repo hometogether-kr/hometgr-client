@@ -58,6 +58,7 @@ export interface RoomDetail {
   precautions?: string;
   capacityLabel?: string;
   minStayMonths?: number;
+  facilities?: { kitchen: string; bath: string; living: string; laundry: string };
   amenities: string[];
   photos: RoomPhoto[];
   /** 전체 사진 수. 비회원에게 반환되는 대표 사진 수와 구분합니다. */

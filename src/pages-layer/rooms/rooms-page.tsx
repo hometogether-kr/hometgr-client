@@ -6,8 +6,10 @@ import { RoomList } from "@/widgets/room-list";
 import { SiteLayout } from "@/widgets/site-layout";
 
 import { RoomSearchHero } from "./ui/room-search-hero";
+import { Discovery } from "./discovery";
 
 interface RoomsPageProps {
+  params?: Record<string, string | string[] | undefined>;
   filter: RoomFilter;
   issues: string[];
   previewOptions?: MockRoomSourceOptions;
@@ -20,7 +22,8 @@ interface RoomsPageProps {
  * 가능한 값이라 Server→Client 경계를 그대로 넘어갑니다(§6.0c). 페이지 제목(`<h1>`)은 히어로
  * 검색바가 담당하므로 별도 sr-only 제목을 두지 않습니다.
  */
-export function RoomsPage({ filter, issues, previewOptions }: RoomsPageProps) {
+export function RoomsPage({ filter, issues, previewOptions, params }: RoomsPageProps) {
+  if (!previewOptions && !issues.length) return <Discovery params={params ?? {}} filter={filter} />;
   return (
     <SiteLayout>
       <div className="site-container py-8">

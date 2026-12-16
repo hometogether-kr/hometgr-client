@@ -8,8 +8,8 @@ import type {
   OccupancyCount,
   RoomType,
 } from "../model/room-options";
-import { roomListResponseSchema } from "./room.dto";
-import { toRoomListResult } from "./room.mapper";
+import { facilityDetailSchema, roomListResponseSchema } from "./room.dto";
+import { facilities, toRoomListResult } from "./room.mapper";
 
 /**
  * 매물 목록 조회 파라미터 (도메인이 소유하는 조회 계약)
@@ -26,6 +26,8 @@ export interface RoomListQuery {
   region?: string;
   /** 조회할 페이지 (1부터) */
   page: number;
+  limit?: number;
+  stayMonths?: number;
   /** 정렬 — 미지정 시 최신순 */
   sort?: RoomSort;
   /** 입주 희망일 "YYYY-MM-DD" */
@@ -82,21 +84,38 @@ export async function fetchRooms(
       sigungu: query.sigungu,
       region: query.region,
       page,
-      limit: PAGE_SIZE,
+      limit: query.limit ?? PAGE_SIZE,
       sortBy: sortParam.sortBy,
       order: sortParam.order,
       depositMin: query.depositMin,
       depositMax: query.depositMax,
-      // 조회 입력은 원 단위, 서버의 월세 조건은 만원 단위입니다.
-      monthlyRentMin: query.rentMin === undefined ? undefined : query.rentMin / 10_000,
-      monthlyRentMax: query.rentMax === undefined ? undefined : query.rentMax / 10_000,
+      // 현행 공개 API의 월세 입력과 응답은 모두 원 단위입니다.
+      monthlyRentMin: query.rentMin,
+      monthlyRentMax: query.rentMax,
       buildingType: query.buildingType,
       roomCapacity: query.people === "threePlus" ? "threeOrMore" : query.people,
       preferredGender: query.gender,
-      minStayMonths: query.minTerm ? MIN_STAY_MONTHS[query.minTerm] : undefined,
+      minStayMonths:
+        query.stayMonths ?? (query.minTerm ? MIN_STAY_MONTHS[query.minTerm] : undefined),
       availableFrom: query.moveInDate,
     },
   });
 
   return toRoomListResult(dto);
+}
+
+// 회원이 선택한 범위에서만 조회. 상세 주소·호스트·사진은 조건 캐시에 포함하지 않는다.
+export async function fetchFacilities(id: string, signal: AbortSignal) {
+  const detail = await apiRequest({
+    path: "/rooms/" + encodeURIComponent(id),
+    signal,
+    schema: facilityDetailSchema,
+  });
+  if (detail.viewerAccess !== "full" || detail.roomId !== id || !detail.data?.commonFacilities)
+    return null;
+  return {
+    id,
+    ...facilities(detail.data.commonFacilities),
+    minStay: detail.data.pricing?.minStayMonths,
+  };
 }

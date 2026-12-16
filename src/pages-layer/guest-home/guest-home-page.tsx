@@ -10,10 +10,12 @@ import { GuestHero } from "./ui/guest-hero";
 import { GuestProperties } from "./ui/guest-properties";
 import { GuestQuestions } from "./ui/guest-questions";
 import { GuestReviews } from "./ui/guest-reviews";
+import { LifeLanding } from "./life-landing";
 
 import styles from "./ui/guest-home.module.css";
 
 export function GuestHomePage({ previewOptions }: { previewOptions?: MockRoomSourceOptions }) {
+  if (!previewOptions) return <LifeLanding />;
   return (
     <SiteLayout background="white" contentClassName="[zoom:67%]">
       {/* eslint-disable-next-line @next/next/no-page-custom-font -- Figma의 Noto Sans KR는 입주자 페이지에만 적용합니다. */}

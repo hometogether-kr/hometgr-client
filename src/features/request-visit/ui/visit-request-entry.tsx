@@ -7,7 +7,7 @@ import { useSession } from "@/domains/user";
 import { ROUTES } from "@/shared/config";
 import { BtnCta } from "@/shared/ui/btn-cta";
 
-export function VisitRequestEntry({ roomId }: { roomId: string }) {
+export function VisitRequestEntry({ roomId, returnHref }: { roomId: string; returnHref?: string }) {
   const { account, isLoading, onboardingRequired } = useSession();
   const student = account?.role === "student" && !onboardingRequired;
   const context = useVisitContext(
@@ -19,7 +19,10 @@ export function VisitRequestEntry({ roomId }: { roomId: string }) {
   if (data?.canRequestVisit) {
     return (
       <Link
-        href={ROUTES.newRoomReservation(roomId)}
+        href={
+          ROUTES.newRoomReservation(roomId) +
+          (returnHref ? "?" + new URLSearchParams({ returnTo: returnHref }).toString() : "")
+        }
         className="rounded-xl bg-primary-100 px-6 py-3.5 text-center text-body-1 font-semibold text-primary-600 hover:bg-primary-200 focus-visible:outline-2 focus-visible:outline-primary-500"
       >
         방문 예약 신청

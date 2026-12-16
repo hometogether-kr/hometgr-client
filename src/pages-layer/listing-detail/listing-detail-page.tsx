@@ -9,6 +9,7 @@ import {
   type RoomDetail,
 } from "@/domains/listing";
 import { useSession } from "@/domains/user";
+import { useRooms } from "@/features/discover-rooms";
 import { LoginPromptModal } from "@/features/prompt-login";
 import { VisitRequestEntry } from "@/features/request-visit";
 import { ROUTES } from "@/shared/config";
@@ -18,6 +19,7 @@ import { SiteLayout } from "@/widgets/site-layout";
 import { ContractCardGuest } from "./ui/contract-card-guest";
 import { ContractCardMember } from "./ui/contract-card-member";
 import { DescriptionCard } from "./ui/description-card";
+import { GuestGuide, VisitInquiry } from "./ui/guest-guide";
 import { HostCard } from "./ui/host-card";
 import { ListingHeader } from "./ui/listing-header";
 import { LocationCardGuest } from "./ui/location-card-guest";
@@ -46,6 +48,11 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
   const canViewMemberDetail = isAuthenticated && room.viewerAccess === "member";
   const [loginModalOpen, setLoginModalOpen] = useState(false);
 
+  const { data } = useRooms({});
+  const publicRoom = data?.find((v) => v.id === room.id);
+  const occupied =
+    publicRoom?.availability === "occupied" || room.moveInLabel.includes("입주 완료");
+  const inquiry = <VisitInquiry room={room} returnHref={returnHref} occupied={occupied} />;
   const requireLogin = () => setLoginModalOpen(true);
 
   // 세션 확인으로 토큰을 갱신한 뒤에는 회원용 매물 상세도 다시 조회합니다.
@@ -55,12 +62,21 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
 
   return (
     <SiteLayout background="white">
-      <div className="flex w-full flex-col gap-10 px-4 py-8 md:gap-12 md:px-[200px] md:py-[100px]">
+      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-7 px-5 py-8 md:gap-9 md:px-10 md:py-12">
         <nav aria-label="목록 복귀">
           <BackLink href={returnHref} scroll={false}>
             검색 결과로 돌아가기
           </BackLink>
         </nav>
+        <ListingHeader
+          room={{
+            ...room,
+            addressDisclosureNote: canViewMemberDetail
+              ? MEMBER_LOCATION_DISCLOSURE
+              : GUEST_LOCATION_DISCLOSURE,
+          }}
+        />
+
         {canViewMemberDetail ? (
           <PhotoGalleryMember photos={room.photos} />
         ) : (
@@ -71,17 +87,9 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
           />
         )}
 
-        <ListingHeader
-          room={{
-            ...room,
-            addressDisclosureNote: canViewMemberDetail
-              ? MEMBER_LOCATION_DISCLOSURE
-              : GUEST_LOCATION_DISCLOSURE,
-          }}
-        />
-
-        <div className="flex w-full flex-col gap-8 md:flex-row md:items-start md:gap-10">
+        <div className="flex w-full flex-col gap-8 lg:flex-row lg:items-start lg:gap-12">
           <div className="flex w-full min-w-0 flex-col gap-7 md:flex-1">
+            <GuestGuide room={room} member={canViewMemberDetail} publicRoom={publicRoom} />
             {canViewMemberDetail ? (
               <>
                 <ContractCardMember room={room} />
@@ -109,15 +117,28 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
             />
           </div>
 
-          {isAuthenticated ? (
-            <PriceSidebarMember
-              roomId={room.id}
-              price={room.price}
-              visitAction={<VisitRequestEntry roomId={room.id} />}
-            />
-          ) : (
-            <PriceSidebarGuest price={room.price} onLogin={requireLogin} />
-          )}
+          <div className="w-full lg:sticky lg:top-20 lg:w-[380px] lg:shrink-0">
+            {isAuthenticated ? (
+              <PriceSidebarMember
+                roomId={room.id}
+                price={room.price}
+                inquiry={inquiry}
+                visitAction={
+                  occupied ? (
+                    <p>현재 방문 신청이 불가능해요.</p>
+                  ) : (
+                    <VisitRequestEntry roomId={room.id} returnHref={returnHref} />
+                  )
+                }
+              />
+            ) : (
+              <PriceSidebarGuest
+                price={room.price}
+                onLogin={occupied ? undefined : requireLogin}
+                inquiry={inquiry}
+              />
+            )}
+          </div>
         </div>
       </div>
 

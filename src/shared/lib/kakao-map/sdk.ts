@@ -38,6 +38,7 @@ const mapsSdkSchema = z.object({
   Map: z.custom<KakaoMapsSdk["Map"]>(isFunction),
   Marker: z.custom<KakaoMapsSdk["Marker"]>(isFunction),
   services: z.object({
+    Places: z.unknown().optional(),
     Geocoder: z.custom<KakaoMapsSdk["services"]["Geocoder"]>(isFunction),
     Status: z.object({ OK: z.string() }),
   }),

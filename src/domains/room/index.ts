@@ -1,5 +1,5 @@
 export type { RoomListQuery } from "./api/room.api";
-export { fetchRooms } from "./api/room.api";
+export { fetchFacilities, fetchRooms } from "./api/room.api";
 export { fetchRoomDistricts } from "./api/room-districts.api";
 export { roomQueryKeys } from "./api/room-query-keys";
 export { formatRoomPrice } from "./model/format-room-price";
