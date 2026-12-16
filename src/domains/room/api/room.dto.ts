@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { CARD_BUILDING_TYPES, GENDER_PREFERENCES, ROOM_AREA_LABEL } from "../model/room-options";
+
 /**
  * 매물 조회 DTO — 실제 `GET /rooms` 계약 (dev-api.hometogether.kr)
  *
@@ -28,11 +30,16 @@ export const roomDtoSchema = z.object({
   /** 매물 제목 — 실데이터에서 자주 비어 옴 */
   title: z.string().nullish(),
   subtitle: z.string().nullish(),
-  /* 유형 4종(v1: propertyType·roomType / v2: buildingType·rentalSpaceType).
-     지금은 필터·표시에 쓰지 않아 문자열로만 받아둡니다 — 백엔드 확답 후 사용(설계 §11). */
+  // v1 유형과 v2 유형은 구분해서 받습니다.
   propertyType: z.string().nullish(),
   roomType: z.string().nullish(),
-  buildingType: z.string().nullish(),
+  // 구버전 응답과 미확인 값은 해당 태그만 비웁니다.
+  buildingType: z.enum(CARD_BUILDING_TYPES).nullish().catch(null),
+  preferredGender: z.enum(GENDER_PREFERENCES).nullish().catch(null),
+  areaRange: z
+    .enum(Object.keys(ROOM_AREA_LABEL) as (keyof typeof ROOM_AREA_LABEL)[])
+    .nullish()
+    .catch(null),
   rentalSpaceType: z.string().nullish(),
   /** stage-0 공개 지역 단위 주소 — 구 단위. 예) "서울시 강남구" */
   addressRegion: z.string().nullish(),

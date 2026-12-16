@@ -1,3 +1,5 @@
+import type { CardBuildingType, GenderPreference, RoomAreaRange } from "./room-options";
+
 /**
  * 매물(공개 조회) 엔티티
  *
@@ -19,6 +21,9 @@ export interface Room {
   id: string;
   /** 건물명 — API `title`. 실데이터에서 null이면 매퍼가 지역 문자열로 폴백 */
   buildingName: string;
+  preferredGender: GenderPreference | null;
+  buildingType: CardBuildingType | null;
+  areaRange: RoomAreaRange | null;
   /** 관리자가 입력한 한 줄 소개. 미입력이면 null입니다. */
   subtitle: string | null;
   /** 보증금 (원 단위). 서버가 null이면 "가격 문의" 표시. 예) 10_000_000 */

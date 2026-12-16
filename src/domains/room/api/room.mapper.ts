@@ -24,6 +24,9 @@ export function toRoom(dto: RoomDto): Room {
   return {
     id: dto.id,
     buildingName: dto.title?.trim() || dto.addressRegion || "등록된 매물",
+    preferredGender: dto.preferredGender ?? null,
+    buildingType: dto.buildingType ?? null,
+    areaRange: dto.areaRange ?? null,
     subtitle: dto.subtitle?.trim() || null,
     deposit: dto.depositKrw,
     // API와 화면 모델 모두 원 단위를 유지합니다.
