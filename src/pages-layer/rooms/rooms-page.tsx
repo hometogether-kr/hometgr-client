@@ -23,7 +23,7 @@ interface RoomsPageProps {
 export function RoomsPage({ filter, issues, previewOptions }: RoomsPageProps) {
   return (
     <SiteLayout>
-      <div className="site-container py-8">
+      <div className="mx-auto w-[calc(100%_-_2_*_var(--site-gutter))] max-w-[1520px] py-8">
         <RoomSearchHero filter={filter} previewOptions={previewOptions} />
         <RoomFilterBar
           key={`filters:${serializeRoomFilter(filter)}:${JSON.stringify(previewOptions) ?? "live"}`}
