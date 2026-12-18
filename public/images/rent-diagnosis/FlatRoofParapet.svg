@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="64" height="23" viewBox="0 0 64 23" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="flat-roof-parapet">
+<path id="Vector" d="M0 10L21 0L64 10L43 20L0 10Z" fill="white"/>
+<path id="Vector_2" d="M5 10L21 2.4L59 11.2L43 18.8L5 10Z" fill="#DCE6EF"/>
+<path id="Vector_3" d="M5 10L21 2.4V4.2L8 10.7L5 10Z" fill="#B6CADF"/>
+<path id="Vector_4" d="M21 2.4L59 11.2L56.5 12.4L21 4.2V2.4Z" fill="#EDF1F3"/>
+<path id="Vector_5" d="M0 10L43 20V23L0 13V10Z" fill="#F7F5EF"/>
+<path id="Vector_6" d="M43 20L64 10V13L43 23V20Z" fill="#AFCFFF"/>
+</g>
+</svg>
