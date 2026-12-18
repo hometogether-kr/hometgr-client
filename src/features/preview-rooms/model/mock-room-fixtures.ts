@@ -27,6 +27,7 @@ export function createMockListings(): MockListing[] {
       const monthlyRent = 30 + ((index * 7) % 40);
       const availableFrom = `2026-${index % 2 === 0 ? "10" : "11"}-15`;
       const buildingType = index % 2 === 0 ? "apartment" : "officetel";
+      const gender = index % 3 === 0 ? "female" : index % 3 === 1 ? "male" : "any";
       const buildingName = `[모의] ${district} ${index + 1}번 매물`;
       const minStayMonths = [1, 3, 6, 12][index % 4];
       return {
@@ -34,7 +35,7 @@ export function createMockListings(): MockListing[] {
         published: districtIndex !== 3 && index !== 11,
         buildingType,
         people: index % 3 === 0 ? "one" : index % 3 === 1 ? "two" : "threePlus",
-        gender: index % 3 === 0 ? "female" : index % 3 === 1 ? "male" : "any",
+        gender,
         minStayMonths,
         buildingAddress: `${region} 모의로 ${index + 1} (가상 주소)`,
         latitude: 37.55 + districtIndex * 0.01 + index * 0.0001,
@@ -42,6 +43,9 @@ export function createMockListings(): MockListing[] {
         room: {
           id,
           buildingName,
+          preferredGender: gender,
+          buildingType,
+          areaRange: "teensPyeong",
           subtitle: "화면 검증용 가상 매물입니다.",
           deposit: deposit * 10_000,
           monthlyRent: monthlyRent * 10_000,

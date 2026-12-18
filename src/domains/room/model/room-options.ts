@@ -41,6 +41,25 @@ export const ROOM_TYPE_LABEL: Record<RoomType, string> = {
 
 export const ROOM_TYPE_OPTIONS = toOptions(ROOM_TYPES, ROOM_TYPE_LABEL);
 
+/** 공개 목록은 기존 등록 매물의 빌라도 표시한다. */
+export const CARD_BUILDING_TYPES = [...ROOM_TYPES, "villa"] as const;
+export type CardBuildingType = (typeof CARD_BUILDING_TYPES)[number];
+export const CARD_BUILDING_LABEL: Record<CardBuildingType, string> = {
+  ...ROOM_TYPE_LABEL,
+  villa: "빌라",
+};
+
+export const ROOM_AREA_LABEL = {
+  upTo10Pyeong: "10평 이하",
+  teensPyeong: "10평대",
+  twentiesPyeong: "20평대",
+  thirtiesPyeong: "30평대",
+  fortiesPyeong: "40평대",
+  fiftiesPyeong: "50평대",
+  overFiftyPyeong: "그 이상",
+} as const;
+export type RoomAreaRange = keyof typeof ROOM_AREA_LABEL;
+
 /* 최소 계약 기간 (단일 선택) */
 
 export const CONTRACT_TERMS = ["months1", "months3", "months6", "year1Plus"] as const;
