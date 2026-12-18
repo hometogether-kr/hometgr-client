@@ -24,6 +24,7 @@ export {
   hostRoomQueryKeys,
   hostRoomSummarySchema,
 } from "./api/host-room.api";
+export { fetchManagedRoom, type ManagedRoom, managedRoomSchema } from "./api/managed-room.api";
 export type {
   DraftDataDto,
   DraftMediaDto,

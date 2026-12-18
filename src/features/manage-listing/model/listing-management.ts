@@ -48,15 +48,19 @@ export function hasListingChanges(original: unknown, current: unknown): boolean 
   return JSON.stringify(normalize(original)) !== JSON.stringify(normalize(current));
 }
 
+export type EditorRoom = Pick<HostRoomDetail, "roomId" | "data" | "title" | "isPublic"> & {
+  media: Pick<
+    HostRoomDetail["media"][number],
+    "id" | "readUrl" | "displayOrder" | "isRepresentative"
+  >[];
+};
 export interface ListingEditSnapshot {
   title: string;
   data: HostRoomDetail["data"];
-  media: HostRoomDetail["media"];
+  media: EditorRoom["media"];
   newPhotos?: readonly { id: string; file: File }[];
 }
 
-/** API 계약 확정 후 구현할 저장 경계. 검수 전 공개 데이터와 수정 요청은 분리합니다. */
 export interface ListingManagementCommands {
   setVisibility: (roomId: string, isPublic: boolean) => Promise<void>;
-  requestChanges: (roomId: string, snapshot: ListingEditSnapshot) => Promise<void>;
 }
