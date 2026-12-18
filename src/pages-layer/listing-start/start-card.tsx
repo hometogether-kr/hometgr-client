@@ -1,9 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
-const IC_DIAGONAL_ARROW = "/icons/ic-diagonal-arrow.svg";
-
-/* eslint-disable @next/next/no-img-element -- 임시 Figma 에셋, 커밋된 SVG로 교체 예정 */
 
 interface StartCardBaseProps {
   title: string;
@@ -14,7 +11,7 @@ interface StartCardBaseProps {
 }
 
 const CARD_CLASS_NAME =
-  "flex w-full flex-col items-start rounded-2xl bg-white px-5 py-4 text-left md:w-[568px] md:rounded-[32px] md:px-9 md:py-10";
+  "flex w-full flex-col items-start rounded-2xl bg-[#fafcff] px-5 py-4 text-left md:mx-auto md:max-w-[568px] md:min-h-[412px] md:rounded-[32px] md:px-9 md:py-10";
 
 function CardBody({
   title,
@@ -23,12 +20,12 @@ function CardBody({
   actionLabel = "등록하기",
 }: StartCardBaseProps) {
   return (
-    <div className="flex w-full flex-col items-start gap-4 md:gap-16">
+    <div className="flex w-full grow flex-col items-start justify-between gap-4 md:gap-6">
       <div className="flex flex-col items-start gap-2">
-        <h2 className="text-lg leading-[1.4] font-semibold text-grayscale-900 md:text-[32px] md:leading-[52px] md:font-bold">
+        <h2 className="text-lg leading-[1.4] font-semibold text-[#0a0d10] md:text-[32px] md:leading-[52px] md:font-bold">
           {title}
         </h2>
-        <p className="text-sm leading-[1.5] font-medium text-grayscale-600 md:text-2xl md:leading-[1.54]">
+        <p className="text-sm leading-[1.5] font-medium text-[#566171] md:text-2xl md:leading-[1.54]">
           {description}
         </p>
       </div>
@@ -36,11 +33,11 @@ function CardBody({
         <span className="hidden items-center gap-5 md:flex">
           <span
             aria-hidden="true"
-            className="flex size-16 shrink-0 items-center justify-center rounded-full bg-grayscale-100"
+            className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[#efeff0]"
           >
-            <img alt="" src={IC_DIAGONAL_ARROW} className="block size-7 max-w-none" />
+            <Image alt="" src="/images/host-web/arrow.svg" width={28} height={28} />
           </span>
-          <span className="text-2xl leading-[1.54] font-medium whitespace-nowrap text-grayscale-600">
+          <span className="text-2xl leading-[1.54] font-medium whitespace-nowrap text-[#566171]">
             {actionLabel}
           </span>
         </span>
@@ -78,7 +75,7 @@ export function StartButtonCard({ onClick, disabled, ...cardProps }: StartButton
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`${CARD_CLASS_NAME} disabled:cursor-not-allowed disabled:opacity-60`}
+      className={`${CARD_CLASS_NAME} disabled:cursor-not-allowed disabled:opacity-60 md:min-h-[416px]`}
     >
       <CardBody {...cardProps} />
     </button>

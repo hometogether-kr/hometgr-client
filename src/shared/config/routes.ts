@@ -11,6 +11,7 @@ export const ROUTES = {
     root: "/",
     /** 집주인용 서비스 소개 */
     host: "/intro/host",
+    hostGuide: "/intro/host/guide",
     /** 세입자용 서비스 소개 */
     guest: "/",
   },
