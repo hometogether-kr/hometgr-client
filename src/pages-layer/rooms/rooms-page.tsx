@@ -2,7 +2,7 @@ import type { RoomFilter } from "@/features/filter-rooms";
 import { serializeRoomFilter } from "@/features/filter-rooms";
 import type { MockRoomSourceOptions } from "@/features/preview-rooms";
 import { RoomFilterBar } from "@/widgets/room-filter-bar";
-import { RoomList } from "@/widgets/room-list";
+import { ROOM_CONTAINER_CLASS, RoomList } from "@/widgets/room-list";
 import { SiteLayout } from "@/widgets/site-layout";
 
 import { RoomSearchHero } from "./ui/room-search-hero";
@@ -23,7 +23,7 @@ interface RoomsPageProps {
 export function RoomsPage({ filter, issues, previewOptions }: RoomsPageProps) {
   return (
     <SiteLayout>
-      <div className="mx-auto w-[calc(100%_-_2_*_var(--site-gutter))] max-w-[1520px] py-8">
+      <div className={`${ROOM_CONTAINER_CLASS} py-8`}>
         <RoomSearchHero filter={filter} previewOptions={previewOptions} />
         <RoomFilterBar
           key={`filters:${serializeRoomFilter(filter)}:${JSON.stringify(previewOptions) ?? "live"}`}

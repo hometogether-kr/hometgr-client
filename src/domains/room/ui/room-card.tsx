@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 
 import { formatRoomPrice } from "../model/format-room-price";
 import type { Room } from "../model/room";
@@ -44,6 +47,7 @@ function RoomTags({ room }: { room: Room }) {
 }
 
 export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardProps) {
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const badge = getMoveInBadge(room, "card");
   return (
     <li className="min-w-0" id={`room-card-${room.id}`}>
@@ -54,9 +58,10 @@ export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardP
         className="group block rounded-2xl focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:outline-none"
       >
         <div className="relative aspect-[365/255] w-full overflow-hidden rounded-2xl after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-[#c6c9cd]">
-          {room.thumbnailUrl ? (
+          {room.thumbnailUrl && room.thumbnailUrl !== failedPhoto ? (
             <Image
               src={room.thumbnailUrl}
+              onError={() => setFailedPhoto(room.thumbnailUrl)}
               alt={`${room.buildingName} 대표 사진`}
               fill
               sizes="(min-width: 1600px) 365px, (min-width: 1440px) 23vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
