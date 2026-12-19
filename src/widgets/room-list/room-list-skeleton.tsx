@@ -25,12 +25,12 @@ function RoomCardSkeleton() {
  * 실제 카드와 같은 그리드·크기로 8장을 깔아 레이아웃 이동을 줄입니다.
  * 스크린리더에는 로딩 중임만 알리고 개별 자리표시자는 숨깁니다.
  */
-export function RoomListSkeleton() {
+export function RoomListSkeleton({ withToolbar = true }: { withToolbar?: boolean } = {}) {
   return (
     <div
       aria-busy="true"
       aria-hidden="true"
-      className={`${ROOM_GRID_CLASS} animate-pulse pt-[52px]`}
+      className={`${ROOM_GRID_CLASS} animate-pulse ${withToolbar ? "pt-[52px]" : ""}`}
     >
       {Array.from({ length: SKELETON_COUNT }, (_, index) => (
         <RoomCardSkeleton key={index} />

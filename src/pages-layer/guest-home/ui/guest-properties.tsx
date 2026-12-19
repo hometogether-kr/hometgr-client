@@ -14,6 +14,7 @@ import {
   useRoomFilterRegions,
 } from "@/features/filter-rooms";
 import { ROUTES } from "@/shared/config";
+import { ROOM_CONTAINER_CLASS, ROOM_GRID_CLASS, RoomListSkeleton } from "@/widgets/room-list";
 
 import s from "./web.module.css";
 
@@ -29,7 +30,10 @@ export function GuestProperties() {
     refetchOnMount: "always",
   });
   return (
-    <section className={s.properties} aria-labelledby="guest-properties-title">
+    <section
+      className={`${s.properties} ${ROOM_CONTAINER_CLASS}`}
+      aria-labelledby="guest-properties-title"
+    >
       <div className={s.row}>
         <h2 id="guest-properties-title">신규 매물</h2>
         <button className={s.primary} type="button" disabled title="지도 서비스 준비 중">
@@ -67,10 +71,8 @@ export function GuestProperties() {
         </p>
       )}
       {query.isPending ? (
-        <div className={s.grid} role="status" aria-label="매물을 불러오고 있어요">
-          {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="aspect-[3/4] animate-pulse rounded-2xl bg-grayscale-100" />
-          ))}
+        <div role="status" aria-label="매물을 불러오고 있어요">
+          <RoomListSkeleton withToolbar={false} />
         </div>
       ) : query.isError ? (
         <div className="py-16 text-center" role="alert">
@@ -85,7 +87,7 @@ export function GuestProperties() {
           </button>
         </div>
       ) : query.data.rooms.length ? (
-        <ul className={s.grid}>
+        <ul className={ROOM_GRID_CLASS}>
           {query.data.rooms.map((room) => (
             <RoomCard key={room.id} room={room} href={ROUTES.roomDetail(room.id)} />
           ))}
