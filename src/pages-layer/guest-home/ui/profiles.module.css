@@ -77,18 +77,6 @@
 .photo img {
   object-fit: cover;
 }
-.photo span {
-  position: absolute;
-  bottom: 14px;
-  left: 14px;
-  border-radius: 14px;
-  background: #fffffff0;
-  padding: 0 14px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 28px;
-  color: #1b304b;
-}
 .content {
   display: grid;
   gap: 18px;
@@ -100,7 +88,6 @@
 }
 .meta,
 .meta span,
-.meta a,
 .rating,
 .controls,
 .controls button,
@@ -126,17 +113,6 @@
   color: #1663db;
   font-size: 17px;
 }
-.meta a {
-  color: #1463db;
-  gap: 12px;
-  font-weight: 600;
-}
-.meta a span:last-child {
-  gap: 0;
-}
-.meta a:hover {
-  text-decoration: underline;
-}
 .icon {
   display: inline-block;
   width: 21px;
@@ -151,18 +127,8 @@
   gap: 4px;
   font-size: 17px;
 }
-.rating small {
-  font-size: 16px;
-  font-weight: 500;
-  color: #697789;
-}
 .rating .icon {
   background: #f7a71c;
-}
-.meta a > span:last-child .icon {
-  background: currentColor;
-  width: 19px;
-  height: 19px;
 }
 .card h3 {
   margin-top: 9px;

@@ -1,7 +1,6 @@
 import Image from "next/image";
-import Link from "next/link";
 
-import { hostExamples, reviewAnswers, reviewPath } from "../model/host-examples";
+import { hostExamples, reviewAnswers } from "../model/host-examples";
 
 import s from "./profiles.module.css";
 
@@ -26,13 +25,6 @@ export function HostCard({ index, onNext }: { index: number; onNext?: () => void
       sizes="(max-width: 743px) 90vw, 248px"
     />
   );
-  const rating = (
-    <span className={s.rating}>
-      <ProfileIcon name="star" />
-      {index === 0 ? "4.5" : "0"}
-      {onNext && <small>({index === 0 ? 4 : 0})</small>}
-    </span>
-  );
   return (
     <article className={s.card}>
       {onNext ? (
@@ -43,7 +35,6 @@ export function HostCard({ index, onNext }: { index: number; onNext?: () => void
           aria-label={`${host.name} 사진, 다음 집주인 보기`}
         >
           {photo}
-          <span>프로필 예시</span>
         </button>
       ) : (
         <div className={s.photo}>{photo}</div>
@@ -54,19 +45,6 @@ export function HostCard({ index, onNext }: { index: number; onNext?: () => void
             <span>
               호스팅 경력 <strong>{host.years}</strong>
             </span>
-            {!onNext ? (
-              <span>평균 평점 {rating}</span>
-            ) : index === 0 ? (
-              <Link href={reviewPath}>
-                {rating}
-                <span>
-                  리뷰 보기
-                  <ProfileIcon name="chevron_right" />
-                </span>
-              </Link>
-            ) : (
-              rating
-            )}
           </div>
           <h3>
             {onNext ? "집주인 " : "호스트 : "}
