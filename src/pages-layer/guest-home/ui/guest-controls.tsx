@@ -86,11 +86,10 @@ export function RoomNotice() {
           전화번호
           <input type="tel" autoComplete="off" placeholder="010-0000-0000" />
         </label>
-        <button className={s.primary} type="button" disabled aria-describedby="notice-status">
+        <button className={s.primary} type="button" disabled>
           새 매물 소식 받기
         </button>
       </div>
-      <small id="notice-status">알림 신청 준비 중입니다. 입력한 정보는 전송되지 않습니다.</small>
     </section>
   );
 }

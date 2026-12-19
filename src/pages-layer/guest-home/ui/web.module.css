@@ -3,6 +3,8 @@
   color: #151d25;
   word-break: keep-all;
   letter-spacing: -0.025em;
+  --home-width: 1120px;
+  --home-gutter: max(20px, 5vw);
   --blue: #1c6fe3;
   --line: #e1eaf6;
 }
@@ -10,12 +12,13 @@
   scroll-margin-top: 96px;
 }
 .wrap,
+.properties,
 .header,
 .rules,
 .steps,
 .notice,
 .faq {
-  width: min(1200px, calc(100% - 40px));
+  width: min(var(--home-width), 100% - 2 * var(--home-gutter));
   margin-inline: auto;
 }
 .home main > section > h2,
@@ -215,8 +218,6 @@
   gap: 16px;
 }
 .properties {
-  width: min(1200px, 100% - 2 * var(--site-gutter));
-  margin: auto;
   padding-block: 28px 48px;
   position: relative;
 }
@@ -772,7 +773,7 @@
   background: #e9f3ff;
   text-align: center;
   margin-block: 24px;
-  padding: 54px 20px 28px;
+  padding: 54px 20px;
   border-radius: 28px;
 }
 .notice p {
@@ -838,12 +839,6 @@
   font-size: 18px;
   font-weight: 700;
 }
-.notice small {
-  display: block;
-  margin-top: 12px;
-  line-height: 20px;
-  color: #445268;
-}
 .chat {
   position: fixed;
   bottom: 40px;
@@ -888,10 +883,10 @@
 }
 .home .footer {
   background: #f7f9fc;
-  padding-inline: 20px;
+  padding-inline: var(--home-gutter);
 }
 .footer > div {
-  max-width: 1200px;
+  max-width: var(--home-width);
 }
 @media (max-width: 1840px) {
   .chat span {
