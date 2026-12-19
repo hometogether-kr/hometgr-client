@@ -12,7 +12,6 @@
   scroll-margin-top: 96px;
 }
 .wrap,
-.properties,
 .header,
 .rules,
 .steps,
@@ -218,6 +217,8 @@
   gap: 16px;
 }
 .properties {
+  width: min(1200px, 100% - 2 * var(--site-gutter));
+  margin: auto;
   padding-block: 28px 48px;
   position: relative;
 }
