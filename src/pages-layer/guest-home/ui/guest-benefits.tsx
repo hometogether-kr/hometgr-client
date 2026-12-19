@@ -1,142 +1,275 @@
 import Image from "next/image";
 
-import styles from "./guest-home.module.css";
+import s from "./web.module.css";
 
-const asset = "/images/guest-landing/";
-const checks = [
-  ["imgFrame261.svg", "신원확인", "신분증,\n본인인증 완료"],
-  ["imgFrame265.svg", "직업정보", "재직,\n소득  등 확인"],
-  ["imgFrame260.svg", "가족관계", "가족\n구성원 확인"],
-  ["imgFrame262.svg", "생활패턴", "라이프\n스타일 점검"],
+const life = [
+  [
+    "people",
+    "집주인과 단둘이, 넓은 공간을 여유롭게",
+    <>
+      넓은 거실과 주방을 집주인 한 분과만 나눠써요.
+      <br />내 일정에 맞춰 식사하고, 개인공간에서 편하게 쉬어요.
+    </>,
+  ],
+  [
+    "sunrise",
+    "등교 준비도 내 속도에 맞춰서",
+    <>
+      <b>98%</b>의 게스트가 시니어 집주인과 생활패턴이 겹치지 않았다고 답했어요.
+      <br />
+      전체 매물의 <b>70%</b>는 게스트가 <b>화장실을 단독</b>으로 <b>사용</b>해요.
+      <br />
+      (2026년 하반기 기준)
+    </>,
+  ],
+  [
+    "checklist",
+    "누가 먼저 살았든, 같은 생활 규칙을 지켜요",
+    <>
+      홈투게더가 꼭 필요한 규칙만 정해 집주인의 동의를 미리 받았어요.
+      <br />
+      서로의 일상을 존중하며 자유롭게 지내요.
+    </>,
+  ],
+  [
+    "safe",
+    "조용한 내 방, 안심되는 귀갓길",
+    <>
+      방음이 잘되고 공동현관 보안까지 갖춘 아파트에서
+      <br />
+      조용히 공부하고, 늦게 귀가해도 마음 편히 쉴 수 있어요.
+    </>,
+  ],
+] as const;
+const rules = [
+  [
+    "pot",
+    "주방을 사용할 수 있어요",
+    "조리 범위는 입주 전 미리 확인하고, 사용한 그릇은 바로 설거지해 주세요.",
+  ],
+  [
+    "fridge",
+    "냉장고 한 칸은 나만 써요",
+    "식재료와 반찬을 따로 보관할 수 있도록 한 칸을 비워 드려요.",
+  ],
+  [
+    "clean",
+    "입주했을 때만큼 깨끗하게 유지해요",
+    "주방이나 욕실을 쓰고 나면 음식물이나 머리카락을 치워 주세요.",
+  ],
+  [
+    "washer",
+    "오후 10시 이후에는 세탁기를 돌리지 않아요",
+    "세탁이 끝나는 시간까지 고려해서 조금 일찍 돌려주세요.",
+  ],
 ];
-
+const steps = [
+  [
+    "visit",
+    "방 문의",
+    <>
+      보고 싶은 방과 방문 희망 날짜, 시간을
+      <br />
+      홈투게더에 알려주세요.
+    </>,
+  ],
+  [
+    "door",
+    "집 방문",
+    <>
+      호스트가 승인하면 방을 둘러보고
+      <br />
+      호스트를 만나 이야기를 나눠요.
+    </>,
+  ],
+  [
+    "decide",
+    "바로 결정하지 않아도 돼요",
+    <>
+      방문 후 홈투게더가 두 분께 따로
+      <br />
+      의사를 여쭤보니 부담 갖지 마세요.
+    </>,
+  ],
+  [
+    "contract",
+    "전자계약·입주",
+    <>
+      두 분 모두 원하면 전자계약을 맺고
+      <br />
+      이사 날짜만 정하면 돼요.
+    </>,
+  ],
+] as const;
+const support = [
+  {
+    icon: "verify",
+    title: "집과 호스트를",
+    action: "먼저 확인해요",
+    items: [
+      <>
+        방을 등록하기 전에{" "}
+        <strong>
+          주택의 소유자와
+          <br />
+          권리관계
+        </strong>
+        를 확인해요.
+      </>,
+      <>
+        <strong>방과 공용공간</strong>이 기준에 맞는지 살피고
+        <br />
+        부족한 가구와 비품을 갖춰요.
+      </>,
+      <>
+        홈투게더에 방을 올리는 호스트의
+        <br />
+        <strong>신원과 가족관계, 이전 직업</strong>을 확인해요.
+      </>,
+    ],
+  },
+  {
+    icon: "agreement",
+    title: "계약이 잘 지켜지도록",
+    action: "끝까지 챙겨요",
+    items: [
+      <>
+        양쪽 모두에게 합리적인 생활규칙을
+        <br />
+        제안하고 <strong>호스트의 서명</strong>을 받아요.
+      </>,
+      <>
+        <strong>전자계약</strong>을 진행하고 약속한 내용을
+        <br />
+        양쪽 모두 지키는지 확인해요.
+      </>,
+      <>
+        입주 후에도 편하게 연락할 수 있는
+        <br />
+        <strong>전담 매니저</strong>를 배정해요.
+      </>,
+    ],
+  },
+  {
+    icon: "help",
+    title: "생활 속 불편을",
+    action: "함께 해결해요",
+    items: [
+      <>
+        <strong>일주일에 한 번</strong> 안부를 묻고 작은 불편도
+        <br />
+        갈등이 되기 전에 함께 풀어요.
+      </>,
+      <>
+        물건 파손 등으로 갈등이 생기면
+        <br />
+        <strong>계약을 기준으로</strong> 양쪽 의견을 조율해요.
+      </>,
+      <>
+        직접 말하기 힘든 내용은 대신 전해요.
+        <br />
+        필요할 때는 <strong>이사도 지원</strong>해요.
+      </>,
+    ],
+  },
+];
 export function GuestBenefits() {
   return (
-    <section className={styles.benefits} aria-label="홈투게더의 생활과 서비스">
-      <div className={`${styles.container} ${styles.benefitRows}`}>
-        <article className={styles.benefitRow}>
-          <div className={styles.benefitCopy}>
-            <h2>
-              믿을 수 있는 호스트와,
-              <br />한 학기부터 편하게
-            </h2>
-            <p>
-              홈투게더는 신원과 생활환경이 확인된 믿을 수 있는 호스트와 게스트를 연결해요
-              <br />
-              학생분들도 한 학기 동안만 머무를 수 있는 단기계약이 가능해, 학업 일정에 맞춰 유연하게
-              이용할 수 있어요.
-            </p>
-            <div className={styles.checks}>
-              {checks.map(([icon, title, description]) => (
-                <div key={title}>
-                  <Image src={asset + icon} width={46} height={46} alt="" />
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                </div>
-              ))}
-            </div>
+    <>
+      <section id="about" className={s.life}>
+        <div className={s.wrap}>
+          <p>집주인과 함께 살면 어떨까요?</p>
+          <h2>함께 살아도, 내 생활은 내 방식대로.</h2>
+          <div>
+            {life.map(([icon, title, body]) => (
+              <article key={icon}>
+                <h3>
+                  <Image src={`/images/guest-web/${icon}.svg`} alt="" width={50} height={50} />
+                  {title}
+                </h3>
+                <p>{body}</p>
+              </article>
+            ))}
           </div>
-          <div className={`${styles.benefitArtwork} ${styles.hostArtwork}`}>
-            <Image
-              src={asset + "host-art.png"}
-              width={674}
-              height={645}
-              alt="좋은 인연이 되길 바라요! 호스트와 함께하는 생활"
-              className={styles.artworkImage}
-            />
-            <div className={styles.artBadges}>
+        </div>
+      </section>
+      <section className={s.rules}>
+        <h2>홈투게더 공통 생활규칙</h2>
+        <div className={s.night}>
+          <h3>통금은 없어요</h3>
+          <p>
+            귀가 시간은 자유예요. 외박할 때는
+            <br />
+            집주인에게 미리 문자를 남겨주세요.
+          </p>
+          <blockquote>
+            오늘은 친구 집에서 자고 올게요!
+            <br />
+            내일 오후에 들어갈 예정이에요.
+          </blockquote>
+        </div>
+        <ul>
+          {rules.map(([icon, title, body]) => (
+            <li key={icon}>
               <span>
-                <Image src={asset + "imgFrame266.svg"} width={22} height={22} alt="" />
-                최소 4개월 (한학기)~ 6개월 단위 계약 가능
+                <Image src={`/images/guest-web/${icon}.svg`} alt="" width={30} height={30} />
               </span>
-              <span>
-                <Image src={asset + "imgFrame267.svg"} width={19} height={20} alt="" />
-                생활환경 점검
-              </span>
-            </div>
+              <div>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className={s.steps}>
+        <div className={s.row}>
+          <h2>
+            집과 호스트 정보를
+            <br />
+            미리 확인하고 결정하세요.
+          </h2>
+          <aside>
+            <b>3~4개월</b>단기 계약도 가능해요
+          </aside>
+        </div>
+        <ol>
+          {steps.map(([icon, title, body], i) => (
+            <li key={icon}>
+              <Image src={`/images/guest-web/${icon}.svg`} alt="" width={160} height={124} />
+              <h3>
+                <span>0{i + 1}</span>
+                {title}
+              </h3>
+              <p>{body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className={s.support}>
+        <div className={s.wrap}>
+          <h2>게스트를 위한 홈투게더의 책임 범위와 안전망</h2>
+          <div>
+            {support.map(({ icon, title, action, items }) => (
+              <article key={icon}>
+                <h3>
+                  <span>
+                    {title}
+                    <br />
+                    <b>{action}</b>
+                  </span>
+                  <Image src={`/images/guest-web/${icon}.svg`} alt="" width={100} height={94} />
+                </h3>
+                <ul>
+                  {items.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
           </div>
-        </article>
-        <article className={`${styles.benefitRow} ${styles.reversed}`}>
-          <div className={styles.benefitCopy}>
-            <h2>
-              나만의 코지한 방,
-              <br />
-              공용공간은 규칙과 함께
-            </h2>
-            <p>
-              홈투게더는 침대, 책상, 수납함 등 최소 기준을 통과한 아늑한 방만 제공해요.
-              <br />
-              개인 공간과 공용 공간이 명확히 분리되어, 함께하면서도 나만의 공간을 편안하게 누릴 수
-              있어요.
-            </p>
-            <ul className={styles.benefitList}>
-              {[
-                ["최소 기준 통과", "침대, 책상, 수납함 구비"],
-                ["개인 공간 분리", "나만의  방에서  편하게"],
-                ["공용 공간 분리", "주방, 거실, 세탁공간 별도 이용"],
-              ].map(([title, detail]) => (
-                <li key={title}>
-                  <Image src={asset + "imgFrame259.svg"} width={28} height={28} alt="" />
-                  <strong>{title}</strong>
-                  <span>{detail}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className={`${styles.benefitArtwork} ${styles.roomArtwork}`}>
-            <Image
-              src={asset + "room-art.png"}
-              width={687}
-              height={597}
-              alt="나만의 아늑한 공간! 책상에서 공부하는 입주자"
-              className={styles.artworkImage}
-            />
-          </div>
-        </article>
-        <article className={styles.benefitRow}>
-          <div className={styles.benefitCopy}>
-            <h2>
-              생활 규칙은 합의서로,
-              <br />
-              문의는 365일 24시간
-            </h2>
-            <p>
-              입주 전 서로의 생활 패턴과 성향을 고려해 생활규칙을 함께 논의하고, 별도의 서면
-              합의서를 작성해요.
-              <br />
-              지내는 동안 불편하거나 궁금한 점이 생기면, 언제든지 365일 24시간 문의하실 수 있어요.
-            </p>
-            <ul className={styles.benefitList}>
-              {[
-                ["생활 규칙 합의서", "함께 정하는 편안한 생활"],
-                ["성향 맞춤 조율", "서로의 라이프스타일 반영"],
-                ["빠른 중재", "불편사항 신속 대응"],
-              ].map(([title, detail]) => (
-                <li key={title}>
-                  <Image src={asset + "imgFrame263.svg"} width={26.6164} height={28.2711} alt="" />
-                  <strong>{title}</strong>
-                  <span>{detail}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className={`${styles.benefitArtwork} ${styles.supportArtwork}`}>
-            <Image
-              src={asset + "support-art.png"}
-              width={640}
-              height={566}
-              alt="함께여서 더 좋은 하루! 홈투게더 고객 상담"
-              className={styles.artworkImage}
-            />
-            <div className={styles.artBadges}>
-              <span>
-                <Image src={asset + "imgFrame264.svg"} width={26.6164} height={28.2711} alt="" />
-                <strong>쉬지않는 CS</strong> 언제든 불편사항 문의 가능
-              </span>
-            </div>
-          </div>
-        </article>
-      </div>
-    </section>
+        </div>
+      </section>
+    </>
   );
 }

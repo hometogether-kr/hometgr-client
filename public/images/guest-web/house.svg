@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="60" height="62" viewBox="0 0 60 62" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="house">
+<path id="Vector" d="M0 24L30 0L60 24V62H0V24Z" fill="url(#paint0_linear_0_8)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_8" x1="0" y1="0" x2="0" y2="62" gradientUnits="userSpaceOnUse">
+<stop stop-color="#91BCFF"/>
+<stop offset="1" stop-color="#E2EAFF"/>
+</linearGradient>
+</defs>
+</svg>

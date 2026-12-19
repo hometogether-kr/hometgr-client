@@ -1,9 +1,17 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 
 import { formatRoomPrice } from "../model/format-room-price";
 import type { Room } from "../model/room";
-import { RoomAvailabilityChip } from "./room-availability-chip";
+import {
+  CARD_BUILDING_LABEL,
+  GENDER_PREFERENCE_LABEL,
+  ROOM_AREA_LABEL,
+} from "../model/room-options";
+import { getMoveInBadge } from "./room-availability-chip";
 
 interface RoomCardProps {
   room: Room;
@@ -13,30 +21,50 @@ interface RoomCardProps {
   priority?: boolean;
 }
 
-/**
- * 매물 카드 (Figma `card_매물카드`, 기준 너비 365px)
- *
- * 카드 전체가 링크 하나입니다. 카드 안에 별도 인터랙티브 요소(찜하기 등)가 생기면
- * 그때 중첩 인터랙티브를 피하려 마크업을 바꿉니다 — 지금 디자인엔 카드 내 버튼이 없습니다.
- *
- * 사진이 없으면 회색 박스로 대체합니다. 하단에는 부제목만 표시해 주소 반복을 피합니다.
- */
-export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardProps) {
+const tagStyle = "inline-flex items-center rounded-[2px] bg-[#f4f5f5] px-2 py-1 text-[#778292]";
+
+function RoomTags({ room }: { room: Room }) {
+  const { preferredGender: gender, buildingType, areaRange } = room;
+  if (!gender && !buildingType && !areaRange) return null;
+
   return (
-    <li id={`room-card-${room.id}`}>
+    <div className="flex flex-wrap gap-[7px] text-xs leading-[1.4] font-semibold tracking-[0.01em]">
+      {gender &&
+        (gender === "any" ? (
+          <span className={tagStyle}>{GENDER_PREFERENCE_LABEL[gender]}</span>
+        ) : (
+          <span
+            className={`inline-flex items-center gap-[5px] rounded-[2px] py-1 pr-2 pl-1.5 ${gender === "female" ? "bg-[#ffe8e8] text-[#ff7b7b]" : "bg-[#e9f2ff] text-primary-500"}`}
+          >
+            <Image src={`/icons/room/${gender}.svg`} alt="" width={14} height={14} />
+            {gender === "female" ? "여성만 입주가능" : "남성만 입주가능"}
+          </span>
+        ))}
+      {buildingType && <span className={tagStyle}>{CARD_BUILDING_LABEL[buildingType]}</span>}
+      {areaRange && <span className={tagStyle}>{ROOM_AREA_LABEL[areaRange]}</span>}
+    </div>
+  );
+}
+
+export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardProps) {
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const badge = getMoveInBadge(room, "card");
+  return (
+    <li className="min-w-0" id={`room-card-${room.id}`}>
       <Link
         href={href}
         onNavigate={onNavigate}
         prefetch={false}
         className="group block rounded-2xl focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:outline-none"
       >
-        <div className="relative h-[255px] w-full overflow-hidden rounded-2xl">
-          {room.thumbnailUrl ? (
+        <div className="relative aspect-[365/255] w-full overflow-hidden rounded-2xl after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-[#c6c9cd]">
+          {room.thumbnailUrl && room.thumbnailUrl !== failedPhoto ? (
             <Image
               src={room.thumbnailUrl}
+              onError={() => setFailedPhoto(room.thumbnailUrl)}
               alt={`${room.buildingName} 대표 사진`}
               fill
-              sizes="(min-width: 1440px) 365px, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
+              sizes="(min-width: 1600px) 365px, (min-width: 1440px) 23vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
               priority={priority}
               className="object-cover"
             />
@@ -48,24 +76,31 @@ export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardP
               사진 준비 중
             </div>
           )}
-          {/* 상단 그라디언트 — 흰 배경의 가용성 칩 가독성 확보 (black/20 → transparent 87%) */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 to-transparent to-[87%]"
-          />
-          <RoomAvailabilityChip room={room} className="absolute top-4 left-4" />
+          <span
+            className={`absolute top-4 left-4 rounded-full px-3 py-1.5 text-label-1 font-bold tracking-[-0.005em] ring-1 ${badge.immediate ? "ring-[#8db2ff]" : "ring-[#c6c9cd]"} ${badge.color}`}
+          >
+            {badge.label}
+          </span>
         </div>
-
-        <div className="mt-4 flex flex-col gap-5">
-          <div className="flex flex-col gap-1">
-            <h3 className="text-headline-1 break-words text-grayscale-700">{room.buildingName}</h3>
-            <p className="text-heading-1 font-semibold break-words text-grayscale-900">
-              {formatRoomPrice(room.monthlyRent)}
+        <div className="mt-[18px] flex flex-col gap-4 px-1.5 break-words text-[#1c222b] [&>p]:[text-box:trim-both_cap_alphabetic]">
+          <h3 className="text-headline-1 font-normal tracking-[-0.03em] text-[#566171] [text-box:trim-both_cap_alphabetic]">
+            {room.buildingName}
+          </h3>
+          <p className="text-2xl leading-[1.4] font-bold tracking-[-0.01em]">
+            {formatRoomPrice(room.monthlyRent)}
+          </p>
+          <RoomTags room={room} />
+          {room.neighborhood && room.neighborhood !== room.buildingName && (
+            <p className="text-sm leading-[1.5] font-medium tracking-[-0.04em] text-[#778292]">
+              {room.neighborhood}
             </p>
-          </div>
-          {room.subtitle && (
-            <p className="line-clamp-2 text-body-2 break-words text-grayscale-500">
-              {room.subtitle}
+          )}
+          {(badge.immediate || badge.scheduled) && (
+            <p
+              aria-hidden="true"
+              className={`text-[15px] leading-[1.45] font-bold tracking-[-0.005em] ${badge.immediate ? "text-primary-500" : ""}`}
+            >
+              {badge.label}
             </p>
           )}
         </div>
