@@ -20,7 +20,9 @@ export function GuestHomePage({ previewOptions }: { previewOptions?: MockRoomSou
       <main>
         <GuestHero previewOptions={previewOptions} />
         {previewOptions ? (
-          <p className="site-container py-8">모의 검색 미리보기 · 지역 선택 후 검색해 주세요.</p>
+          <p id="guest-properties" className="site-container py-8">
+            모의 검색 미리보기 · 지역 선택 후 검색해 주세요.
+          </p>
         ) : (
           <GuestProperties />
         )}

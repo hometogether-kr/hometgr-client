@@ -23,7 +23,7 @@ export function GuestHeader() {
         </Link>
         <nav aria-label="주 메뉴">
           <a href="#about">홈투게더 소개</a>
-          <Link href={ROUTES.rooms}>방 찾기</Link>
+          <a href="#guest-properties">방 찾기</a>
           <a href="#guest-faq">FAQ</a>
         </nav>
         {isAuthenticated ? (

@@ -1,5 +1,7 @@
 import Image from "next/image";
 
+import { HostProfiles } from "./host-profiles";
+
 import s from "./web.module.css";
 
 const life = [
@@ -193,6 +195,7 @@ export function GuestBenefits() {
           </div>
         </div>
       </section>
+      <HostProfiles />
       <section className={s.rules}>
         <h2>홈투게더 공통 생활규칙</h2>
         <div className={s.night}>

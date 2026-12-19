@@ -32,6 +32,7 @@ export function GuestProperties() {
   return (
     <section
       className={`${s.properties} ${ROOM_CONTAINER_CLASS}`}
+      id="guest-properties"
       aria-labelledby="guest-properties-title"
     >
       <div className={s.row}>
