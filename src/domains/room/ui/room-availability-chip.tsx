@@ -15,7 +15,10 @@ const seoulDay = new Intl.DateTimeFormat("sv-SE", {
 const calendarDate = z.iso.date();
 const timestamp = z.iso.datetime({ offset: true });
 
-function getMoveInBadge({ availability, availableFrom }: MoveIn) {
+export function getMoveInBadge(
+  { availability, availableFrom }: MoveIn,
+  variant: "default" | "card" = "default",
+) {
   const neutral = "bg-grayscale-100 text-grayscale-700";
   if (availability === "occupied") return { label: "현재 입주 불가", color: neutral };
   let date = availableFrom;
@@ -25,7 +28,7 @@ function getMoveInBadge({ availability, availableFrom }: MoveIn) {
     availability === "immediate" &&
     (date === null || (calendarDate.safeParse(date).success && date <= today))
   ) {
-    return { label: "즉시 입주 가능", color: "bg-primary-500 text-white" };
+    return { label: "즉시 입주 가능", color: "bg-primary-500 text-white", immediate: true };
   }
   if (
     availability === "scheduled" &&
@@ -33,6 +36,13 @@ function getMoveInBadge({ availability, availableFrom }: MoveIn) {
     calendarDate.safeParse(date).success &&
     date > today
   ) {
+    if (variant === "card") {
+      return {
+        label: `${date.slice(2, 4)}년 ${Number(date.slice(5, 7))}월 입주 가능`,
+        color: "bg-[#fafcff] text-[#1c222b] font-extrabold",
+        scheduled: true,
+      };
+    }
     return {
       label: date.slice(2, 4) + "년 " + date.slice(5, 7) + "월부터 입주 가능",
       color: "bg-orange-100 text-orange-900",

@@ -1,0 +1,45 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="829.523" height="456.026" viewBox="0 0 829.523 456.026" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="&#236;&#163;&#188;&#234;&#177;&#176; &#234;&#179;&#181;&#234;&#176;&#132; &#194;&#183; &#236;&#152;&#133;&#236;&#157;&#128; &#236;&#178;&#173;&#236;&#130;&#172;&#236;&#167;&#132;">
+<mask id="mask0_0_24" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="830" height="457">
+<path id="&#234;&#179;&#181;&#234;&#176;&#132; &#234;&#178;&#189;&#234;&#179;&#132;" d="M25.3935 0H829.523V456.026H0L25.3935 0Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_0_24)">
+<g id="&#237;&#140;&#140;&#235;&#158;&#128; &#235;&#143;&#132;&#235;&#169;&#180; &#234;&#178;&#169;&#236;&#158;&#144;" opacity="0.65">
+<rect x="833.381" y="-3.85882" width="463.743" height="837.24" transform="rotate(90 833.381 -3.85882)" fill="url(#paint0_linear_0_24)"/>
+<rect x="833.381" y="-3.85882" width="463.743" height="837.24" transform="rotate(90 833.381 -3.85882)" fill="url(#pattern0_0_24)" fill-opacity="0.2"/>
+<rect x="833.381" y="-3.85882" width="463.743" height="837.24" transform="rotate(90 833.381 -3.85882)" stroke="white" stroke-width="7.71764"/>
+</g>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_24" x1="829.523" y1="414.761" x2="1285.55" y2="414.761" gradientUnits="userSpaceOnUse">
+<stop stop-color="#84B8FF" stop-opacity="0.76"/>
+<stop offset="1" stop-color="#DFECFE" stop-opacity="0.42"/>
+</linearGradient>
+<pattern id="pattern0_0_24" patternUnits="userSpaceOnUse" patternTransform="matrix(81.2668 0 0 216.06 1007.37 0)" preserveAspectRatio="none" viewBox="0 0 84.24 223.965" width="1" height="1">
+<use xlink:href="#pattern0_0_24_inner" transform="translate(-84.24 -223.965)"/>
+<use xlink:href="#pattern0_0_24_inner" transform="translate(0 -223.965)"/>
+<use xlink:href="#pattern0_0_24_inner" transform="translate(-84.24 0)"/>
+<g id="pattern0_0_24_inner">
+<g id="Group 81">
+<path id="Vector 369" d="M21.25 0V276.5" fill="none" stroke="#227DFF"/>
+<path id="Vector 370" d="M41.75 0V276.5" fill="none" stroke="#227DFF"/>
+<path id="Vector 371" d="M62.25 0V276.5" fill="none" stroke="#227DFF"/>
+<path id="Vector 372" d="M82.75 0V276.5" fill="none" stroke="#227DFF"/>
+<path id="Vector 373" d="M0 168.75L104 168.75" fill="none" stroke="#227DFF"/>
+<path id="Vector 377" d="M0 88L104 88" fill="none" stroke="#227DFF"/>
+<path id="Vector 382" d="M0 251L104 251" fill="none" stroke="#227DFF"/>
+<path id="Vector 374" d="M0 148.75L104 148.75" fill="none" stroke="#227DFF"/>
+<path id="Vector 378" d="M0 68L104 68" fill="none" stroke="#227DFF"/>
+<path id="Vector 384" d="M0 231L104 231" fill="none" stroke="#227DFF"/>
+<path id="Vector 375" d="M0 127.75L104 127.75" fill="none" stroke="#227DFF"/>
+<path id="Vector 379" d="M0 47L104 47" fill="none" stroke="#227DFF"/>
+<path id="Vector 386" d="M0 210L104 210" fill="none" stroke="#227DFF"/>
+<path id="Vector 376" d="M0 107.75L104 107.75" fill="none" stroke="#227DFF"/>
+<path id="Vector 387" d="M0 270.75L104 270.75" fill="none" stroke="#227DFF"/>
+<path id="Vector 380" d="M0 27L104 27" fill="none" stroke="#227DFF"/>
+<path id="Vector 388" d="M0 190L104 190" fill="none" stroke="#227DFF"/>
+</g>
+</g>
+</pattern></defs>
+</svg>
