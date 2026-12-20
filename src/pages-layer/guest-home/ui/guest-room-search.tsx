@@ -5,7 +5,7 @@ import { EMPTY_ROOM_FILTER, getRoomRegionFilter, useRoomFilter } from "@/feature
 import type { MockRoomSourceOptions } from "@/features/preview-rooms";
 import { RoomRegionSearch } from "@/widgets/room-region-search";
 
-import styles from "./guest-home.module.css";
+import styles from "./web.module.css";
 
 export function GuestRoomSearch({ previewOptions }: { previewOptions?: MockRoomSourceOptions }) {
   const { commitFilter } = useRoomFilter(EMPTY_ROOM_FILTER, { preview: Boolean(previewOptions) });
