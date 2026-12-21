@@ -22,7 +22,7 @@ export function HostCard({ index, onNext }: { index: number; onNext?: () => void
       src={`/images/guest-web/profile-${host.photo}.webp`}
       alt={`${host.name} 집주인 예시 사진`}
       fill
-      sizes="(max-width: 743px) 90vw, 248px"
+      unoptimized
     />
   );
   return (

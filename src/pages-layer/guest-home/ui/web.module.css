@@ -128,7 +128,7 @@
   width: max(1920px, 100%);
   left: 50%;
   transform: translateX(-50%);
-  background: url(/images/guest-web/living.png) center 41.96% / cover;
+  background: url(/images/guest-web/living.webp) center 41.96% / cover;
 }
 .scene > div:before,
 .scene > div:after {
@@ -138,7 +138,7 @@
 }
 .scene > div:before {
   background:
-    url(/images/guest-web/student.png) 667px 420px/114px 171px,
+    url(/images/guest-web/student.webp) 667px 420px/114px 171px,
     url(/images/guest-web/home.png) 1582px 519px/101px 101px,
     url(/images/guest-web/sofa.png) 1128px 412px/80px 96px,
     url(/images/guest-web/heart.png) 1680px 515px/118px 98px,
@@ -1004,7 +1004,7 @@
   .scene > div:before {
     width: 100%;
     background:
-      url(/images/guest-web/student.png) calc(50% - 95px) 315px/85px auto no-repeat,
+      url(/images/guest-web/student.webp) calc(50% - 95px) 315px/85px auto no-repeat,
       url(/images/guest-web/sofa.png) calc(50% + 90px) 309px/60px auto no-repeat;
   }
   .scene:after {

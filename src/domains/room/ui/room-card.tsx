@@ -64,7 +64,7 @@ export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardP
               onError={() => setFailedPhoto(room.thumbnailUrl)}
               alt={`${room.buildingName} 대표 사진`}
               fill
-              sizes="(min-width: 1600px) 365px, (min-width: 1440px) 23vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
+              unoptimized
               priority={priority}
               className="object-cover"
             />
