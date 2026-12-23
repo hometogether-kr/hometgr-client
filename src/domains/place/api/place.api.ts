@@ -1,6 +1,6 @@
 import { ApiError, apiRequest } from "@/shared/api";
 
-import { type PlaceSearchDto, placeSearchSchema } from "./place.schema";
+import { type PlaceSearchDto, placeSearchSchema, placeSuggestionsSchema } from "./place.schema";
 
 type Candidate = PlaceSearchDto["items"][number];
 export type Place =
@@ -20,13 +20,16 @@ function normalizeKeyword(keyword: string) {
 }
 
 export const placeQueryKeys = {
+  suggestions: () => ["place", "suggestions", 1] as const,
   search: (keyword: string) => ["place", "search", normalizeKeyword(keyword)] as const,
 };
 
 // 공급처가 단일 노선 역명 뒤에 붙인 호선만 제거한다. 동명 역의 ID와 좌표는 유지한다.
-function stationName(name: string, lines: string[]) {
-  const suffix = lines.find((line) => name.endsWith("역 " + line));
-  return suffix ? name.slice(0, -(suffix.length + 1)) : name;
+export function stationName(name: string, lines: readonly string[]) {
+  const suffix = lines.find(
+    (line) => name.endsWith(line) && /역\s+$/u.test(name.slice(0, -line.length)),
+  );
+  return suffix ? name.slice(0, -suffix.length).trimEnd() : name;
 }
 
 export async function fetchPlaces(
@@ -51,11 +54,36 @@ export async function fetchPlaces(
   });
   return {
     ...response,
-    items: response.items.map((item): Place => {
-      if (item.type !== "subway") return item;
-      if (item.lines === undefined) return { ...item, lines: [], linesUnavailable: true };
-      const lines = [...new Set(item.lines)];
-      return { ...item, name: stationName(item.name, lines), lines };
-    }),
+    items: response.items.map(toPlace),
+  };
+}
+
+function toPlace(item: Candidate): Place {
+  if (item.type !== "subway") return item;
+  if (item.lines === undefined) return { ...item, lines: [], linesUnavailable: true };
+  const lines = [...new Set(item.lines)];
+  return { ...item, name: stationName(item.name, lines), lines };
+}
+
+export type PlaceSuggestion = Place & { aliases: string[] };
+export interface PlaceSuggestions {
+  catalogVersion: string;
+  complete: boolean;
+  items: PlaceSuggestion[];
+  expiresAt: number;
+}
+
+export async function fetchPlaceSuggestions(): Promise<PlaceSuggestions> {
+  // 응답을 기다린 시간도 유효기간에서 뺀다. 서버와 브라우저의 시계 차이에 의존하지 않는다.
+  const started = Date.now();
+  const response = await apiRequest({
+    path: "/places/suggestions",
+    schema: placeSuggestionsSchema,
+  });
+  return {
+    catalogVersion: response.catalogVersion,
+    complete: response.complete,
+    expiresAt: started + response.validForMs,
+    items: response.items.map((item) => ({ ...toPlace(item), aliases: item.aliases })),
   };
 }

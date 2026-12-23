@@ -125,6 +125,7 @@ function Explorer({
         <PlaceSearch
           {...search.state}
           keyword={search.keyword}
+          onDismiss={search.dismiss}
           onKeywordChange={(value) => {
             search.change(value);
             geo.current?.abort();

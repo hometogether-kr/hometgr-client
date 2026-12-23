@@ -45,3 +45,11 @@ export const placeSearchSchema = z.object({
 });
 
 export type PlaceSearchDto = z.infer<typeof placeSearchSchema>;
+
+export const placeSuggestionsSchema = z.object({
+  schemaVersion: z.literal(1),
+  catalogVersion: name,
+  validForMs: z.number().int().positive().max(60_000),
+  complete: z.boolean(),
+  items: z.array(z.intersection(placeSchema, z.object({ aliases: z.array(name) }))),
+});

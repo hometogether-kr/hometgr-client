@@ -25,6 +25,7 @@ function HomePlaceSearch() {
         {...search.state}
         centered
         keyword={search.keyword}
+        onDismiss={search.dismiss}
         onKeywordChange={search.change}
         onSearch={(value) => void search.search(value)}
         onRetry={() => void search.search(search.keyword, true)}

@@ -95,7 +95,7 @@ void test("노원역 4·7호선을 한 행으로 묶고 첫 좌표, 다른 지�
     items: [
       first,
       gongneung,
-      { ...first, latitude: 37.65, placeId: "b", lines: ["7호선", "4호선"] },
+      { ...first, latitude: 37.001, placeId: "b", lines: ["7호선", "4호선"] },
       other,
     ],
   };
