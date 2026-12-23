@@ -6,12 +6,11 @@ import { LISTING_STEPS, type ListingStepIndex } from "./listing-steps";
 /**
  * 저장 상태 아이콘
  */
-const IC_SAVE = "/icons/ic-save.svg";
 const IC_SAVE_LOADING = "/icons/ic-save-loading.svg";
 
 export interface ListingStepperProps {
   current: ListingStepIndex;
-  /** true면 저장 중, false면 마지막 저장 완료 상태를 표시합니다. */
+  /** 저장 요청 진행 여부 */
   autoSaving?: boolean;
 }
 
@@ -19,9 +18,6 @@ export interface ListingStepperProps {
  * 진행 단계 사이드바 (Figma: step, node 420:6692)
  */
 export function ListingStepper({ current, autoSaving = false }: ListingStepperProps) {
-  const saveIcon = autoSaving ? IC_SAVE_LOADING : IC_SAVE;
-  const saveText = autoSaving ? "자동 임시저장 중..." : "자동 임시저장 완료";
-
   return (
     <aside className="flex w-[332px] shrink-0 flex-col gap-9 rounded-[20px] bg-white p-6">
       <div className="flex flex-col gap-7">
@@ -66,19 +62,17 @@ export function ListingStepper({ current, autoSaving = false }: ListingStepperPr
           })}
         </ol>
       </div>
-      <div className="flex w-full items-center gap-1.5 rounded-lg bg-grayscale-50 p-3">
-        <span className="flex size-5 shrink-0 items-center justify-center overflow-clip">
-          {/* eslint-disable-next-line @next/next/no-img-element -- public SVG는 원본 비율 그대로 렌더링합니다 */}
-          <img
-            alt=""
-            src={saveIcon}
-            className={cn("block size-5 max-w-none", autoSaving ? "animate-spin" : "")}
-          />
-        </span>
-        <p className="text-sm leading-[1.5] font-medium whitespace-nowrap text-grayscale-700">
-          {saveText}
-        </p>
-      </div>
+      {autoSaving && (
+        <div className="flex w-full items-center gap-1.5 rounded-lg bg-grayscale-50 p-3">
+          <span className="flex size-5 shrink-0 items-center justify-center overflow-clip">
+            {/* eslint-disable-next-line @next/next/no-img-element -- public SVG는 원본 비율 그대로 렌더링합니다 */}
+            <img alt="" src={IC_SAVE_LOADING} className="block size-5 max-w-none animate-spin" />
+          </span>
+          <p className="text-sm leading-[1.5] font-medium whitespace-nowrap text-grayscale-700">
+            저장 중
+          </p>
+        </div>
+      )}
     </aside>
   );
 }

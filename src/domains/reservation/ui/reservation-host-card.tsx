@@ -1,52 +1,31 @@
-import { Icon } from "@/shared/ui/icons";
+import { visitContactTimeLabels, type VisitParticipant } from "../model/visit-reservation";
+import { ReservationParticipantAvatar } from "./reservation-participant-avatar";
 
-import type { ReservationDetailViewModel } from "../model/reservation-detail.types";
-
-type HostFields = Pick<
-  ReservationDetailViewModel,
-  "hostName" | "hostResponseRate" | "hostJoinedLabel" | "hostResidenceNote"
->;
-
-export interface ReservationHostCardProps {
-  reservation: HostFields;
-}
-
-/**
- * 호스트 정보 카드 (Figma 5.1.2 "호스트 정보")
- *
- * 예약 확정 이후 화면에서만 노출됩니다.
- */
-export function ReservationHostCard({ reservation }: ReservationHostCardProps) {
+export function ReservationHostCard({ participant }: { participant: VisitParticipant }) {
+  if (!participant.name && !participant.introduction && !participant.contactTime) return null;
   return (
-    <section className="flex flex-col gap-6 rounded-[20px] border-[1.4px] border-grayscale-200 bg-white px-9 py-8">
-      <h2 className="text-title-3 font-semibold text-grayscale-900">호스트 정보</h2>
-      <div className="flex items-center gap-6">
-        <span className="flex size-16 shrink-0 items-end justify-center overflow-hidden rounded-full bg-grayscale-70 text-grayscale-300">
-          <Icon name="person" size={56} filled className="translate-y-[14%]" />
-        </span>
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-title-3 font-semibold text-grayscale-900">
-              {reservation.hostName ? `${reservation.hostName} 집주인` : "집주인 정보 없음"}
+    <section className="space-y-6 rounded-[20px] border border-grayscale-300/70 p-5 md:px-9 md:py-8">
+      <h2 className="text-headline-1 font-semibold text-grayscale-900 md:text-title-3">
+        호스트 정보
+      </h2>
+      <div className="flex items-start gap-5">
+        <ReservationParticipantAvatar className="size-14 md:size-20" />
+        <div className="min-w-0 space-y-2 pt-1">
+          {participant.name && (
+            <p className="text-headline-1 font-semibold break-words text-grayscale-900">
+              {participant.name} 집주인
             </p>
-            <span className="flex items-center gap-3 text-body-1 font-medium">
-              <span className="text-grayscale-600">
-                응답률{" "}
-                <span className="text-grayscale-800">
-                  {reservation.hostResponseRate === null
-                    ? "정보 없음"
-                    : `${reservation.hostResponseRate}%`}
-                </span>
-              </span>
-              <span className="h-3.5 w-px bg-grayscale-300" aria-hidden="true" />
-              <span className="text-grayscale-600">
-                가입일 <span className="text-grayscale-800">{reservation.hostJoinedLabel}</span>
-              </span>
-            </span>
-          </div>
-          <p className="text-body-1 font-medium text-primary-500">
-            {reservation.hostResidenceNote}
-          </p>
+          )}
+          {participant.introduction && (
+            <p className="text-body-2 break-words whitespace-pre-wrap text-grayscale-700">
+              {participant.introduction}
+            </p>
+          )}
+          {participant.contactTime && (
+            <p className="text-label-1 text-grayscale-600">
+              선호 연락 시간 {visitContactTimeLabels[participant.contactTime]}
+            </p>
+          )}
         </div>
       </div>
     </section>

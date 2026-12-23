@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { AUTH_MODE_COOKIE, resolveAccountMode } from "@/domains/user";
+import { AUTH_MODE_COOKIE, getPageAccountMode, resolveAccountMode } from "@/domains/user";
 import {
   backendFetch,
   toCookieHeaderValue,
@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
     redirectResponse.cookies.delete(AUTH_RETURN_TO_COOKIE);
   }
   const mode = resolveAccountMode({
-    pageMode: null,
+    pageMode: returnTo ? getPageAccountMode(new URL(returnTo, APP_BASE_URL).pathname) : null,
     savedMode: request.nextUrl.searchParams.get("mode"),
   });
   redirectResponse.cookies.set(AUTH_MODE_COOKIE, mode, {

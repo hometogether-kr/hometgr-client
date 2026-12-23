@@ -5,7 +5,11 @@ interface KakaoLatLng {
   getLng(): number;
 }
 
-interface KakaoMapInstance {
+export interface KakaoMapInstance {
+  getCenter(): KakaoLatLng;
+  getBounds(): { getSouthWest(): KakaoLatLng; getNorthEast(): KakaoLatLng };
+  getLevel(): number;
+  setLevel(level: number, options: { animate: boolean }): void;
   relayout(): void;
   setCenter(position: KakaoLatLng): void;
 }
@@ -14,7 +18,19 @@ interface KakaoMarkerInstance {
   setMap(map: KakaoMapInstance | null): void;
 }
 
-interface KakaoMapsSdk {
+type IdleListener = (map: KakaoMapInstance, name: "idle", handler: () => void) => void;
+
+export interface KakaoMapsSdk extends BaseSdk {
+  CustomOverlay: new (options: {
+    position: KakaoLatLng;
+    content: HTMLElement;
+    clickable: boolean;
+    xAnchor: number;
+    yAnchor: number;
+  }) => KakaoMarkerInstance & { setZIndex(index: number): void };
+  event: { addListener: IdleListener; removeListener: IdleListener };
+}
+interface BaseSdk {
   LatLng: new (latitude: number, longitude: number) => KakaoLatLng;
   Map: new (
     container: HTMLElement,
@@ -33,6 +49,13 @@ const isFunction = (value: unknown) => typeof value === "function";
 const mapsLoaderSchema = z.object({
   load: z.custom<(callback: () => void) => void>(isFunction),
 });
+const canvasSchema = z.object({
+  CustomOverlay: z.custom<KakaoMapsSdk["CustomOverlay"]>(isFunction),
+  event: z.object({
+    addListener: z.custom<IdleListener>(isFunction),
+    removeListener: z.custom<IdleListener>(isFunction),
+  }),
+});
 const mapsSdkSchema = z.object({
   LatLng: z.custom<KakaoMapsSdk["LatLng"]>(isFunction),
   Map: z.custom<KakaoMapsSdk["Map"]>(isFunction),
@@ -43,7 +66,7 @@ const mapsSdkSchema = z.object({
   }),
 });
 
-let sdkPromise: Promise<KakaoMapsSdk> | undefined;
+let sdkPromise: Promise<BaseSdk> | undefined;
 
 function readMaps(): unknown {
   const kakao: unknown = Reflect.get(window, "kakao");
@@ -51,12 +74,12 @@ function readMaps(): unknown {
 }
 
 /** 지도 컴포넌트가 마운트될 때만 지도와 주소 검색 SDK를 요청합니다. */
-export function loadKakaoMaps(javaScriptKey: string): Promise<KakaoMapsSdk> {
+export function loadKakaoMaps(javaScriptKey: string): Promise<BaseSdk> {
   if (sdkPromise) return sdkPromise;
-  const request = new Promise<KakaoMapsSdk>((resolve, reject) => {
+  const request = new Promise<BaseSdk>((resolve, reject) => {
     const script = document.createElement("script");
     let settled = false;
-    const finish = (sdk?: KakaoMapsSdk) => {
+    const finish = (sdk?: BaseSdk) => {
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
@@ -100,4 +123,10 @@ export function loadKakaoMaps(javaScriptKey: string): Promise<KakaoMapsSdk> {
     throw error;
   });
   return sdkPromise;
+}
+
+// 주소 변환과 단일 마커 지도는 오버레이 API 없이도 사용할 수 있다.
+export async function loadCanvasMaps(javaScriptKey: string): Promise<KakaoMapsSdk> {
+  const base = await loadKakaoMaps(javaScriptKey);
+  return { ...base, ...canvasSchema.parse(readMaps()) };
 }

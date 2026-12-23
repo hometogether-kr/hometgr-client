@@ -44,9 +44,9 @@ const REQUIRED_AGREEMENTS = [
   },
 ] as const satisfies readonly { key: "roomPublication" | "noFraudPledge"; label: string }[];
 
-type AgreementKey = (typeof REQUIRED_AGREEMENTS)[number]["key"];
-
 export interface ListingStep10InitialValues {
+  roomPublication?: boolean;
+  noFraudPledge?: boolean;
   contactName: string;
   contactPhone: string;
   preferredContactTime: PreferredContactTime | null;
@@ -62,6 +62,7 @@ const EMPTY_VALUES: ListingStep10InitialValues = {
 
 export interface ListingStep10PageProps {
   initialValues?: ListingStep10InitialValues;
+  onChange?: (values: ListingStep10InitialValues) => void;
   onPrev?: () => void;
   /** 연락처 저장 후 매물 등록 요청 제출 */
   onSubmit?: (values: ListingStep10Values) => void;
@@ -75,29 +76,35 @@ export interface ListingStep10PageProps {
  */
 export function ListingStep10Page({
   initialValues = EMPTY_VALUES,
+  onChange,
   onPrev,
   onSubmit,
   isSubmitting = false,
   validatePhone = () => true,
 }: ListingStep10PageProps) {
-  const [name, setName] = useState(initialValues.contactName);
-  const [phone, setPhone] = useState(() => formatKoreanPhoneInput(initialValues.contactPhone));
-  const [contactTime, setContactTime] = useState<PreferredContactTime | null>(
-    initialValues.preferredContactTime,
-  );
-  const [contactMethod, setContactMethod] = useState<PreferredContactMethod | null>(
-    initialValues.preferredContactMethod,
-  );
-  const [agreements, setAgreements] = useState<Record<AgreementKey, boolean>>({
-    roomPublication: false,
-    noFraudPledge: false,
-  });
+  // Account details may arrive after typing starts. Only untouched fields follow the defaults.
+  const [edits, setEdits] = useState<Partial<ListingStep10InitialValues>>({});
+  const values = {
+    ...initialValues,
+    contactPhone: formatKoreanPhoneInput(initialValues.contactPhone),
+    ...edits,
+  };
+  const update = (patch: Partial<ListingStep10InitialValues>) => {
+    setEdits({ ...edits, ...patch });
+    onChange?.({ ...values, ...patch });
+  };
+  const {
+    contactName: name,
+    contactPhone: phone,
+    preferredContactTime: contactTime,
+    preferredContactMethod: contactMethod,
+  } = values;
   const [submitted, setSubmitted] = useState(false);
   const [visitAcknowledged, setVisitAcknowledged] = useState(false);
   const [contractAgreed, setContractAgreed] = useState(false);
   const { showToast } = useToast();
 
-  const allAgreed = REQUIRED_AGREEMENTS.every(({ key }) => agreements[key]);
+  const allAgreed = REQUIRED_AGREEMENTS.every(({ key }) => values[key] ?? false);
 
   const errors = {
     name: name.trim() === "" ? REQUIRED_MESSAGE : undefined,
@@ -152,7 +159,7 @@ export function ListingStep10Page({
               size="L"
               className="flex-1"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => update({ contactName: e.target.value })}
               error={show("name")}
             />
             <TextField
@@ -162,7 +169,7 @@ export function ListingStep10Page({
               className="flex-1"
               inputMode="tel"
               value={phone}
-              onChange={(e) => setPhone(formatKoreanPhoneInput(e.target.value))}
+              onChange={(e) => update({ contactPhone: formatKoreanPhoneInput(e.target.value) })}
               error={show("phone")}
             />
           </div>
@@ -170,14 +177,14 @@ export function ListingStep10Page({
             label="선호하는 연락 시간"
             options={PREFERRED_CONTACT_TIME_OPTIONS}
             value={contactTime}
-            onChange={setContactTime}
+            onChange={(preferredContactTime) => update({ preferredContactTime })}
             error={show("contactTime")}
           />
           <ChipField
             label="선호하는 상담 수단"
             options={PREFERRED_CONTACT_METHOD_OPTIONS}
             value={contactMethod}
-            onChange={setContactMethod}
+            onChange={(preferredContactMethod) => update({ preferredContactMethod })}
             error={show("contactMethod")}
           />
         </div>
@@ -238,10 +245,10 @@ export function ListingStep10Page({
               <Checkbox
                 id={`listing-agreement-${key}`}
                 size="24"
-                checked={agreements[key]}
+                checked={values[key] ?? false}
                 disabled={isSubmitting}
                 className="mt-2.5 shrink-0 rounded focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary-500"
-                onChange={(e) => setAgreements((prev) => ({ ...prev, [key]: e.target.checked }))}
+                onChange={(e) => update({ [key]: e.target.checked })}
               />
               <label
                 htmlFor={`listing-agreement-${key}`}

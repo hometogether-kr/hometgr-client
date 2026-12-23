@@ -1,17 +1,15 @@
 "use client";
 
-import { Suspense } from "react";
-
-import { useDraftStepFlow } from "@/features/save-listing-draft";
+import { draftFormSchemas, restoreDraftForm } from "@/features/save-listing-draft";
 import {
   ListingStep5Page,
   type ListingStep5Values,
 } from "@/pages-layer/listing-step-5-shared-space";
-import { ListingDraftState } from "@/widgets/listing-step-layout";
+import { useListingDraftStep } from "@/widgets/listing-step-layout";
 
-function Step5() {
-  const { draft, isSaving, saveAndGoNext, goPrev } = useDraftStepFlow(6);
-  const commonFacilities = draft?.data.commonFacilities;
+export default function Page() {
+  const { draft, isSaving, saveAndGoNext, goPrev, onChange } = useListingDraftStep();
+  const { values } = restoreDraftForm(draft, 6, draftFormSchemas[6]);
 
   const handleNext = ({ bathroomDescription, ...values }: ListingStep5Values) =>
     saveAndGoNext({
@@ -21,25 +19,11 @@ function Step5() {
 
   return (
     <ListingStep5Page
-      key={draft?.draftId}
-      initialValues={{
-        kitchenUsagePolicy: commonFacilities?.kitchenUsagePolicy ?? null,
-        livingRoomUsagePolicy: commonFacilities?.livingRoomUsagePolicy ?? null,
-        washingMachineUsagePolicy: commonFacilities?.washingMachineUsagePolicy ?? null,
-        bathroomUsageType: commonFacilities?.bathroomUsageType ?? null,
-        bathroomDescription: commonFacilities?.bathroomDescription ?? "",
-      }}
+      initialValues={values}
+      onChange={onChange}
       isSaving={isSaving}
       onPrev={goPrev}
       onNext={(values) => void handleNext(values)}
     />
-  );
-}
-
-export default function Page() {
-  return (
-    <Suspense fallback={<ListingDraftState status="loading" />}>
-      <Step5 />
-    </Suspense>
   );
 }

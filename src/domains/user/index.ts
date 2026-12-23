@@ -1,9 +1,10 @@
-export { fetchSession, logout } from "./api/me.api";
+export { logout } from "./api/me.api";
 export type {
   AuthOwnerResponseDto,
   ConsentKeyDto,
   MeResponseDto,
   PutMeResponseDto,
+  SessionIdentity,
   UserProfileDto,
 } from "./api/user.dto";
 export {
@@ -14,8 +15,8 @@ export {
   userProfileDtoSchema,
   userRoleDtoSchema,
 } from "./api/user.dto";
-export { toCurrentUser, toSession } from "./api/user.mapper";
-export { userQueryKeys } from "./api/user-query-keys";
+export { toCurrentUser, toSession, toSessionIdentity } from "./api/user.mapper";
+export { clearUserSession, userQueryKeys } from "./api/user-query-keys";
 export type { AccountMode } from "./model/account-mode";
 export {
   ACCOUNT_MODE_HOME,
@@ -28,7 +29,6 @@ export {
 export type { ConsentKey, ConsentStateItem, UserConsents } from "./model/consent";
 export { CONSENT_KEYS } from "./model/consent";
 export type { CurrentUser, Session, UserRole } from "./model/current-user";
-export { ANONYMOUS_SESSION } from "./model/current-user";
 export type { GuardianRelation, GuardianRelationOption } from "./model/guardian-relation";
 export { GUARDIAN_RELATION_OPTIONS } from "./model/guardian-relation";
 export type { MemberRole, MemberRoleOption } from "./model/member-role";
@@ -38,4 +38,4 @@ export type { SessionHintProviderProps } from "./model/session-hint";
 export { SessionHintProvider, useSessionHint } from "./model/session-hint";
 export { useAccountMode } from "./model/use-account-mode";
 export type { UseSessionResult } from "./model/use-session";
-export { useSession } from "./model/use-session";
+export { useSession, useUserProfile } from "./model/use-session";

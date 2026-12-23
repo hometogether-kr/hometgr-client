@@ -34,13 +34,9 @@ export function backendFetch(path: string, init: BackendRequestInit = {}): Promi
   });
 }
 
-/**
- * refresh token으로 토큰 쌍을 재발급합니다.
- *
- * 실패는 "다시 로그인해야 하는 상태"라는 하나의 결과로만 필요하므로 예외 대신
- * `null`을 반환합니다.
- */
-export async function refreshTokenPair(refreshToken: string): Promise<TokenPair | null> {
+export async function refreshSessionTokens(
+  refreshToken: string,
+): Promise<{ tokens: TokenPair; status: 200 } | { tokens: null; status: number }> {
   let response: Response;
 
   try {
@@ -50,11 +46,15 @@ export async function refreshTokenPair(refreshToken: string): Promise<TokenPair 
       body: JSON.stringify({ refreshToken }),
     });
   } catch {
-    return null;
+    return { tokens: null, status: 502 };
   }
 
-  if (!response.ok) return null;
+  if (!response.ok) return { tokens: null, status: response.status };
 
   const parsed = tokenPairSchema.safeParse(await response.json().catch(() => null));
-  return parsed.success ? parsed.data : null;
+  return parsed.success ? { tokens: parsed.data, status: 200 } : { tokens: null, status: 502 };
+}
+
+export async function refreshTokenPair(refreshToken: string): Promise<TokenPair | null> {
+  return (await refreshSessionTokens(refreshToken)).tokens;
 }

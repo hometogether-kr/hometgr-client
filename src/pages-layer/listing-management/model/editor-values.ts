@@ -1,5 +1,4 @@
-import type { HostRoomDetail } from "@/domains/listing-draft";
-import { type ListingEditSnapshot } from "@/features/manage-listing";
+import { type EditorRoom, type ListingEditSnapshot } from "@/features/manage-listing";
 import {
   householdFormSchema,
   locationFormSchema,
@@ -22,7 +21,7 @@ import type {
 
 export interface EditorValues {
   title: string;
-  registrant: NonNullable<HostRoomDetail["data"]["registrant"]>["registrantRelationship"] | null;
+  registrant: NonNullable<EditorRoom["data"]["registrant"]>["registrantRelationship"] | null;
   location: ListingStep2Values;
   household: ListingStep3InitialValues;
   privateSpace: ListingStep4InitialValues;
@@ -30,7 +29,7 @@ export interface EditorValues {
   preferences: ListingStep6InitialValues;
   pricing: ListingStep7InitialValues;
   descriptions: ListingStep9Values;
-  photos: HostRoomDetail["media"];
+  photos: EditorRoom["media"];
 }
 
 function nonNullText(object: object | null) {
@@ -39,7 +38,7 @@ function nonNullText(object: object | null) {
   );
 }
 
-export function createEditorValues(room: HostRoomDetail): EditorValues {
+export function createEditorValues(room: EditorRoom): EditorValues {
   const d = room.data;
   return {
     title: room.title ?? "",
@@ -96,8 +95,13 @@ export function createEditorValues(room: HostRoomDetail): EditorValues {
 const optionalText = (text: string) => text.trim() || undefined;
 
 /** 등록과 동일한 조건부 필드와 검증을 사용하고 연락처·동의는 원본을 보존합니다. */
-export function buildEditSnapshot(room: HostRoomDetail, values: EditorValues): ListingEditSnapshot {
+export function buildEditSnapshot(room: EditorRoom, values: EditorValues): ListingEditSnapshot {
   const p = values.pricing;
+  const originalDate = room.data.pricing?.moveInAvailableAt;
+  const moveInAvailableAt =
+    originalDate && createEditorValues(room).pricing.moveInAvailableOn === p.moveInAvailableOn
+      ? originalDate
+      : toKstIsoString(p.moveInAvailableOn);
   return {
     title: values.title.trim(),
     media: values.photos.map((photo, index) => ({
@@ -125,23 +129,24 @@ export function buildEditSnapshot(room: HostRoomDetail, values: EditorValues): L
       }),
       commonFacilities: STEP_DATA_SCHEMA[6].parse({
         ...values.commonFacilities,
-        bathroomDescription: optionalText(values.commonFacilities.bathroomDescription),
+        bathroomDescription: optionalText(values.commonFacilities.bathroomDescription) ?? null,
       }),
       preferences: STEP_DATA_SCHEMA[7].parse({
         ...values.preferences,
-        additionalGuidance: optionalText(values.preferences.additionalGuidance),
+        additionalGuidance: optionalText(values.preferences.additionalGuidance) ?? null,
       }),
       pricing: STEP_DATA_SCHEMA[8].parse({
         monthlyRentKrw: parseKrwAmount(p.monthlyRent),
         depositKrw: parseKrwAmount(p.deposit),
         maintenanceFeeKrw: parseKrwAmount(p.maintenanceFee),
-        moveInAvailableAt: toKstIsoString(p.moveInAvailableOn),
+        moveInAvailableAt,
         minStayMonths: parseStayMonths(p.minStay),
       }),
       descriptions: STEP_DATA_SCHEMA[10].parse({
-        roomDescription: optionalText(values.descriptions.roomDescription),
-        currentResidentsDescription: optionalText(values.descriptions.currentResidentsDescription),
-        precautions: optionalText(values.descriptions.precautions),
+        roomDescription: optionalText(values.descriptions.roomDescription) ?? null,
+        currentResidentsDescription:
+          optionalText(values.descriptions.currentResidentsDescription) ?? null,
+        precautions: optionalText(values.descriptions.precautions) ?? null,
       }),
       media: STEP_DATA_SCHEMA[9].parse({
         mediaIds: values.photos.map((photo) => photo.id),

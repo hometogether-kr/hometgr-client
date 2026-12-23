@@ -1,0 +1,56 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+
+import { userRoleDtoSchema } from "@/domains/user";
+import {
+  clearSessionTokensFromResponse,
+  readSessionDisplayName,
+  readSessionTokens,
+  refreshSessionTokens,
+  writeSessionTokensToResponse,
+} from "@/shared/api/server";
+import { getServerEnv } from "@/shared/config/env.server";
+
+const headers = { "Cache-Control": "private, no-store" };
+const identityClaims = z.object({
+  sub: z.uuid(),
+  role: userRoleDtoSchema,
+  onboardingCompleted: z.boolean(),
+});
+
+/** 새로고침 시 인증 서버의 현재 역할을 확인합니다. 매물별 신청 권한은 각 API가 확인합니다. */
+export async function POST(request: Request) {
+  if (request.headers.get("origin") !== new URL(getServerEnv().APP_BASE_URL).origin) {
+    return new NextResponse(null, { status: 403, headers });
+  }
+  const { refreshToken } = await readSessionTokens();
+  if (!refreshToken) return new NextResponse(null, { status: 401, headers });
+
+  const { tokens, status } = await refreshSessionTokens(refreshToken);
+  if (!tokens) {
+    const response = new NextResponse(null, { status, headers });
+    if (status === 401) clearSessionTokensFromResponse(response);
+    return response;
+  }
+
+  // 세션을 검증한 API가 현재 권한으로 새로 발급한 응답에서 식별자만 읽습니다.
+  const payload = tokens.accessToken.split(".")[1];
+  if (!payload) return new NextResponse(null, { status: 502, headers });
+  let claims: unknown;
+  try {
+    claims = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+  } catch {
+    return new NextResponse(null, { status: 502, headers });
+  }
+  const parsed = identityClaims.safeParse(claims);
+  if (!parsed.success) return new NextResponse(null, { status: 502, headers });
+
+  const { sub: id, role, onboardingCompleted } = parsed.data;
+  const name = await readSessionDisplayName(id);
+  const response = NextResponse.json(
+    { id, role, onboardingRequired: !onboardingCompleted, name },
+    { headers },
+  );
+  writeSessionTokensToResponse(response, tokens);
+  return response;
+}

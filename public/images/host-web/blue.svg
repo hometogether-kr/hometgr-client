@@ -1,0 +1,45 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="369.265" height="421.11" viewBox="0 0 369.265 421.11" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="&#235;&#185;&#136; &#235;&#176;&#169; &#194;&#183; &#237;&#150;&#135;&#236;&#130;&#180;&#234;&#179;&#188; &#234;&#178;&#169;&#236;&#158;&#144;">
+<mask id="mask0_0_21" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="370" height="422">
+<path id="&#234;&#179;&#181;&#234;&#176;&#132; &#234;&#178;&#189;&#234;&#179;&#132;" d="M0 0H347.045L369.265 421.11H5.29032L3.17419 230.658L16.929 191.51L2.11613 197.858L0 0Z" fill="white"/>
+</mask>
+<g mask="url(#mask0_0_21)">
+<g id="&#237;&#140;&#140;&#235;&#158;&#128; &#235;&#143;&#132;&#235;&#169;&#180; &#234;&#178;&#169;&#236;&#158;&#144;" opacity="0.75">
+<path d="M367.334 -4.21686e-08C368.4 -1.88795e-08 369.264 0.863827 369.264 1.92941L369.264 421.11L-0.000759218 421.11L-0.000750014 -8.07053e-06L367.334 -4.21686e-08Z" fill="url(#paint0_linear_0_21)"/>
+<path d="M367.334 -4.21686e-08C368.4 -1.88795e-08 369.264 0.863827 369.264 1.92941L369.264 421.11L-0.000759218 421.11L-0.000750014 -8.07053e-06L367.334 -4.21686e-08Z" fill="url(#pattern0_0_21)" fill-opacity="0.2"/>
+</g>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_21" x1="123.039" y1="84.9152" x2="224.937" y2="427.442" gradientUnits="userSpaceOnUse">
+<stop stop-color="#227DFF"/>
+<stop offset="0.7" stop-color="#154D9C"/>
+<stop offset="1" stop-color="#142899"/>
+</linearGradient>
+<pattern id="pattern0_0_21" patternUnits="userSpaceOnUse" patternTransform="matrix(-1.77614e-06 81.2668 -216.06 -4.72215e-06 369.264 0)" preserveAspectRatio="none" viewBox="0 0 84.24 223.965" width="1" height="1">
+<use xlink:href="#pattern0_0_21_inner" transform="translate(-84.24 -223.965)"/>
+<use xlink:href="#pattern0_0_21_inner" transform="translate(0 -223.965)"/>
+<use xlink:href="#pattern0_0_21_inner" transform="translate(-84.24 0)"/>
+<g id="pattern0_0_21_inner">
+<g id="Group 82">
+<path id="Vector 369" d="M21.25 0V276.5" fill="none" stroke="white"/>
+<path id="Vector 370" d="M41.75 0V276.5" fill="none" stroke="white"/>
+<path id="Vector 371" d="M62.25 0V276.5" fill="none" stroke="white"/>
+<path id="Vector 372" d="M82.75 0V276.5" fill="none" stroke="white"/>
+<path id="Vector 373" d="M0 168.75L104 168.75" fill="none" stroke="white"/>
+<path id="Vector 377" d="M0 88L104 88" fill="none" stroke="white"/>
+<path id="Vector 382" d="M0 251L104 251" fill="none" stroke="white"/>
+<path id="Vector 374" d="M0 148.75L104 148.75" fill="none" stroke="white"/>
+<path id="Vector 378" d="M0 68L104 68" fill="none" stroke="white"/>
+<path id="Vector 384" d="M0 231L104 231" fill="none" stroke="white"/>
+<path id="Vector 375" d="M0 127.75L104 127.75" fill="none" stroke="white"/>
+<path id="Vector 379" d="M0 47L104 47" fill="none" stroke="white"/>
+<path id="Vector 386" d="M0 210L104 210" fill="none" stroke="white"/>
+<path id="Vector 376" d="M0 107.75L104 107.75" fill="none" stroke="white"/>
+<path id="Vector 387" d="M0 270.75L104 270.75" fill="none" stroke="white"/>
+<path id="Vector 380" d="M0 27L104 27" fill="none" stroke="white"/>
+<path id="Vector 388" d="M0 190L104 190" fill="none" stroke="white"/>
+</g>
+</g>
+</pattern></defs>
+</svg>

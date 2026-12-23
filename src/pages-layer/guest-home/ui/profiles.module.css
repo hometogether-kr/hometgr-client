@@ -1,0 +1,402 @@
+.section {
+  background: #f2f8ff;
+  padding: 88px 0;
+}
+.layout,
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 704px;
+  gap: 24px;
+  align-items: center;
+  width: min(1200px, 100% - 40px);
+  margin: auto;
+}
+.intro {
+  padding-bottom: 16px;
+}
+.intro h2 {
+  font-size: 40px;
+  line-height: 53px;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
+.intro p {
+  margin-top: 20px;
+  font-size: 18px;
+  line-height: 30px;
+  color: #485361;
+  letter-spacing: -0.015em;
+}
+.stack {
+  position: relative;
+}
+.next,
+.last,
+.card {
+  border-radius: 24px;
+  border: 1px solid #c7ddfb;
+}
+.next,
+.last {
+  position: absolute;
+  border-radius: 0 24px 24px 0;
+  box-shadow: 2px 5px 12px #143b7017;
+}
+.last {
+  inset: 36px -48px 36px auto;
+  width: 38px;
+  background: #e0edff;
+}
+.next {
+  inset: 18px -26px 18px auto;
+  width: 46px;
+  background: #f9fcff;
+}
+.slider button {
+  cursor: pointer;
+}
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 28px;
+  background: white;
+  padding: 17px 29px 19px 17px;
+  border-color: #e2eeff;
+  color: #151d25;
+  letter-spacing: -0.015em;
+}
+.stack .card {
+  box-shadow: 2px 6px 11px #143b701c;
+}
+.photo {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.photo img {
+  object-fit: cover;
+}
+.content {
+  display: grid;
+  gap: 18px;
+  padding: 8px 0;
+}
+.heading {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e6ebf3;
+}
+.meta,
+.meta span,
+.rating,
+.controls,
+.controls button,
+.card h4,
+.columns h1 {
+  display: flex;
+  align-items: center;
+}
+.meta {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  min-height: 30px;
+  font-size: 15px;
+  color: #485361;
+  font-weight: 500;
+  gap: 4px;
+}
+.meta span {
+  gap: 5px;
+}
+.meta strong,
+.controls strong {
+  color: #1663db;
+  font-size: 17px;
+}
+.icon {
+  display: inline-block;
+  width: 21px;
+  height: 21px;
+  mask-size: contain;
+  background: #227dff;
+  flex: none;
+}
+.rating {
+  font-weight: 700;
+  color: #1b304b;
+  gap: 4px;
+  font-size: 17px;
+}
+.rating .icon {
+  background: #f7a71c;
+}
+.card h3 {
+  margin-top: 9px;
+  font-size: 26px;
+  line-height: 36px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.card h4 {
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 700;
+  gap: 7px;
+  margin-bottom: 5px;
+}
+.card p {
+  color: #485361;
+  font-size: 16px;
+  line-height: 25px;
+  white-space: pre-line;
+}
+.controls {
+  justify-content: center;
+  margin-top: 20px;
+  height: 46px;
+  color: #697789;
+  font-size: 17px;
+  font-weight: 600;
+}
+.controls > span {
+  width: 120px;
+  text-align: center;
+  word-spacing: 8px;
+}
+.controls button {
+  justify-content: center;
+  border: 1px solid #caddf5;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  background: white;
+  box-shadow: 2px 2px 5px #143b700d;
+}
+.controls button:hover,
+.next:hover,
+.last:hover {
+  background: #e8f2ff;
+}
+.controls .icon {
+  width: 26px;
+  height: 26px;
+  background: #1463db;
+}
+.reviews,
+.rules {
+  word-break: keep-all;
+  color: #15263c;
+  letter-spacing: -0.018em;
+}
+.reviews header {
+  padding: 34px max(20px, (100% - 1200px)/2);
+  border-bottom: 1px solid #e1eaf6;
+  font-weight: 600;
+  font-size: 20px;
+}
+.columns {
+  grid-template-columns: 704px 1fr;
+  gap: 46px;
+  align-items: start;
+  margin: 48px auto;
+}
+.columns > div > a,
+.rules > a {
+  display: block;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 15px 8px;
+}
+.columns > div > a,
+.columns section > p {
+  background: #f0f6ff;
+  color: #1463db;
+  margin-top: 24px;
+}
+.columns section > p {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.columns h1 {
+  font-size: 28px;
+  line-height: 30px;
+  justify-content: space-between;
+  font-weight: 700;
+}
+.columns h1 .rating {
+  font-size: 22px;
+  margin-right: 20px;
+}
+.columns section div {
+  padding: 20px 0;
+}
+.columns section div + div {
+  border-top: 1px solid #e1eaf6;
+}
+.columns h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.columns section div p {
+  font-size: 17px;
+  line-height: 27px;
+  white-space: pre-line;
+}
+.rules {
+  display: grid;
+  gap: 20px;
+  width: min(760px, 100% - 40px);
+  margin: 32px auto;
+  font-weight: 500;
+  color: #0a0d10;
+}
+.rules header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-bottom: 1px solid #dfe6ef;
+  padding-bottom: 20px;
+}
+.rules header a:first-child {
+  width: 110px;
+  line-height: 48px;
+  font-weight: 600;
+}
+.rules h1 {
+  font-size: 34px;
+  line-height: 45px;
+  font-weight: 700;
+}
+.rules > img {
+  width: 100%;
+  height: clamp(180px, 38vw, 290px);
+  object-fit: cover;
+  border-radius: 16px;
+}
+.rules small {
+  color: #485361;
+  font-size: 14px;
+}
+.rules section {
+  padding: 18px;
+  background: #f5f7fa;
+  border-radius: 14px;
+}
+.rules h2 {
+  font-weight: 700;
+  color: #1463db;
+  margin-bottom: 8px;
+}
+.rules > a {
+  background: #1968e8;
+  color: white;
+}
+@media (max-width: 1335px) {
+  .layout {
+    width: calc(100% - 136px);
+  }
+  .intro h2 {
+    font-size: 34px;
+    line-height: 1.35;
+  }
+}
+@media (max-width: 1150px) {
+  .layout,
+  .columns {
+    grid-template-columns: 100%;
+    max-width: 704px;
+  }
+  .intro {
+    text-align: center;
+  }
+  .section {
+    padding: 60px 0;
+  }
+}
+@media (max-width: 839px) {
+  .layout {
+    width: min(704px, 100% - 40px);
+  }
+  .next,
+  .last {
+    display: none;
+  }
+}
+@media (max-width: 743px) {
+  /* Keep the pager beside the photo when the stacked profile exceeds the viewport. */
+  .slider {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .controls {
+    order: -1;
+    margin-top: 0;
+  }
+  .controls > span {
+    width: min(120px, 30vw);
+  }
+  .controls button {
+    scroll-margin-block: 76px;
+  }
+
+  .section {
+    padding: 44px 0;
+  }
+  .intro h2 {
+    font-size: 26px;
+  }
+  .intro p {
+    font-size: 16px;
+    line-height: 25px;
+    margin-top: 12px;
+  }
+  .intro {
+    padding: 0;
+  }
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+    gap: 14px;
+  }
+  .photo {
+    height: clamp(270px, 90vw, 420px);
+  }
+  .photo img {
+    object-position: 50% 35%;
+  }
+  .content {
+    gap: 14px;
+  }
+  .card h3 {
+    font-size: 23px;
+  }
+  .card h4 {
+    font-size: 17px;
+  }
+  .card p {
+    font-size: 15px;
+    line-height: 23px;
+    white-space: normal;
+  }
+  .meta {
+    font-size: 14px;
+  }
+  .columns {
+    gap: 24px;
+    margin: 24px auto;
+  }
+  .columns section div p {
+    white-space: normal;
+  }
+  .reviews header {
+    padding: 18px 20px;
+  }
+  .rules h1 {
+    font-size: 28px;
+  }
+}

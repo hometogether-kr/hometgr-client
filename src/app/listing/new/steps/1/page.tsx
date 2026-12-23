@@ -1,30 +1,20 @@
 "use client";
 
-import { Suspense } from "react";
-
-import { useDraftStepFlow } from "@/features/save-listing-draft";
+import { draftFormSchemas, restoreDraftForm } from "@/features/save-listing-draft";
 import { ListingStep1Page } from "@/pages-layer/listing-step-1-registrant";
-import { ListingDraftState } from "@/widgets/listing-step-layout";
+import { useListingDraftStep } from "@/widgets/listing-step-layout";
 
-function Step1() {
-  const { draft, isSaving, saveAndGoNext, goPrev } = useDraftStepFlow(2);
+export default function Page() {
+  const { draft, isSaving, saveAndGoNext, goPrev, onChange } = useListingDraftStep();
+  const { values } = restoreDraftForm(draft, 2, draftFormSchemas[2]);
 
   return (
     <ListingStep1Page
-      key={draft?.draftId}
-      initialRelationship={draft?.data.registrant?.registrantRelationship ?? null}
+      initialRelationship={values.registrantRelationship}
+      onChange={(registrantRelationship) => onChange({ registrantRelationship })}
       isSaving={isSaving}
       onPrev={goPrev}
       onNext={(registrantRelationship) => void saveAndGoNext({ registrantRelationship })}
     />
-  );
-}
-
-export default function Page() {
-  /* useSearchParams로 초안 ID를 읽으므로 Suspense 경계가 필요합니다. */
-  return (
-    <Suspense fallback={<ListingDraftState status="loading" />}>
-      <Step1 />
-    </Suspense>
   );
 }

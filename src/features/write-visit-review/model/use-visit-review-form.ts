@@ -1,64 +1,88 @@
 "use client";
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import {
+  isVisitStateError,
+  reservationQueryKeys,
+  useVisitRequestKey,
+  visitCommandErrorMessage,
+  type VisitReview,
+} from "@/domains/reservation";
 import { useToast } from "@/shared/ui/toast";
 
-import { visitReviewSchema } from "./visit-review.schema";
+import { writeVisitReview } from "../api/write-visit-review.api";
+import { type VisitReviewInput, visitReviewSchema } from "./visit-review.schema";
 
-interface VisitReviewFormValues {
-  hostRating: number;
-  roomMatchRating: number;
-  content: string;
+type FieldErrors = Partial<Record<keyof VisitReviewInput, string>>;
+const emptyValues: VisitReviewInput = { hostRating: 0, roomMatchRating: 0, content: "" };
+
+interface FormOptions {
+  account: string;
+  reservationId: string;
+  visitId: string;
+  onSaved: (review: VisitReview) => void;
+  refresh: () => Promise<unknown>;
 }
 
-type VisitReviewFieldErrors = Partial<Record<keyof VisitReviewFormValues, string>>;
-
-const EMPTY_VALUES: VisitReviewFormValues = {
-  hostRating: 0,
-  roomMatchRating: 0,
-  content: "",
-};
-
-/**
- * 방문 후기 폼 상태
- *
- * 별점·후기 입력을 담고 제출 시 스키마로 검증합니다. 현재 OpenAPI에는 후기 생성
- * 경로가 없으므로 검증 뒤 준비 중 안내를 표시합니다.
- */
-export function useVisitReviewForm() {
+export function useVisitReviewForm({
+  account,
+  reservationId,
+  visitId,
+  onSaved,
+  refresh,
+}: FormOptions) {
+  const client = useQueryClient();
   const { showToast } = useToast();
-  const [values, setValues] = useState<VisitReviewFormValues>(EMPTY_VALUES);
-  const [errors, setErrors] = useState<VisitReviewFieldErrors>({});
+  const requestKey = useVisitRequestKey();
+  const [values, setValues] = useState(emptyValues);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [submitError, setSubmitError] = useState("");
+  const mutation = useMutation({
+    mutationFn: (input: VisitReviewInput) => {
+      const body = { visitId, ...input };
+      return writeVisitReview(reservationId, body, requestKey(body));
+    },
+    onSuccess: (review) => {
+      client.setQueryData(reservationQueryKeys.review(account, reservationId, visitId), review);
+      void client.invalidateQueries({
+        queryKey: reservationQueryKeys.detail("student", account, reservationId),
+      });
+      void client.invalidateQueries({ queryKey: reservationQueryKeys.lists() });
+    },
+  });
 
-  const setField = <K extends keyof VisitReviewFormValues>(
-    key: K,
-    value: VisitReviewFormValues[K],
-  ) => {
+  function setField<K extends keyof VisitReviewInput>(key: K, value: VisitReviewInput[K]) {
     setValues((current) => ({ ...current, [key]: value }));
-    setErrors((current) => {
-      if (!current[key]) return current;
-      const next = { ...current };
-      delete next[key];
-      return next;
-    });
-  };
+    setErrors((current) => ({ ...current, [key]: undefined }));
+  }
 
-  const submit = () => {
+  async function submit() {
+    if (mutation.isPending) return;
+    setSubmitError("");
     const parsed = visitReviewSchema.safeParse(values);
-
     if (!parsed.success) {
-      const fieldErrors: VisitReviewFieldErrors = {};
+      const fieldErrors: FieldErrors = {};
       for (const issue of parsed.error.issues) {
-        const key = issue.path[0] as keyof VisitReviewFormValues;
+        const key = issue.path[0] as keyof VisitReviewInput;
         fieldErrors[key] ??= issue.message;
       }
       setErrors(fieldErrors);
       return;
     }
 
-    showToast("후기 등록 기능은 준비 중이에요.", { variant: "info" });
-  };
+    try {
+      const review = await mutation.mutateAsync(parsed.data);
+      onSaved(review);
+      showToast("방문 후기를 등록했어요.", { variant: "success" });
+    } catch (error) {
+      setSubmitError(
+        visitCommandErrorMessage(error, "방문 후기를 등록하지 못했어요. 다시 시도해 주세요."),
+      );
+      if (isVisitStateError(error)) await refresh();
+    }
+  }
 
-  return { values, errors, setField, submit };
+  return { values, errors, setField, submit, submitError, isSubmitting: mutation.isPending };
 }

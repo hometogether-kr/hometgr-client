@@ -116,6 +116,26 @@ html {
   color-scheme: light;
 }
 
+:root {
+  --site-gutter: 24px;
+  --site-content-width: calc(100% - 2 * var(--site-gutter));
+}
+@media (width > 430px) {
+  :root {
+    --site-gutter: 32px;
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --site-gutter: 40px;
+    --site-content-width: 1200px;
+  }
+}
+.site-container {
+  width: var(--site-content-width);
+  margin-inline: auto;
+}
+
 body {
   background-color: var(--color-grayscale-0);
   color: var(--color-grayscale-900);

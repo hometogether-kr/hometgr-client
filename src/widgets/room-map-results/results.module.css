@@ -1,0 +1,26 @@
+.close {
+  background: url("./selection-close.svg") center no-repeat;
+}
+
+.empty {
+  position: relative;
+  width: 120px;
+  height: 142px;
+  background:
+    url("./fold.svg") 84px 0 no-repeat,
+    url("./paper.svg") 0 0 no-repeat;
+}
+
+.empty::after {
+  content: "?";
+  position: absolute;
+  top: 67px;
+  left: 45px;
+  width: 60px;
+  height: 60px;
+  background: url("./lens.svg") center no-repeat;
+  font-size: 33px;
+  font-weight: 700;
+  line-height: 60px;
+  color: #9dc6ff;
+}

@@ -8,12 +8,14 @@ export {
 } from "./lib/parse-input";
 export type { HouseholdForm, LocationForm, PrivateSpaceForm } from "./model/draft-form.schema";
 export {
+  draftFormSchemas,
   householdFormSchema,
   locationFormSchema,
   privateSpaceFormSchema,
   restoreDraftForm,
   toLocationInput,
 } from "./model/draft-form.schema";
+export { photoTypes, type UploadRow } from "./model/photo-upload";
 export type { SaveStepCommand, StepDataMap } from "./model/step-command.schema";
 export {
   MAX_LISTING_PHOTOS,

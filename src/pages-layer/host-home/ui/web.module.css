@@ -1,0 +1,793 @@
+.web {
+  /* 768px에서 40px, 1024px에서 64px, 최대 본문 폭 1120px */
+  --host-gutter: max(24px, min(12.5vw - 56px, 9.375vw - 32px, 6.25vw), (100% - 1120px) / 2);
+  color: #17212f;
+  background: white;
+  word-break: keep-all;
+  letter-spacing: -0.025em;
+  line-height: 1.5;
+}
+.web :is(button, summary) {
+  cursor: pointer;
+}
+.web strong,
+.web a[aria-current],
+.row button,
+.journey a {
+  color: #1c6be3;
+  font-weight: 700;
+}
+.web h2:where(:not(footer *)) {
+  font-size: clamp(24px, 3vw, 40px);
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+.web h3:where(:not(.rooms *)) {
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.web p:where(:not(.rooms *, footer *)) {
+  color: #526176;
+}
+.web > footer {
+  padding-inline: var(--host-gutter);
+  letter-spacing: normal;
+  word-break: normal;
+}
+.wrap,
+.contact,
+.guide,
+.services,
+.journey {
+  width: calc(100% - 2 * var(--host-gutter));
+  margin: auto;
+  padding: 48px 0;
+  scroll-margin-top: 80px;
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: white;
+  border-bottom: 1px solid #e4ebf4;
+}
+.header nav,
+.row,
+.contact,
+.arrows {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.header nav {
+  height: 79px;
+  padding: 0;
+}
+.header > nav > a:first-child,
+.contact > div {
+  margin-right: auto;
+}
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.guestMode {
+  padding: 10px 15px;
+  border: 1px solid #c9defc;
+  border-radius: 999px;
+  background: #f1f7ff;
+  color: #1559b9;
+}
+.guestMode:hover,
+.guestMode:focus-visible {
+  background: #dfedff;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  border-radius: 12px;
+  color: white;
+  background: #227dff;
+  padding: 12px 32px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.hero,
+.banner,
+.bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 26px;
+}
+.hero {
+  max-width: 1440px;
+  margin: auto;
+  aspect-ratio: 1440/560;
+  position: relative;
+  background:
+    linear-gradient(transparent 87%, white),
+    radial-gradient(ellipse 31% 49%, #fffffff2 20%, #ffffffa8 55%, transparent),
+    url(/images/host-web/blue.svg) 88.2% 39.5%/25.64% 75.2% no-repeat,
+    url(/images/host-web/grid.svg) 16% 37.5%/57.6% 81.43% no-repeat,
+    url(/images/host-web/plan.png) center 34%/91.11% 115.25% no-repeat;
+}
+.hero > div {
+  position: absolute;
+  left: 79%;
+  top: 32%;
+  transform: translateX(-50%);
+  color: white;
+  font-size: min(2.5vw, 36px);
+  font-weight: 700;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.hero > div span {
+  background: white;
+  color: #227dff;
+  padding: 7px 24px;
+  border-radius: 30px;
+  font-size: 18px;
+}
+@font-face {
+  font-family: Paperlogy;
+  src: url("/images/host-web/Paperlogy-6SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+.hero {
+  gap: 24px;
+}
+.hero h1 {
+  font-family: Paperlogy, sans-serif;
+  font-weight: 600;
+  font-size: min(3.681vw, 53px);
+  line-height: 1.4;
+  letter-spacing: -0.04em;
+  color: #1c222b;
+}
+.hero h1 span {
+  display: grid;
+  place-items: center;
+  width: 7.54717em;
+  height: 1.56604em;
+  margin: 0 auto;
+  color: #e5f0ff;
+  border: 0.07547em solid #9dc6ff;
+  line-height: 1.34;
+  white-space: nowrap;
+  background:
+    linear-gradient(#ffffff26 1px, transparent 1px) center/ 0.39em 0.39em,
+    linear-gradient(90deg, #ffffff26 1px, transparent 1px) center/ 0.39em 0.39em,
+    linear-gradient(-0.521deg, #227dff -1.392%, #3777d2 32.098%, #142899 97.219%);
+}
+.hero h1 strong {
+  font-weight: 600;
+  color: #2e77df;
+  box-shadow: inset 0 -0.26em #d2dfff;
+}
+.hero .button,
+.banner .button,
+.bottom .button {
+  min-height: 64px;
+  background: #1c6be3;
+  box-shadow: 0 8px 24px #174ca42b;
+  text-align: left;
+}
+.cards,
+.rooms,
+.guide > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 32px;
+}
+.cards article {
+  border-radius: 20px;
+  overflow: hidden;
+  background: #f6f9fc;
+}
+.cards img {
+  width: 100%;
+  aspect-ratio: 376/258;
+  object-fit: cover;
+  object-position: center 13%;
+}
+.cards article:nth-child(2) img {
+  object-position: center 7%;
+}
+.cards article > div:not(.art) {
+  padding: 24px 28px;
+  font-size: 20px;
+  line-height: 1.6;
+}
+.cards p {
+  margin-top: 10px;
+}
+.film {
+  text-align: center;
+  padding: 16px var(--host-gutter) 32px;
+}
+.film h2 {
+  font-size: clamp(21px, 2.2vw, 32px);
+}
+.film :is(button, iframe) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(800px, 100%);
+  aspect-ratio: 16/9;
+  margin: 24px auto 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #111;
+}
+.film span {
+  position: relative;
+  background: #0005;
+  color: white;
+  font-size: 60px;
+  width: 100%;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+.tint,
+.bottom {
+  background: #f5f9ff;
+}
+.tint .wrap {
+  padding-block: 40px;
+}
+.tint .cards article {
+  background: none;
+  border-radius: 0;
+}
+.art {
+  aspect-ratio: 376/250;
+  background: url(/images/host-web/prepare.png) 49% 7.27%/128% 341%;
+  border-radius: 20px;
+  margin-bottom: 20px;
+}
+.cards article:nth-child(2) .art {
+  background-position: 52% 48.2%;
+  background-size: 121% 321%;
+}
+.cards article:last-child .art {
+  background-position: 53% 94.8%;
+  background-size: 112% 299%;
+}
+
+.services {
+  padding: 32px 0 48px;
+  color: #151d25;
+}
+.services > strong {
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.4px;
+}
+.services h2 {
+  margin: 12px 0 32px;
+  font-size: clamp(26px, 3.6vw, 44px);
+  line-height: 1.318;
+  letter-spacing: -0.036em;
+}
+.services > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px 24px;
+}
+.services article {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.services [aria-hidden] {
+  letter-spacing: normal;
+  flex: none;
+}
+.services article h3 {
+  font-size: 32px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.services em {
+  font-size: 38px;
+  font-style: normal;
+}
+.services small {
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: normal;
+  color: #566171;
+}
+.services article p {
+  font-size: 16px;
+  line-height: 24px;
+  margin-top: 16px;
+  letter-spacing: normal;
+  color: #485361;
+}
+.journey {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 492px minmax(0, 1fr);
+  gap: 40px;
+  padding-block: 48px 31px;
+}
+.journey > div:first-child {
+  position: relative;
+  padding-left: 44px;
+}
+.journey h2 {
+  font-size: 27px;
+  line-height: 38px;
+  font-weight: 800;
+  letter-spacing: -0.033em;
+  color: #151d25;
+}
+.guide h2 {
+  font-size: clamp(22px, 2vw, 28px);
+}
+.journey h2 + p {
+  margin-top: 6px;
+  font-size: 18px;
+  line-height: 26px;
+  letter-spacing: -0.013em;
+  color: #626c7c;
+  font-weight: 500;
+}
+.journey [aria-live] {
+  margin-top: 44px;
+  padding-top: 9px;
+  min-height: 296px;
+  padding-bottom: 20px;
+  color: #626c7c;
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 600;
+}
+.journey [aria-live] span {
+  color: #a5afbf;
+  margin: 0 2px;
+}
+.journey [aria-live] h3 {
+  font-size: 60px;
+  line-height: 70px;
+  font-weight: 800;
+  letter-spacing: -0.043em;
+  margin: 14px 0 18px;
+  color: #151d25;
+}
+.journey [aria-live] p {
+  font-size: 20px;
+  line-height: 32px;
+  color: #485361;
+  letter-spacing: -0.015em;
+  font-weight: 500;
+}
+.progress {
+  position: absolute;
+  left: -16px;
+  margin-top: 44px;
+  display: grid;
+  gap: 6px;
+}
+.progress:before,
+.progress span {
+  content: "";
+  position: absolute;
+  top: 22px;
+  left: 21px;
+  width: 2px;
+  height: 250px;
+  background: #ccd5e3;
+}
+.progress span {
+  background: #1c6be3;
+}
+.progress button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  background: radial-gradient(circle, #a5afbf 4px, transparent 4px);
+}
+.progress button[data-complete="true"] {
+  background: radial-gradient(circle, #1c6be3 4px, transparent 4px);
+}
+.progress button[aria-current] {
+  background: radial-gradient(circle, #1c6be3 7px, #e5f0ff 7px 12px, transparent 12px);
+}
+.journey a {
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+.demo {
+  min-width: 0;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+}
+.demo:active {
+  cursor: grabbing;
+}
+.demo img {
+  pointer-events: none;
+}
+.arrows button:last-child {
+  background: #1c6be3;
+  color: white;
+  border-color: #1c6be3;
+}
+.arrows {
+  gap: 12px;
+}
+.arrows button {
+  border: 1px solid #d6e2f2;
+  background: white;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  font-size: 28px;
+  line-height: 1;
+}
+.arrows button {
+  display: grid;
+  place-items: center;
+}
+.row {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.rooms {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rooms > li:nth-child(n + 4) {
+  display: none;
+}
+.contact {
+  gap: 16px;
+  padding: 32px 0 48px;
+}
+.contact h2 {
+  font-size: 32px;
+}
+.contact a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 24px 32px;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 4px 18px #1122330f;
+}
+.contact small {
+  display: block;
+  color: #526176;
+}
+.contact img {
+  padding: 8px;
+  border-radius: 50%;
+  background: #ffe500;
+}
+.contact a:last-child img {
+  background: #227dff;
+}
+.faq {
+  border-bottom: 1px solid #dee5ee;
+}
+.faq button {
+  display: flex;
+  text-align: left;
+  gap: 18px;
+  width: 100%;
+  align-items: center;
+  font-size: 20px;
+  padding: 22px;
+}
+.faq button span {
+  margin-left: auto;
+}
+.faq:has(div) {
+  background: #f5f9ff;
+  border-radius: 16px;
+  color: #1c6be3;
+}
+.faq div {
+  padding: 0 56px 24px;
+  color: #34445a;
+  white-space: pre-line;
+}
+.banner {
+  background:
+    linear-gradient(#102238a8, #102238a8),
+    url(/images/host-web/bedroom.png) center/cover;
+  color: white;
+  min-height: 384px;
+  padding: 24px;
+}
+.guide h1 {
+  font-size: clamp(36px, 4vw, 56px);
+  font-weight: 700;
+}
+.guide > p {
+  font-size: 20px;
+}
+.guide h2 {
+  margin-top: 54px;
+  scroll-margin-top: 100px;
+}
+.guide > div {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  margin-top: 24px;
+}
+.guide > div > * {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid #dfe4ea;
+  padding-bottom: 24px;
+}
+.guide > div:first-of-type a {
+  background: #f5f5f5;
+  border: none;
+  padding-top: 24px;
+}
+.guide img {
+  width: 100%;
+  aspect-ratio: 276/144;
+  object-fit: cover;
+  margin-bottom: 18px;
+}
+.guide :is(b, strong, div p) {
+  display: block;
+  margin: 8px 20px 0;
+}
+.guide b {
+  font-size: 19px;
+}
+.guide summary {
+  list-style: none;
+}
+.guide ~ .contact {
+  background: #f6f9fc;
+  padding: 36px;
+  margin-bottom: 56px;
+  border-radius: 16px;
+}
+.contact a.button {
+  background: #227dff;
+}
+.bottom {
+  padding: 44px 16px;
+}
+@media (max-width: 1100px) {
+  .guide > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .contact {
+    flex-wrap: wrap;
+  }
+  .contact > div {
+    width: 100%;
+  }
+  .cards article > div:not(.art) {
+    font-size: 17px;
+    padding: 16px;
+  }
+  .header nav {
+    gap: 20px;
+    font-size: 16px;
+  }
+  .rooms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rooms > li:nth-child(n + 3) {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .hero {
+    aspect-ratio: auto;
+    padding: 235px 16px 28px;
+    background-size:
+      100% 100%,
+      100% 100%,
+      28% 171px,
+      63% 185px,
+      100% 264px;
+    background-position:
+      center,
+      center,
+      93% 25px,
+      7% 20px,
+      center -9px;
+  }
+  .hero h1 {
+    font-size: clamp(24px, 6vw, 36px);
+  }
+  .hero > div {
+    display: none;
+  }
+  .header nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 6px;
+    height: 92px;
+    text-align: center;
+    font-size: 15px;
+  }
+  .headerActions {
+    grid-area: 1/1/2/3;
+    justify-self: end;
+    gap: 6px;
+  }
+  .header > nav > a:first-child {
+    grid-area: 1/1;
+  }
+  .headerActions a {
+    padding: 10px 6px;
+    font-size: clamp(12px, 3.6vw, 15px);
+  }
+  .header img {
+    max-width: min(28vw, 125px);
+  }
+  .wrap,
+  .guide,
+  .contact {
+    padding-block: 32px;
+    scroll-margin-top: 96px;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  .button {
+    font-size: 15px;
+    padding: 12px;
+    gap: 6px;
+  }
+  .row button {
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .arrows {
+    gap: 6px;
+  }
+  .arrows button {
+    font-size: 24px;
+    width: 42px;
+    height: 42px;
+  }
+  .contact a {
+    width: 100%;
+    padding: 16px;
+  }
+  .contact h2 {
+    font-size: 24px;
+  }
+  .faq button {
+    padding: 18px 8px;
+    font-size: 17px;
+    gap: 10px;
+  }
+  .faq div {
+    padding: 0 20px 20px;
+  }
+}
+@media (max-width: 640px) {
+  .rooms,
+  .guide > div {
+    grid-template-columns: 1fr;
+  }
+  .rooms > li:nth-child(n + 2) {
+    display: none;
+  }
+  .guide ~ .contact {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .services article {
+    gap: 18px;
+  }
+  .services article h3 {
+    font-size: 26px;
+  }
+  .services article p {
+    font-size: 15px;
+  }
+  .journey {
+    gap: 24px;
+    grid-template-columns: 45fr 55fr;
+  }
+  .journey h2 {
+    font-size: clamp(20px, 2.22vw, 27px);
+  }
+  .journey [aria-live] h3 {
+    font-size: clamp(40px, 4.8vw, 60px);
+    line-height: 1.17;
+  }
+  .journey [aria-live] p {
+    font-size: clamp(16px, 1.62vw, 20px);
+  }
+}
+@media (max-width: 1199px) {
+  .services article {
+    flex-direction: column;
+    align-items: center;
+  }
+  .services article > div:last-child {
+    width: min(100%, 286px);
+  }
+  .services > div {
+    row-gap: 36px;
+  }
+}
+@media (max-width: 940px) {
+  .journey {
+    padding-block: 32px;
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .journey > div:first-child {
+    padding-left: 32px;
+  }
+  .journey h2 {
+    line-height: 1.35;
+    font-size: 22px;
+  }
+  .journey h2 + p {
+    font-size: 16px;
+  }
+  .journey [aria-live] {
+    min-height: 286px;
+    margin-top: 24px;
+    padding-top: 9px;
+  }
+  .journey [aria-live] h3 {
+    line-height: 1.2;
+    font-size: clamp(32px, 8vw, 46px);
+  }
+  .journey [aria-live] p {
+    line-height: 1.55;
+  }
+  .progress {
+    left: -18px;
+    margin-top: 24px;
+  }
+  .demo {
+    padding-inline: 2%;
+  }
+}
+@media (max-width: 640px) {
+  .services > div {
+    grid-template-columns: 1fr;
+  }
+  .services article > div:last-child {
+    text-align: center;
+  }
+  .journey a {
+    font-size: 14px;
+  }
+  .hero h1 {
+    font-size: clamp(23px, 6.7vw, 36px);
+  }
+}

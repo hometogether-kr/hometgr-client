@@ -1,552 +1,488 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { z } from "zod";
+import { useId, useState } from "react";
 
+import { formatMonthlyRent, formatPriceKrw } from "@/domains/listing";
 import {
-  formatHostVisitChoice,
-  type HostReservation,
-  useHostReservation,
+  canUseVisitAction,
+  formatReservationDateTime,
+  isVisitStateError,
+  rejectReasonDtoSchema,
+  ReservationJourneyHeading,
+  ReservationParticipantAvatar,
+  ReservationPropertyPreview,
+  visitCommandErrorMessage,
+  type VisitReservationDetail,
+  visitStatusLabels,
 } from "@/domains/reservation";
-import { ApiError } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
+import { cn } from "@/shared/lib/cn";
 import { BtnCta } from "@/shared/ui/btn-cta";
+import { Icon } from "@/shared/ui/icons";
 import { Modal } from "@/shared/ui/modal";
+import { TextArea } from "@/shared/ui/text-area";
+import { useToast } from "@/shared/ui/toast";
 
-import { useHostReservationCommands } from "../model/use-host-reservation-commands";
-import { useHostReservations } from "../model/use-host-reservations";
-import { HostReservationList } from "./host-reservation-list";
-import {
-  HostChoices,
-  HostHeading,
-  HostPanel,
-  HostSuccessHeading,
-  StudentAvatar,
-} from "./host-reservation-parts";
-import { HostReservationSummary } from "./host-reservation-summary";
+import type { HostRejectReason, HostVisitCommand } from "../api/host-reservation-command.api";
+import { useHostReservationCommand } from "../model/use-host-reservation-commands";
 
-/* eslint-disable @next/next/no-img-element -- Local original Figma assets. */
-const viewSchema = z.enum([
-  "select",
-  "reject",
-  "suggest",
-  "confirmed",
-  "change",
-  "changed",
-  "closed",
-]);
-const tabSchema = z.enum(["all", "pending", "confirmed", "past"]);
-const reasonOptions = [
-  "선택지 중 되는 시간이 없어요",
-  "성별이 맞지 않아요",
-  "게스트 정보가 부족해요",
-  "기타",
-];
-const suggestionOptions = [
-  "주중 오전",
-  "주중 오후",
-  "주말 오전",
-  "주말 오후",
-  "이번주는 어려워요",
-  "기타",
-];
-const scheduleSchema = z
-  .string()
-  .datetime({ local: true })
-  .refine((value) => new Date(value).getTime() > Date.now(), "현재보다 이후 시간을 선택해주세요.");
+const rejectReasons: Record<HostRejectReason, string> = {
+  alreadyInProgress: "이미 진행 중인 계약이 있어요",
+  moveInDateMismatch: "입주 일정이 맞지 않아요",
+  stayPeriodMismatch: "거주 기간이 맞지 않아요",
+  conditionMismatch: "요청 조건이 맞지 않아요",
+  other: "기타",
+};
 
-export function HostReservationFlow() {
-  const query = useSearchParams();
-  const { reservations, updateReservation } = useHostReservations();
-  const reservationId = query.get("id");
-  const parsedReservationId = z.uuid().safeParse(reservationId);
-  const apiReservationId = parsedReservationId.success ? parsedReservationId.data : "";
-  const apiReservation = useHostReservation(apiReservationId);
-  const parsedTab = tabSchema.safeParse(query.get("tab") ?? "all");
-  const parsedPage = z.coerce
-    .number()
-    .int()
-    .min(1)
-    .safeParse(query.get("page") ?? 1);
-  const parsedView = viewSchema.safeParse(query.get("view"));
-  const reservation = parsedReservationId.success
-    ? apiReservation.reservation
-    : reservations.find((item) => item.id === reservationId);
+const successMessages = {
+  acceptances: "방문 예약을 확정했어요.",
+  rejections: "방문 신청을 거절했어요.",
+  cancellations: "방문 예약을 취소했어요.",
+};
+
+const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  month: "long",
+  day: "numeric",
+  weekday: "long",
+});
+
+const timeFormatter = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+
+const choiceClass =
+  "flex items-center justify-between gap-3 rounded-[20px] border border-grayscale-300 px-5 py-4 has-focus-visible:ring-2 has-focus-visible:ring-primary-500 md:px-9 md:py-7";
+const listLinkClass =
+  "inline-flex h-[46px] items-center justify-center rounded-[10px] bg-primary-500 px-6 text-label-1 font-semibold text-white hover:opacity-80";
+
+function HostReservationSummary({
+  reservation,
+  children,
+}: {
+  reservation: VisitReservationDetail;
+  children: React.ReactNode;
+}) {
+  const { room, address, participant, visit, status, termination } = reservation;
   return (
-    <div className="mx-auto w-full max-w-[1208px] px-4">
-      {!reservationId ? (
-        <HostReservationList
-          page={parsedPage.success ? parsedPage.data : 1}
-          reservations={reservations}
-          tab={parsedTab.success ? parsedTab.data : "all"}
-        />
-      ) : apiReservation.isLoading ? (
-        <div
-          className="my-20 min-h-[520px] animate-pulse rounded-[20px] bg-grayscale-100"
-          aria-label="예약 상세를 불러오는 중"
-        />
-      ) : apiReservation.error || !reservation ? (
-        <div className="py-20 text-center">
-          <h1 className="text-heading-2 font-semibold">예약을 불러오지 못했어요.</h1>
-          <Link href={ROUTES.hostReservations} className="mt-5 inline-block underline">
-            목록으로
-          </Link>
-        </div>
+    <div
+      className={cn(
+        "mx-auto flex w-full max-w-[936px] flex-col gap-8 md:gap-10",
+        status === "confirmed" && "md:pt-20",
+      )}
+    >
+      {status === "confirmed" ? (
+        <ReservationJourneyHeading illustration="success" title="예약이 확정되었습니다!">
+          {participant.name
+            ? `${participant.name} 학생과의 방문이 확정되었어요.`
+            : "방문이 확정되었어요."}
+          <br />
+          정해진 시간에 방문할 예정입니다.
+        </ReservationJourneyHeading>
       ) : (
-        <HostReservationEditor
-          key={`${reservation.id}:${parsedView.success ? parsedView.data : "select"}`}
-          reservation={reservation}
-          view={parsedView.success ? parsedView.data : "select"}
-          isApiReservation={parsedReservationId.success}
-          updateReservation={updateReservation}
+        <header className="space-y-3 text-center">
+          <h1 className="text-heading-1 font-semibold text-grayscale-900 md:text-title-1">
+            {visitStatusLabels[status]}
+          </h1>
+          {status === "cancelled" && (
+            <p className="text-body-2 text-grayscale-700">방문 예약이 취소됐어요.</p>
+          )}
+          {status === "expired" && (
+            <p className="text-body-2 text-grayscale-700">방문 신청이 만료됐어요.</p>
+          )}
+        </header>
+      )}
+      <section className="space-y-6 rounded-[20px] bg-grayscale-50 p-5 md:p-8">
+        <h2 className="text-headline-1 font-semibold text-grayscale-900 md:text-title-3">
+          예약 요약
+        </h2>
+        <ReservationPropertyPreview
+          room={room}
+          eyebrow={`보증금 ${formatPriceKrw(room.depositKrw)} / 월세 ${formatMonthlyRent(room.monthlyRentKrw)}`}
+          caption={address.building || address.approximate || room.subtitle || room.region}
         />
-      )}
-      {!parsedReservationId.success && (
-        <p className="mx-auto my-6 max-w-[936px] text-center text-label-2 text-grayscale-500">
-          예약 목록 API가 아직 없어 목록은 디자인 예시로 표시됩니다.
-        </p>
-      )}
+        <dl className="grid gap-6 border-y border-grayscale-200 py-6 sm:grid-cols-2 md:py-8">
+          <div className="space-y-3">
+            <dt className="text-label-1 text-grayscale-600">방문 신청 학생</dt>
+            <dd className="flex items-center gap-2 text-headline-1 font-semibold break-words text-grayscale-900">
+              <ReservationParticipantAvatar className="size-9" />
+              <span>{participant.name ? `${participant.name} 님` : "학생"}</span>
+            </dd>
+          </div>
+          {visit && (
+            <div className="space-y-3">
+              <dt className="text-label-1 text-grayscale-600">방문 일정</dt>
+              <dd className="flex min-h-9 items-center gap-2 text-body-1 font-semibold text-grayscale-900 md:text-headline-1">
+                <Icon name="calendar_today" size={22} className="text-grayscale-700" />
+                <time dateTime={visit.scheduledAt}>
+                  {formatReservationDateTime(visit.scheduledAt)}
+                </time>
+              </dd>
+            </div>
+          )}
+        </dl>
+        {participant.introduction && (
+          <div className="space-y-3">
+            <h3 className="text-label-1 font-medium text-grayscale-600">학생 자기소개</h3>
+            <p className="rounded-xl bg-grayscale-100/70 p-4 text-body-2 break-words whitespace-pre-wrap text-grayscale-900 md:p-6">
+              {participant.introduction}
+            </p>
+          </div>
+        )}
+        {termination?.message && (
+          <div className="space-y-3">
+            <h3 className="text-label-1 font-medium text-grayscale-600">
+              {status === "rejected" ? "거절 사유" : "취소 사유"}
+            </h3>
+            <p className="text-body-2 break-words whitespace-pre-wrap text-grayscale-900">
+              {termination.message}
+            </p>
+          </div>
+        )}
+      </section>
+      {children}
     </div>
   );
 }
 
-interface EditorProps {
-  reservation: HostReservation;
-  view: z.infer<typeof viewSchema>;
-  isApiReservation: boolean;
-  updateReservation: ReturnType<typeof useHostReservations>["updateReservation"];
-}
-function HostReservationEditor({
+export function HostReservationFlow({
   reservation,
-  view: requestedView,
-  isApiReservation,
-  updateReservation,
-}: EditorProps) {
-  const router = useRouter();
-  const [openedAt] = useState(() => Date.now());
-  const [selectedTime, setSelectedTime] = useState("");
-  const [reason, setReason] = useState("");
-  const [suggestion, setSuggestion] = useState("");
-  const [other, setOther] = useState("");
-  const [newTime, setNewTime] = useState(reservation.scheduledTime ?? "");
-  const [agreed, setAgreed] = useState(false);
+  account,
+  serverTime,
+  refresh,
+}: {
+  reservation: VisitReservationDetail;
+  account: string;
+  serverTime: number;
+  refresh: () => Promise<unknown>;
+}) {
+  const fieldId = useId();
+  const { showToast } = useToast();
+  const mutation = useHostReservationCommand(account, reservation.id);
+  const [slot, setSlot] = useState<number | null>(null);
+  const [mode, setMode] = useState<"reject" | "cancel" | null>(null);
+  const [reason, setReason] = useState<HostRejectReason | null>(null);
+  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const { acceptReservation, rejectReservation, isSubmitting } = useHostReservationCommands();
-  const closed = ["rejected", "cancelled"].includes(reservation.status);
-  const view = closed
-    ? "closed"
-    : reservation.status === "confirmed"
-      ? ["confirmed", "change", "changed"].includes(requestedView)
-        ? requestedView
-        : "confirmed"
-      : ["confirmed", "change", "changed", "closed"].includes(requestedView)
-        ? "select"
-        : requestedView;
-  const go = (next: string) =>
-    router.push(`${ROUTES.hostReservations}?id=${reservation.id}&view=${next}`);
-  function save(changes: Parameters<EditorProps["updateReservation"]>[1], next?: string) {
-    if (isApiReservation) {
-      setError("이 변경을 저장하는 API가 아직 제공되지 않습니다.");
-      return;
-    }
-    try {
-      updateReservation(reservation.id, changes);
-      if (next) go(next);
-      else router.push(ROUTES.hostReservations);
-    } catch {
-      setError("변경 사항을 저장하지 못했어요. 브라우저 저장 공간을 확인하고 다시 시도해주세요.");
-    }
-  }
-  const visitChoices = reservation.requestedVisitTimes.map((value) => {
-    const display = formatHostVisitChoice(value);
-    return { value, ...display, closed: new Date(value).getTime() <= openedAt };
-  });
-  async function confirmTime() {
-    const slot = visitChoices.find((item) => item.value === selectedTime);
-    if (!slot || slot.closed || !scheduleSchema.safeParse(slot.value).success) {
-      setError("예약 가능한 시간을 선택해주세요.");
-      return;
-    }
-    if (!isApiReservation) {
-      save({ status: "confirmed", scheduledTime: slot.value, suggestion: "" }, "confirmed");
-      return;
-    }
+  const { actions, candidates, participant, status } = reservation;
+  const canAccept = canUseVisitAction(actions.accept, serverTime);
+  const canReject = canUseVisitAction(actions.reject, serverTime);
+  const canCancel = canUseVisitAction(actions.cancel, serverTime);
+  const chosen = candidates.find(
+    (candidate) =>
+      candidate.slot === slot &&
+      candidate.selectable &&
+      Date.parse(candidate.startsAt) > serverTime,
+  );
+  const trimmed = message.trim();
+  const tooLong = Array.from(trimmed).length > 1000;
+  const validMessage = !!trimmed && !tooLong;
+  const expectedVersion = reservation.version;
+  const busy = mutation.isPending;
 
-    try {
-      await acceptReservation(reservation.id);
-      go("confirmed");
-    } catch (error) {
-      setError(error instanceof ApiError ? error.message : "예약을 수락하지 못했어요.");
-    }
+  function setAction(next: typeof mode) {
+    setError("");
+    setReason(null);
+    setMessage("");
+    setMode(next);
   }
-  async function reject() {
-    if (reason === reasonOptions[0]) {
-      go("suggest");
-      return;
-    }
-    if (!reason || (reason === "기타" && !other.trim())) {
-      setError("거절 사유를 입력해주세요.");
-      return;
-    }
-    const message = reason === "기타" ? other.trim() : reason;
-    if (!isApiReservation) {
-      save({ status: "rejected", reason: message });
-      return;
-    }
 
+  async function confirm(command: HostVisitCommand) {
+    if (busy) return;
+    setError("");
     try {
-      await rejectReservation({
-        reservationId: reservation.id,
-        reason:
-          reason === "성별이 맞지 않아요" || reason === "게스트 정보가 부족해요"
-            ? "conditionMismatch"
-            : "other",
-        message,
-      });
-      go("closed");
-    } catch (error) {
-      setError(error instanceof ApiError ? error.message : "예약을 거절하지 못했어요.");
+      await mutation.mutateAsync(command);
+      setAction(null);
+      showToast(successMessages[command.action], { variant: "success" });
+    } catch (cause) {
+      setError(
+        visitCommandErrorMessage(cause, "방문 예약을 처리하지 못했어요. 다시 시도해 주세요."),
+      );
+      if (isVisitStateError(cause)) await refresh();
     }
   }
-  const completion = ["confirmed", "changed"].includes(view);
-  return (
-    <div className={completion ? "py-12 md:py-[120px]" : "pt-10 pb-[120px]"}>
-      {!completion && (
-        <Link
-          href={ROUTES.hostReservations}
-          className="mb-7 inline-flex items-center text-xl font-semibold"
-        >
-          <img src="/figma/host-reservation-back.svg" alt="" className="m-2 size-9" />
-          목록으로
-        </Link>
-      )}
-      <div className="mx-auto flex w-full max-w-[936px] flex-col gap-16">
-        {view === "select" && (
-          <>
-            <header className="flex flex-col items-center gap-3 text-center">
-              <span className="mb-4 flex size-[90px] items-center justify-center rounded-full bg-primary-100">
-                <img src="/figma/host-visit-calendar.svg" alt="" className="h-[49px] w-10" />
-              </span>
-              <HostHeading>
-                학생이 아래 시간 중 하나에 방문하고 싶어해요.
-                <br />
-                언제가 편하세요?
-              </HostHeading>
-              <p className="text-body-2 text-grayscale-600">
-                학생이 신청한 방문 시간 중 편한 시간을 골라주세요.
-              </p>
-              {reservation.suggestion && (
-                <p className="text-primary-500">추천한 시간대: {reservation.suggestion}</p>
-              )}
-            </header>
-            <div className="flex flex-col gap-8">
-              <HostPanel>
-                <h2 className="mb-6 text-2xl font-semibold">학생 정보</h2>
-                <div className="flex items-center gap-6">
-                  <StudentAvatar />
-                  <div>
-                    <h3 className="text-2xl font-semibold">{reservation.studentName} 님</h3>
-                    <p className="mt-3 text-label-1 text-grayscale-600">
-                      자기소개: &quot;{reservation.introduction}&quot;
-                    </p>
-                  </div>
-                </div>
-              </HostPanel>
-              <HostPanel>
-                <h2 className="mb-6 text-2xl font-semibold">되는 시간을 선택해주세요</h2>
-                <HostChoices
-                  label="방문 시간"
-                  value={selectedTime}
-                  onChange={setSelectedTime}
-                  items={visitChoices.map((item) => ({
-                    value: item.value,
-                    label: item.label,
-                    detail: item.time,
-                    disabled: item.closed,
-                  }))}
-                />
-                {visitChoices.length === 0 && (
-                  <p className="text-body-1 text-grayscale-600">
-                    학생이 선택한 방문 시간이 없습니다.
-                  </p>
-                )}
-              </HostPanel>
-            </div>
-            <div className="flex gap-3">
-              <BtnCta size="xl" variant="emphasize" className="flex-1" onClick={() => go("reject")}>
-                거절할래요
+
+  const messageField = (
+    <TextArea
+      label="신청자에게 전달할 메시지 (필수)"
+      size="m"
+      value={message}
+      maxLength={2000}
+      disabled={busy}
+      onChange={(event) => setMessage(event.target.value)}
+      error={tooLong ? "메시지를 1,000자 이내로 입력해 주세요." : undefined}
+    />
+  );
+
+  if (status !== "pending") {
+    return (
+      <HostReservationSummary reservation={reservation}>
+        <div className="mx-auto w-full max-w-[672px] space-y-4 md:pt-6">
+          {status === "confirmed" && !canCancel && (
+            <p className="text-center text-label-1 text-grayscale-700">
+              온라인 취소 가능 시간이 지났어요.
+            </p>
+          )}
+          <div className={cn("grid gap-3", canCancel && "sm:grid-cols-2")}>
+            {canCancel && (
+              <BtnCta variant="sub" size="s" onClick={() => setAction("cancel")}>
+                예약 취소
               </BtnCta>
-              <BtnCta
-                size="xl"
-                className="flex-1"
-                disabled={!selectedTime}
-                loading={isSubmitting}
-                onClick={() => void confirmTime()}
-              >
-                {isSubmitting ? "처리 중..." : isApiReservation ? "예약 수락" : "시간 확정"}
-              </BtnCta>
-            </div>
-          </>
-        )}
-        {view === "reject" && (
-          <>
-            <HostHeading>어떤 이유로 거절하시는지 알려주시면, 입주자에게 전달드릴게요</HostHeading>
-            <HostChoices
-              label="거절 사유"
-              items={reasonOptions.map((label) => ({ value: label, label }))}
-              value={reason}
-              onChange={setReason}
-            />
-            {reason === "기타" && (
-              <OtherInput value={other} onChange={setOther} label="기타 거절 사유" />
             )}
-            <div className="flex gap-3">
+            <Link href={ROUTES.hostReservations} className={listLinkClass}>
+              목록으로
+            </Link>
+          </div>
+        </div>
+        {mode === "cancel" && (
+          <Modal
+            open
+            title="방문 예약 취소"
+            onClose={() => {
+              if (!busy) setAction(null);
+            }}
+            footer={
+              <div className="flex gap-2">
+                <BtnCta
+                  variant="stroke"
+                  className="flex-1"
+                  disabled={busy}
+                  onClick={() => setAction(null)}
+                >
+                  닫기
+                </BtnCta>
+                <BtnCta
+                  variant="emphasize"
+                  className="flex-1"
+                  loading={busy}
+                  disabled={!canCancel || !validMessage}
+                  onClick={() => {
+                    if (canCancel && validMessage)
+                      void confirm({
+                        action: "cancellations",
+                        body: { expectedVersion, message: trimmed },
+                      });
+                  }}
+                >
+                  방문 예약 취소
+                </BtnCta>
+              </div>
+            }
+          >
+            {messageField}
+            {error && (
+              <p role="alert" className="text-body-2 text-system-error">
+                {error}
+              </p>
+            )}
+          </Modal>
+        )}
+      </HostReservationSummary>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6 md:gap-10">
+      <Link
+        href={ROUTES.hostReservations}
+        className="inline-flex h-11 w-fit items-center gap-3 rounded-lg px-2 text-body-1 font-semibold text-grayscale-900 hover:bg-primary-100"
+      >
+        <Icon name="arrow_back_ios_new" size={24} />
+        목록으로
+      </Link>
+      <div className="mx-auto w-full max-w-[936px]">
+        {mode === "reject" ? (
+          <form
+            className="space-y-8 md:space-y-12"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (canReject && reason && validMessage)
+                void confirm({
+                  action: "rejections",
+                  body: { expectedVersion, reason, message: trimmed },
+                });
+            }}
+          >
+            <h1 className="text-heading-1 font-semibold text-grayscale-900 md:text-title-1">
+              어떤 이유로 거절하시는지 알려주시면, 입주자에게 전달드릴게요
+            </h1>
+            <fieldset disabled={busy || !canReject} className="space-y-3">
+              <legend className="sr-only">거절 사유</legend>
+              {rejectReasonDtoSchema.options.map((value) => (
+                <label
+                  key={value}
+                  className={cn(
+                    choiceClass,
+                    "cursor-pointer bg-grayscale-50 text-body-1 font-medium md:min-h-[98px] md:text-title-3",
+                    reason === value && "border-primary-500 bg-primary-100 text-primary-600",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    className="sr-only"
+                    name={fieldId}
+                    checked={reason === value}
+                    onChange={() => setReason(value)}
+                  />
+                  {rejectReasons[value]}
+                </label>
+              ))}
+            </fieldset>
+            {messageField}
+            {error && (
+              <p role="alert" className="text-body-2 text-system-error">
+                {error}
+              </p>
+            )}
+            {!canReject && (
+              <p role="status" className="text-body-2 text-grayscale-700">
+                예약 상태가 바뀌어 거절할 수 없어요.
+              </p>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <BtnCta variant="emphasize" size="s" disabled={busy} onClick={() => setAction(null)}>
+                시간 선택으로 돌아가기
+              </BtnCta>
               <BtnCta
-                size="xl"
+                size="s"
+                type="submit"
+                loading={busy}
+                disabled={!canReject || !reason || !validMessage}
+              >
+                방문 신청 거절
+              </BtnCta>
+            </div>
+          </form>
+        ) : (
+          <div className="space-y-6 md:space-y-8">
+            <div className="mb-10 md:mb-[72px]">
+              <ReservationJourneyHeading
+                illustration="calendar"
+                title={
+                  <>
+                    학생이 아래 시간 중 하나에 방문하고 싶어요.
+                    <br className="hidden sm:block" /> 언제가 편하세요?
+                  </>
+                }
+              >
+                신청한 시간 중 방문을 확정할 수 있는 시간을 골라 주세요.
+              </ReservationJourneyHeading>
+            </div>
+            <section className="space-y-5 rounded-[20px] bg-grayscale-50 p-5 md:space-y-7 md:p-9">
+              <h2 className="text-headline-1 font-semibold text-grayscale-900 md:text-title-3">
+                학생 정보
+              </h2>
+              <div className="flex items-center gap-4 md:gap-6">
+                <ReservationParticipantAvatar className="size-14 md:size-20" />
+                <div className="min-w-0 space-y-2">
+                  <p className="text-headline-1 font-semibold break-words text-grayscale-900 md:text-title-3">
+                    {participant.name ? `${participant.name} 님` : "방문 신청 학생"}
+                  </p>
+                  {participant.introduction && (
+                    <p className="text-body-2 break-words whitespace-pre-wrap text-grayscale-700">
+                      {participant.introduction}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </section>
+            <section className="space-y-5 rounded-[20px] bg-grayscale-50 p-5 md:space-y-7 md:p-9">
+              <h2
+                id={fieldId + "-title"}
+                className="text-headline-1 font-semibold text-grayscale-900 md:text-title-3"
+              >
+                되는 시간을 선택해 주세요
+              </h2>
+              <fieldset aria-labelledby={fieldId + "-title"} disabled={busy} className="space-y-3">
+                {candidates.map((candidate) => {
+                  const date = new Date(candidate.startsAt);
+                  const elapsed =
+                    candidate.availability === "elapsed" || date.getTime() <= serverTime;
+                  const enabled = canAccept && candidate.selectable && !elapsed;
+                  const selected = enabled && slot === candidate.slot;
+
+                  return (
+                    <label
+                      key={candidate.slot}
+                      className={cn(
+                        choiceClass,
+                        "md:min-h-[138px]",
+                        selected && "border-primary-500 bg-primary-100 text-primary-600",
+                        enabled
+                          ? "cursor-pointer hover:border-primary-400"
+                          : "cursor-not-allowed text-grayscale-600",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        className="sr-only"
+                        name={fieldId}
+                        checked={selected}
+                        disabled={!enabled}
+                        onChange={() => setSlot(candidate.slot)}
+                      />
+                      <time
+                        dateTime={candidate.startsAt}
+                        className={cn("space-y-2", !enabled && "line-through")}
+                      >
+                        <span className="block text-headline-1 font-semibold md:text-title-3">
+                          {dateFormatter.format(date)}
+                        </span>
+                        <span className="block text-body-1 md:text-headline-2">
+                          {timeFormatter.format(date)}
+                        </span>
+                      </time>
+                      {!enabled && (
+                        <span className="shrink-0 text-label-1 text-system-error">
+                          {elapsed ? "마감됨" : "예약 불가"}
+                        </span>
+                      )}
+                    </label>
+                  );
+                })}
+              </fieldset>
+              {!canAccept && (
+                <p role="status" className="text-body-2 text-grayscale-700">
+                  지금 확정할 수 있는 시간이 없어요.
+                </p>
+              )}
+              {error && (
+                <p role="alert" className="text-body-2 text-system-error">
+                  {error}
+                </p>
+              )}
+            </section>
+            <div className="grid gap-3 pt-3 sm:grid-cols-2 md:pt-7">
+              <BtnCta
                 variant="emphasize"
-                className="flex-1"
-                disabled={isSubmitting}
-                onClick={() => go("suggest")}
+                size="s"
+                disabled={!canReject || busy}
+                onClick={() => setAction("reject")}
               >
                 되는 시간이 없어요
               </BtnCta>
               <BtnCta
-                size="xl"
-                className="flex-1"
-                disabled={!reason || (reason === "기타" && !other.trim())}
-                loading={isSubmitting}
-                onClick={() => void reject()}
-              >
-                {isSubmitting
-                  ? "처리 중..."
-                  : reason === reasonOptions[0]
-                    ? "대안 시간 선택"
-                    : "거절 완료"}
-              </BtnCta>
-            </div>
-          </>
-        )}
-        {view === "suggest" && (
-          <>
-            <HostHeading>
-              어떤 시간이 더 편한지 알려주시면, 학생에게 다시 전달해드릴게요
-            </HostHeading>
-            <HostChoices
-              centered
-              label="추천 시간대"
-              items={suggestionOptions.map((label) => ({ value: label, label }))}
-              value={suggestion}
-              onChange={setSuggestion}
-            />
-            {suggestion === "기타" && (
-              <OtherInput value={other} onChange={setOther} label="기타 추천 시간" />
-            )}
-            <BtnCta
-              size="xl"
-              disabled={!suggestion || (suggestion === "기타" && !other.trim())}
-              onClick={() => {
-                if (isApiReservation) {
-                  setError("대안 시간 제안 API가 아직 제공되지 않습니다.");
-                  return;
-                }
-                save({
-                  status: "suggested",
-                  suggestion: suggestion === "기타" ? other.trim() : suggestion,
-                  reason: reasonOptions[0],
-                });
-              }}
-            >
-              선택 완료
-            </BtnCta>
-          </>
-        )}
-        {view === "confirmed" && (
-          <>
-            <div className="flex flex-col gap-10">
-              <HostSuccessHeading
-                title={
-                  isApiReservation && !reservation.scheduledTime
-                    ? "예약을 수락했습니다!"
-                    : "예약이 확정되었습니다!"
-                }
-              >
-                {isApiReservation && !reservation.scheduledTime ? (
-                  <>확정 방문 시간은 서버 응답에 포함되지 않았습니다.</>
-                ) : (
-                  <>
-                    {reservation.studentName} 학생과의 매칭이 완료되었습니다.
-                    <br />
-                    정해진 시간에 방문할 예정입니다.
-                  </>
-                )}
-              </HostSuccessHeading>
-              <HostReservationSummary reservation={reservation} usesLiveApi={isApiReservation} />
-            </div>
-            <div className="mx-auto flex w-full max-w-[672px] gap-3">
-              <BtnCta
-                variant="sub"
-                size="xl"
-                className="flex-1"
+                size="s"
+                loading={busy}
+                disabled={!canAccept || !chosen}
                 onClick={() => {
-                  if (isApiReservation) {
-                    setError("집주인 예약 취소 API가 아직 제공되지 않습니다.");
-                    return;
-                  }
-                  setCancelOpen(true);
+                  if (canAccept && chosen)
+                    void confirm({
+                      action: "acceptances",
+                      body: { expectedVersion, candidateSlot: chosen.slot },
+                    });
                 }}
               >
-                예약 취소
-              </BtnCta>
-              <BtnCta
-                size="xl"
-                className="flex-1"
-                onClick={() => {
-                  if (isApiReservation) {
-                    setError("방문 일정 변경 API가 아직 제공되지 않습니다.");
-                    return;
-                  }
-                  go("change");
-                }}
-              >
-                일정 변경하기
+                시간 확정
               </BtnCta>
             </div>
-            <Link
-              href={ROUTES.hostReservations}
-              className="text-center text-grayscale-600 underline"
-            >
-              목록으로
-            </Link>
-          </>
-        )}
-        {view === "change" && (
-          <>
-            <HostHeading>학생과 합의한 새로운 방문 일정을 알려주세요</HostHeading>
-            <HostPanel>
-              <label className="flex flex-col gap-3 text-xl">
-                변경 날짜 / 시간
-                <input
-                  type="datetime-local"
-                  value={newTime}
-                  onChange={(event) => setNewTime(event.target.value)}
-                  className="w-full rounded-xl border border-grayscale-300 p-4"
-                />
-              </label>
-              <label className="mt-6 flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={agreed}
-                  onChange={(event) => setAgreed(event.target.checked)}
-                  className="size-5"
-                />
-                학생과 새로운 일정을 합의했어요.
-              </label>
-            </HostPanel>
-            <BtnCta
-              size="xl"
-              disabled={!agreed || !newTime || newTime === reservation.scheduledTime}
-              onClick={() => {
-                const parsed = scheduleSchema.safeParse(
-                  newTime.length === 16 ? `${newTime}:00` : newTime,
-                );
-                if (!parsed.success) {
-                  setError("현재보다 이후의 올바른 날짜와 시간을 선택해주세요.");
-                  return;
-                }
-                save({ scheduledTime: newTime }, "changed");
-              }}
-            >
-              일정 변경 완료
-            </BtnCta>
-          </>
-        )}
-        {view === "changed" && (
-          <>
-            <div className="flex flex-col gap-10">
-              <HostSuccessHeading title="일정이 변경되었어요!">
-                입주자와 합의된 새로운 일정으로 예약 정보가 업데이트되었습니다.
-              </HostSuccessHeading>
-              <HostReservationSummary
-                reservation={reservation}
-                compact
-                usesLiveApi={isApiReservation}
-              />
-            </div>
-            <div className="mx-auto flex w-full max-w-[500px] flex-col gap-3">
-              <BtnCta size="xl" onClick={() => router.push(ROUTES.hostReservations)}>
-                확인
-              </BtnCta>
-              <BtnCta size="xl" variant="sub" onClick={() => go("confirmed")}>
-                상세 일정보기
-              </BtnCta>
-            </div>
-          </>
-        )}
-        {view === "closed" && (
-          <>
-            <HostHeading>
-              {reservation.status === "rejected" ? "거절된 예약입니다" : "취소된 예약입니다"}
-            </HostHeading>
-            <HostPanel>
-              <p>{reservation.studentName} 님</p>
-              <p className="mt-4">{reservation.reason || "집주인이 예약을 취소했어요."}</p>
-            </HostPanel>
-          </>
-        )}
-        {error && (
-          <p role="alert" className="text-system-error">
-            {error}
-          </p>
+          </div>
         )}
       </div>
-      <Modal
-        open={cancelOpen}
-        onClose={() => setCancelOpen(false)}
-        title="예약을 취소할까요?"
-        footer={
-          <div className="flex gap-3">
-            <BtnCta variant="stroke" onClick={() => setCancelOpen(false)}>
-              닫기
-            </BtnCta>
-            <BtnCta
-              onClick={() => {
-                save({ status: "cancelled" });
-                setCancelOpen(false);
-              }}
-            >
-              예약 취소
-            </BtnCta>
-          </div>
-        }
-      >
-        <p>확정된 방문 일정이 취소됩니다.</p>
-      </Modal>
     </div>
-  );
-}
-function OtherInput({
-  value,
-  onChange,
-  label,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  label: string;
-}) {
-  return (
-    <label className="flex flex-col gap-3">
-      {label}
-      <textarea
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        maxLength={500}
-        rows={3}
-        className="rounded-xl border border-grayscale-300 bg-white p-4"
-        required
-      />
-    </label>
   );
 }

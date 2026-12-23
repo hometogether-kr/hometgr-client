@@ -6,7 +6,13 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import { logout, useAccountMode, userQueryKeys, useSession } from "@/domains/user";
+import {
+  clearUserSession,
+  logout,
+  useAccountMode,
+  useSession,
+  useUserProfile,
+} from "@/domains/user";
 import { useUpdateIntroduction } from "@/features/edit-profile";
 import { useDeleteAccount } from "@/features/manage-account-session";
 import { ApiError } from "@/shared/api";
@@ -37,7 +43,8 @@ function MyPageShell({ children }: { children: ReactNode }) {
 export function MyPage() {
   const router = useRouter();
   const { mode } = useAccountMode();
-  const { session, isLoading, isAuthenticated } = useSession();
+  const { account, isLoading, isAuthenticated } = useSession();
+  const profile = useUserProfile(account);
   const queryClient = useQueryClient();
   const { deleteAccount, isDeletingAccount } = useDeleteAccount();
   const { updateIntroduction, isUpdating } = useUpdateIntroduction();
@@ -52,7 +59,7 @@ export function MyPage() {
     setIsLoggingOut(true);
     try {
       await logout();
-      await queryClient.invalidateQueries({ queryKey: userQueryKeys.all });
+      await clearUserSession(queryClient);
       router.push(ROUTES.home);
     } finally {
       setIsLoggingOut(false);
@@ -95,7 +102,7 @@ export function MyPage() {
     );
   }
 
-  if (!isAuthenticated || !session.user) {
+  if (!isAuthenticated || !account) {
     return (
       <MyPageShell>
         <div className="flex flex-1 flex-col items-center justify-center gap-6 py-24 text-center">
@@ -111,16 +118,17 @@ export function MyPage() {
     );
   }
 
-  const { user } = session;
+  const user = profile.data?.user;
+  const consents = profile.data?.consents;
 
   const handleIntroductionSave = async (introduction: string) => {
-    if (!session.consents) {
+    if (!user || !consents) {
       showToast("현재 동의 정보를 확인할 수 없습니다.", { variant: "error" });
       return;
     }
 
     try {
-      await updateIntroduction({ user, consents: session.consents, introduction });
+      await updateIntroduction({ user, consents, introduction });
       showToast(SAVE_SUCCESS_MESSAGE, { variant: "success" });
     } catch (error) {
       showToast(error instanceof ApiError ? error.message : "소개를 수정하지 못했습니다.", {
@@ -140,12 +148,38 @@ export function MyPage() {
       </h1>
 
       <div className="flex flex-col gap-6 md:gap-7">
-        <ProfileSection
-          user={user}
-          memberRole={mode}
-          isSavingIntroduction={isUpdating}
-          onSaveIntroduction={(introduction) => void handleIntroductionSave(introduction)}
-        />
+        {user ? (
+          <ProfileSection
+            user={user}
+            memberRole={mode}
+            isSavingIntroduction={isUpdating}
+            onSaveIntroduction={(introduction) => void handleIntroductionSave(introduction)}
+          />
+        ) : (
+          <p role="status">
+            {profile.isLoading
+              ? "회원 프로필을 불러오는 중이에요."
+              : "회원 프로필 정보를 불러오지 못했어요."}
+          </p>
+        )}
+
+        {(account.role === "student" || account.role === "host") &&
+          [
+            {
+              href:
+                account.role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList,
+              label: "계약서 관리",
+            },
+            { href: ROUTES.settlements[account.role], label: "정산 관리" },
+          ].map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex min-h-12 items-center rounded-2xl border border-grayscale-200 bg-white px-5 py-4 font-semibold text-grayscale-900 hover:border-primary-300 focus-visible:outline-2 focus-visible:outline-primary-500"
+            >
+              {label}
+            </Link>
+          ))}
 
         {/* 모바일은 카드 대신 구분선으로 섹션을 나눕니다 (Figma 714:4470). */}
         {mode === "host" && (

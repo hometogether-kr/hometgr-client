@@ -57,20 +57,22 @@ function DogIcon(props: SVGProps<SVGSVGElement>) {
 
 function DescriptionRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
-    <div className="flex w-full items-center gap-3">
+    <div className="flex w-full flex-wrap items-center gap-3">
       <span className="flex items-center gap-2">
         <span className="flex size-6 shrink-0 items-center justify-center text-grayscale-500">
           {icon}
         </span>
         <span className="text-headline-1 font-medium text-grayscale-500">{label}</span>
       </span>
-      <span className="text-headline-1 font-medium text-grayscale-800">{value}</span>
+      <span className="min-w-0 text-headline-1 font-medium break-words text-grayscale-800">
+        {value}
+      </span>
     </div>
   );
 }
 
 /**
- * 상세 설명 — 회원 전용 (Figma: node 1222:45714)
+ * 공개 상세 설명 (Figma: node 1222:45714)
  */
 export function DescriptionCard({
   description,

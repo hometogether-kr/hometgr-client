@@ -101,10 +101,22 @@ export function buildRoomFilterUrl(
   filter: RoomFilter,
   options: { preview?: boolean } = {},
 ): string {
-  const params = new URLSearchParams(serializeRoomFilter(filter));
-  if (options.preview) params.set("preview", "rooms");
-  const query = params.toString();
-  return query ? `${ROUTES.rooms}?${query}` : ROUTES.rooms;
+  if (options.preview) {
+    const params = new URLSearchParams(serializeRoomFilter(filter));
+    params.set("preview", "rooms");
+    return `${ROUTES.rooms}?${params.toString()}`;
+  }
+
+  // 기존 목록의 정렬·페이지·최소 계약 기간은 지도에 대응하는 조건이 없다.
+  const region = getSelectedRegion(filter.sido, filter.sigungu);
+  const query = serializeRoomFilter({
+    ...EMPTY_ROOM_FILTER,
+    ...getRoomRegionFilter(region ?? null),
+    moveInDate: filter.moveInDate,
+    roomTypes: filter.roomTypes,
+    gender: filter.gender,
+  });
+  return query ? `${ROUTES.roomMap}?${query}` : ROUTES.roomMap;
 }
 
 /**

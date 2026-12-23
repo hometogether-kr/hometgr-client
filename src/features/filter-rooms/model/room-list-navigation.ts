@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import { ROUTES } from "@/shared/config";
+
+import { buildRoomFilterUrl } from "./room-filter";
+import { parseRoomFilter } from "./room-filter.schema";
+
 const returnHrefSchema = z
   .string()
   .max(2048)
@@ -7,7 +12,12 @@ const returnHrefSchema = z
     if (!value.startsWith("/rooms") || /[\\\u0000-\u0020]/.test(value)) return false;
     try {
       const url = new URL(value, "https://app.invalid");
-      return url.origin === "https://app.invalid" && url.pathname === "/rooms" && !url.hash;
+      return (
+        url.origin === "https://app.invalid" &&
+        (url.pathname === ROUTES.rooms || url.pathname === ROUTES.roomMap) &&
+        value.split("?")[0] === url.pathname &&
+        !value.includes("#")
+      );
     } catch {
       return false;
     }
@@ -15,7 +25,18 @@ const returnHrefSchema = z
 
 export function parseRoomListReturnHref(value: unknown): string {
   const parsed = returnHrefSchema.safeParse(value);
-  return parsed.success ? parsed.data : "/rooms";
+  if (!parsed.success) return ROUTES.roomMap;
+  const url = new URL(parsed.data, "https://app.invalid");
+  if (url.pathname === ROUTES.roomMap) return parsed.data;
+
+  // 이전 상세 공유 링크도 /rooms와 같은 규칙으로 변환한다. 반복 키를 임의로 덮어쓰지 않는다.
+  const params = Object.fromEntries(
+    Array.from(new Set(url.searchParams.keys()), (key) => {
+      const values = url.searchParams.getAll(key);
+      return [key, values.length === 1 ? values[0] : values] as const;
+    }),
+  );
+  return buildRoomFilterUrl(parseRoomFilter(params));
 }
 
 const positionSchema = z.object({

@@ -69,7 +69,11 @@ export function toKstIsoString(date: string): string | null {
 
 /** "2026-08-01T00:00:00+09:00" → "2026-08-01" (초안을 다시 열 때 입력란 복원용) */
 export function toDateInputValue(isoString: string): string {
-  return isoString.slice(0, 10);
+  if (!isoString.includes("T")) return isoString;
+  const time = Date.parse(isoString);
+  return Number.isFinite(time)
+    ? new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(time)
+    : "";
 }
 
 /**

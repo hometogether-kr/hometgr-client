@@ -1,0 +1,105 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 14px;
+  height: 36px;
+  border: 1px solid #c6c9cd;
+  border-radius: 999px;
+  background: #fcfcfd;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1c222b;
+  white-space: nowrap;
+  scroll-margin-inline: 36px;
+}
+.chip:focus-visible {
+  outline: 2px solid #227dff;
+  outline-offset: -2px;
+}
+.chip[data-active="true"] {
+  background: #e5f0ff;
+  border-color: #227dff;
+  color: #227dff;
+}
+.reset,
+.down {
+  padding-right: 10px;
+}
+.reset:after,
+.down:after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: url("./assets/reset.svg") center no-repeat;
+}
+.down:after {
+  background-image: url("./assets/down.svg");
+}
+.divider {
+  width: 1px;
+  height: 18px;
+  background: url("./assets/divider.svg") center no-repeat;
+}
+.right {
+  position: absolute;
+  width: 44px;
+  right: 0;
+  height: 36px;
+  background: url("./assets/right.svg") center no-repeat;
+}
+@media (min-width: 768px) {
+  .right {
+    right: -32px;
+    width: 66px;
+  }
+}
+@media (max-width: 479px) {
+  .reset {
+    font-size: 0;
+    padding: 0;
+    width: 36px;
+    gap: 0;
+  }
+  .chip:not(.reset) {
+    padding-inline: 10px;
+  }
+}
+
+.left {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: 36px;
+  background: url("./assets/right.svg") center no-repeat;
+  transform: rotate(180deg);
+}
+.right {
+  top: 0;
+}
+
+/* 위치 지정이 어려운 작은 화면과 미지원 브라우저는 공용 모달을 유지한다. */
+@supports (top: anchor(bottom)) {
+  @media (min-width: 768px) and (min-height: 640px) {
+    .down[aria-expanded="true"] {
+      anchor-name: --map-filter-chip;
+    }
+    .overlay {
+      background: transparent;
+      z-index: 1000;
+    }
+    .dropdown {
+      position: fixed;
+      position-anchor: --map-filter-chip;
+      width: 396px;
+      margin: 0;
+      left: clamp(16px, calc(anchor(center) - 198px), calc(100vw - 412px));
+      top: min(calc(anchor(bottom) + 8px), calc(100dvh - 36px - 55dvh - 160px));
+      border: 1px solid #c6c9cd;
+      border-radius: 16px;
+      box-shadow: 0 10px 28px #0002;
+    }
+  }
+}

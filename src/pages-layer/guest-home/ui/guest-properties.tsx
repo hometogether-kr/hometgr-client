@@ -1,143 +1,230 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import type { SearchRegion } from "@/domains/region";
-import { fetchRooms, type Room, roomQueryKeys } from "@/domains/room";
+import { fetchRooms, RoomCard, roomQueryKeys } from "@/domains/room";
 import {
   EMPTY_ROOM_FILTER,
   getRoomRegionFilter,
+  type RoomFilter,
   serializeRoomFilter,
   toRoomListQuery,
   useRoomFilterRegions,
 } from "@/features/filter-rooms";
 import { ROUTES } from "@/shared/config";
 
-import styles from "./guest-home.module.css";
+import { guestMapHref } from "../model/map-href";
 
-function PropertyCard({ room }: { room: Room }) {
+import s from "./web.module.css";
+
+function subscribeWidth(notify: () => void) {
+  window.addEventListener("resize", notify);
+  return () => window.removeEventListener("resize", notify);
+}
+
+function visibleCount() {
+  if (window.innerWidth >= 1200) return 4;
+  if (window.innerWidth >= 960) return 3;
+  if (window.innerWidth >= 640) return 2;
+  return 1;
+}
+
+function ViewAllCard({ href }: { href: string }) {
   return (
-    <Link href={`${ROUTES.rooms}/${room.id}`} prefetch={false} className={styles.propertyCard}>
-      <span className={styles.propertyImage}>
-        {room.thumbnailUrl ? (
-          <Image
-            src={room.thumbnailUrl}
-            alt=""
-            fill
-            sizes="(max-width: 600px) 45vw, (max-width: 1000px) 30vw, 282px"
-            unoptimized
-          />
-        ) : (
-          <span className="flex h-full items-center justify-center bg-grayscale-100 text-grayscale-500">
-            사진 준비 중
-          </span>
-        )}
-      </span>
-      <span className={styles.propertyName}>{room.buildingName}</span>
-    </Link>
+    <li>
+      <Link href={href} className={s.viewAll}>
+        <span aria-hidden="true">
+          {[1, 2, 3].map((i) => (
+            <Image
+              key={i}
+              src={`/images/guest-web/explore-${i}.webp`}
+              width={66}
+              height={66}
+              alt=""
+            />
+          ))}
+        </span>
+        전체 보기
+      </Link>
+    </li>
   );
 }
 
-function PropertyResults({ region, limit }: { region?: SearchRegion; limit: number }) {
-  const filter = { ...EMPTY_ROOM_FILTER, ...getRoomRegionFilter(region ?? null) };
-  const query = useQuery({
+function PropertyCarousel({ filter, href }: { filter: RoomFilter; href: string }) {
+  const count = useSyncExternalStore(subscribeWidth, visibleCount, () => 4);
+  const [offset, setOffset] = useState(0);
+  const query = useInfiniteQuery({
     queryKey: roomQueryKeys.home(serializeRoomFilter(filter)),
-    queryFn: ({ signal }) => fetchRooms(toRoomListQuery(filter), signal),
+    queryFn: ({ pageParam, signal }) =>
+      fetchRooms(toRoomListQuery({ ...filter, page: pageParam }), signal),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasNext ? last.page + 1 : undefined),
     staleTime: 0,
     refetchOnMount: "always",
   });
-  if (query.isPending)
-    return (
-      <div role="status" aria-label="매물을 불러오고 있어요" className={styles.propertyGrid}>
-        {Array.from({ length: limit }, (_, index) => (
-          <div key={index} aria-hidden="true" className={styles.propertyCard}>
-            <span className={`${styles.propertyImage} bg-grayscale-100`} />
-            <span className={`${styles.propertyName} text-transparent`}>불러오는 중</span>
-          </div>
-        ))}
-      </div>
-    );
-  if (query.isError)
-    return (
-      <div className={styles.emptyRegion} role="alert">
-        <p>매물을 불러오지 못했습니다.</p>
+  const rooms = query.data?.pages.flatMap((page) => page.rooms) ?? [];
+  const step = Math.min(count, 2);
+  // 마지막 API 페이지에서만 전체 보기 카드를 한 칸으로 계산한다.
+  const end = Math.max(0, rooms.length + (query.hasNextPage ? 0 : 1) - count);
+  const start = Math.min(offset, end);
+  const visible = rooms.slice(start, start + count);
+  const atEnd = !query.hasNextPage && start === end;
+
+  async function next() {
+    if (start + step > end && query.hasNextPage) {
+      const result = await query.fetchNextPage({ cancelRefetch: false });
+      if (result.isError) return;
+    }
+    setOffset(start + step);
+  }
+
+  return (
+    <div aria-busy={query.isFetchingNextPage}>
+      <div className={s.pager}>
         <button
           type="button"
-          onClick={() => void query.refetch()}
-          disabled={query.isFetching}
-          className="mt-3 underline"
+          aria-label="이전 매물"
+          disabled={start === 0 || query.isFetchingNextPage}
+          onClick={() => setOffset(Math.max(0, (Math.ceil(start / step) - 1) * step))}
         >
-          다시 시도
+          ‹
+        </button>
+        <button
+          type="button"
+          aria-label="다음 매물"
+          disabled={atEnd || query.isFetching || !rooms.length}
+          onClick={() => void next()}
+        >
+          ›
         </button>
       </div>
-    );
-  if (!query.data.rooms.length)
-    return (
-      <p className={styles.emptyRegion} role="status">
-        등록된 매물이 없습니다.
-      </p>
-    );
-  return (
-    <div className={styles.propertyGrid}>
-      {query.data.rooms.slice(0, limit).map((room) => (
-        <PropertyCard key={room.id} room={room} />
-      ))}
+      <div className="sr-only" role="status">
+        {query.isFetchingNextPage
+          ? "다음 매물을 불러오고 있어요"
+          : visible.length
+            ? `매물 ${start + 1}~${start + visible.length}번${atEnd ? ", 전체 보기" : ""}`
+            : atEnd && rooms.length
+              ? "전체 보기"
+              : ""}
+      </div>
+      {query.isPending ? (
+        <div role="status" aria-label="매물을 불러오고 있어요" className={s.roomRow}>
+          {Array.from({ length: count }, (_, i) => (
+            <div key={i} className={s.placeholder} />
+          ))}
+        </div>
+      ) : rooms.length ? (
+        <ul className={s.roomRow}>
+          {visible.map((room) => (
+            <RoomCard key={room.id} room={room} href={ROUTES.roomDetail(room.id)} />
+          ))}
+          {atEnd && <ViewAllCard href={href} />}
+        </ul>
+      ) : (
+        !query.isError && (
+          <p role="status" className="py-16 text-center">
+            등록된 매물이 없습니다.{" "}
+            <Link className="text-primary-600 underline" href={href}>
+              전체 보기
+            </Link>
+          </p>
+        )
+      )}
+      {query.isError && (
+        <p role="alert" className="py-6 text-center">
+          매물을 불러오지 못했어요.{" "}
+          <button
+            type="button"
+            className="underline"
+            disabled={query.isFetching}
+            onClick={() => void (query.isFetchNextPageError ? next() : query.refetch())}
+          >
+            다시 시도
+          </button>
+        </p>
+      )}
     </div>
   );
 }
 
 export function GuestProperties() {
   const regions = useRoomFilterRegions();
-  const [selectedDistrict, setSelectedDistrict] = useState<string | null>(null);
-  const region =
-    regions.data?.find((item) => item.sigungu === selectedDistrict) ?? regions.data?.[0];
+  const [region, setRegion] = useState<SearchRegion | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const filter = { ...EMPTY_ROOM_FILTER, ...getRoomRegionFilter(region) };
+  const href = guestMapHref(region);
+  const options = [null, ...(regions.data ?? [])];
   return (
-    <section className={styles.properties} aria-labelledby="guest-properties-title">
-      <div className={styles.container}>
-        <h2 className={styles.heading} id="guest-properties-title">
-          지역별 매물
-        </h2>
-        <div className={styles.regionTabs} aria-label="매물 지역">
-          {(regions.data ?? []).map((item) => (
+    <section
+      className={s.properties}
+      id="guest-properties"
+      aria-labelledby="guest-properties-title"
+    >
+      <div className={s.row}>
+        <h2 id="guest-properties-title">신규 매물</h2>
+        <Link href={href} prefetch={false} className={s.primary}>
+          <Image src="/images/guest-web/explore-map.svg" width={21} height={21} alt="" />
+          지도로 보기
+        </Link>
+      </div>
+      <div className={s.regionBar}>
+        <button
+          type="button"
+          className={s.regionToggle}
+          aria-expanded={expanded}
+          aria-controls="guest-districts"
+          onClick={() => setExpanded(!expanded)}
+        >
+          지역별
+        </button>
+        <div
+          className={s.districts}
+          id="guest-districts"
+          role="group"
+          aria-label="매물 지역"
+          hidden={!expanded}
+        >
+          {options.map((item) => (
             <button
               type="button"
-              key={item.sigungu}
-              aria-pressed={region?.sigungu === item.sigungu}
-              onClick={() => setSelectedDistrict(item.sigungu)}
+              key={item?.sigungu ?? "all"}
+              aria-pressed={region?.sigungu === item?.sigungu}
+              onClick={() => setRegion(item)}
             >
-              {item.name}
+              {item?.name ?? "전체"}
             </button>
           ))}
+          {regions.isPending && <span role="status">지역 조회 중</span>}
         </div>
-        {regions.isPending ? (
-          <p role="status" className={styles.emptyRegion}>
-            지역 목록을 불러오고 있어요.
-          </p>
-        ) : regions.isError ? (
-          <div role="alert" className={styles.emptyRegion}>
-            <p>지역 목록을 불러오지 못했어요.</p>
-            <button
-              type="button"
-              disabled={regions.isFetching}
-              onClick={() => void regions.refetch()}
-              className="mt-3 underline"
-            >
-              다시 시도
-            </button>
-          </div>
-        ) : region ? (
-          <PropertyResults region={region} limit={8} />
-        ) : (
-          <p role="status" className={styles.emptyRegion}>
-            현재 공개 매물이 있는 지역이 없습니다.
-          </p>
+        {!expanded && region && (
+          <button
+            type="button"
+            className={s.selectedRegion}
+            aria-label={`${region.name} 선택 해제`}
+            onClick={() => setRegion(null)}
+          >
+            {region.name} ×
+          </button>
         )}
-        <h3 className={styles.newPropertiesHeading}>신규 등록 매물</h3>
-        <PropertyResults limit={4} />
       </div>
+      {regions.isError && (
+        <p role="alert">
+          지역을 불러오지 못했어요.{" "}
+          <button
+            type="button"
+            className="underline"
+            disabled={regions.isFetching}
+            onClick={() => void regions.refetch()}
+          >
+            지역 다시 시도
+          </button>
+        </p>
+      )}
+      <PropertyCarousel href={href} key={serializeRoomFilter(filter)} filter={filter} />
     </section>
   );
 }

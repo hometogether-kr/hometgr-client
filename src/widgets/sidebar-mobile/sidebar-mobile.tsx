@@ -7,9 +7,9 @@ import { Fragment, useEffect, useRef, useState } from "react";
 
 import {
   ACCOUNT_MODE_LABELS,
+  clearUserSession,
   logout,
   useAccountMode,
-  userQueryKeys,
   useSession,
 } from "@/domains/user";
 import { ROUTES } from "@/shared/config";
@@ -46,7 +46,7 @@ const MENU: MenuGroup[] = [
     key: "finding",
     label: "방 찾기",
     items: [
-      { label: "매물 보기", href: ROUTES.rooms },
+      { label: "매물 보기", href: ROUTES.roomMap },
       { label: "예약 관리", href: ROUTES.reservations },
       { label: "관심 목록", href: ROUTES.favorites },
     ],
@@ -83,7 +83,7 @@ export function SidebarMobile({ open, onClose }: SidebarMobileProps) {
   const router = useRouter();
   const { mode, homeHref, isModeReady } = useAccountMode();
   const queryClient = useQueryClient();
-  const { isAuthenticated, session } = useSession();
+  const { isAuthenticated, account } = useSession();
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogBehavior(open, onClose, panelRef);
@@ -103,7 +103,7 @@ export function SidebarMobile({ open, onClose }: SidebarMobileProps) {
 
   const handleLogout = async () => {
     await logout();
-    await queryClient.invalidateQueries({ queryKey: userQueryKeys.all });
+    await clearUserSession(queryClient);
     onClose();
     router.push(ROUTES.home);
   };
@@ -141,7 +141,7 @@ export function SidebarMobile({ open, onClose }: SidebarMobileProps) {
             <>
               <Link href={ROUTES.myPage} onClick={onClose} className="flex items-start gap-1">
                 <span className="text-heading-2 font-semibold whitespace-nowrap text-grayscale-800">
-                  {session.user?.name ? `${session.user.name}님` : "마이페이지"}
+                  {account?.name ? `${account.name}님` : "마이페이지"}
                 </span>
                 <span className="flex items-center p-1" aria-hidden="true">
                   {/* 아래를 향한 셰브론을 반시계로 90도 돌려 오른쪽을 보게 합니다. */}

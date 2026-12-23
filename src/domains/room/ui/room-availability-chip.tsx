@@ -1,50 +1,67 @@
+import { z } from "zod";
+
 import { cn } from "@/shared/lib/cn";
 
-import type { RoomAvailability } from "../model/room";
+import type { Room } from "../model/room";
 
-interface RoomAvailabilityChipProps {
-  availability: RoomAvailability;
-  className?: string;
+type MoveIn = Pick<Room, "availability" | "availableFrom">;
+
+const seoulDay = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const calendarDate = z.iso.date();
+const timestamp = z.iso.datetime({ offset: true });
+
+export function getMoveInBadge(
+  { availability, availableFrom }: MoveIn,
+  variant: "default" | "card" = "default",
+) {
+  const neutral = "bg-grayscale-100 text-grayscale-700";
+  if (availability === "occupied") return { label: "현재 입주 불가", color: neutral };
+  let date = availableFrom;
+  if (date && timestamp.safeParse(date).success) date = seoulDay.format(new Date(date));
+  const today = seoulDay.format(new Date());
+  if (
+    availability === "immediate" &&
+    (date === null || (calendarDate.safeParse(date).success && date <= today))
+  ) {
+    return { label: "즉시 입주 가능", color: "bg-primary-500 text-white", immediate: true };
+  }
+  if (
+    availability === "scheduled" &&
+    date &&
+    calendarDate.safeParse(date).success &&
+    date > today
+  ) {
+    if (variant === "card") {
+      return {
+        label: `${date.slice(2, 4)}년 ${Number(date.slice(5, 7))}월 입주 가능`,
+        color: "bg-[#fafcff] text-[#1c222b] font-extrabold",
+        scheduled: true,
+      };
+    }
+    return {
+      label: date.slice(2, 4) + "년 " + date.slice(5, 7) + "월부터 입주 가능",
+      color: "bg-orange-100 text-orange-900",
+    };
+  }
+  return { label: "입주 가능일 확인 필요", color: neutral };
 }
 
-interface ChipStyle {
-  container: string;
-  dot: string;
-  label: string;
-}
-
-/** 설계 §6.2 — 배경/점/텍스트 토큰과 문구 */
-const CHIP_STYLE: Record<RoomAvailability, ChipStyle> = {
-  available: {
-    container: "bg-white/90 text-grayscale-800",
-    dot: "bg-primary-500",
-    label: "지금 예약 가능",
-  },
-  unavailable: {
-    container: "bg-grayscale-200 text-grayscale-500",
-    dot: "bg-grayscale-400",
-    label: "현재 입주 불가",
-  },
-};
-
-/**
- * 매물 카드 사진 위에 얹는 가용성 칩 (Figma `chip_availability`)
- *
- * 점은 SVG 없이 단색 원(`size-1.5 rounded-full`)으로 그립니다.
- */
-export function RoomAvailabilityChip({ availability, className }: RoomAvailabilityChipProps) {
-  const style = CHIP_STYLE[availability];
-
+export function RoomAvailabilityChip({ room, className }: { room: MoveIn; className?: string }) {
+  const { label, color } = getMoveInBadge(room);
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-label-1 font-medium",
-        style.container,
+        "inline-flex rounded-lg px-2 py-1 text-xs font-semibold sm:px-3 sm:py-1.5 sm:text-label-1",
+        color,
         className,
       )}
     >
-      <span className={cn("size-1.5 rounded-full", style.dot)} aria-hidden="true" />
-      {style.label}
+      {label}
     </span>
   );
 }

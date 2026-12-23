@@ -10,12 +10,8 @@ import {
   toScreenStep,
 } from "@/domains/listing-draft";
 
-import {
-  deleteDraftPhoto,
-  type DeleteDraftPhotoInput,
-  uploadDraftPhotos,
-} from "../api/draft-command.api";
-
+import { deleteDraftPhoto, type DeleteDraftPhotoInput } from "../api/draft-command.api";
+import { usePhotoUploads } from "./use-photo-uploads";
 /**
  * 사진 변경 응답은 초안 전체가 아니라 version·미디어 목록만 담고 있어,
  * 기존 캐시에 덮어쓰는 방식으로 갱신합니다.
@@ -45,18 +41,7 @@ export function useDraftPhotos(draftId: string) {
     void queryClient.invalidateQueries({ queryKey: listingDraftQueryKeys.lists() });
   };
 
-  const upload = useMutation({
-    mutationFn: (input: { expectedVersion: number; files: readonly File[] }) =>
-      uploadDraftPhotos({ draftId, ...input }),
-    onSuccess: applyResult,
-    // 앞 묶음만 저장됐거나 응답이 유실돼도 다음 요청에는 서버의 최신 version을 씁니다.
-    onError: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: detailKey }),
-        queryClient.invalidateQueries({ queryKey: listingDraftQueryKeys.lists() }),
-      ]),
-  });
-
+  const uploads = usePhotoUploads(draftId, applyResult);
   const remove = useMutation({
     mutationFn: (input: Omit<DeleteDraftPhotoInput, "draftId">) =>
       deleteDraftPhoto({ draftId, ...input }),
@@ -66,9 +51,7 @@ export function useDraftPhotos(draftId: string) {
   });
 
   return {
-    uploadPhotos: upload.mutateAsync,
-    isUploading: upload.isPending,
-    uploadError: upload.error,
+    uploads,
     deletePhoto: remove.mutateAsync,
     isDeleting: remove.isPending,
     deleteError: remove.error,
