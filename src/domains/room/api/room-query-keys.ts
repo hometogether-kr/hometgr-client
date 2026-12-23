@@ -1,3 +1,6 @@
+import type { RoomMapQuery } from "../model/room-map";
+import { roomMapParams } from "./room-map.params";
+
 /**
  * room 도메인 쿼리 키
  *
@@ -12,6 +15,8 @@
 export const roomQueryKeys = {
   all: ["room"] as const,
   districts: (sido: string) => ["room", "districts", sido] as const,
+  mapDistricts: () => ["room", "map-districts"] as const,
+  map: (query: RoomMapQuery) => ["room", "map", roomMapParams(query)] as const,
   home: (region?: string) => ["room", "home", region ?? "all"] as const,
   lists: () => [...roomQueryKeys.all, "list"] as const,
   list: (normalizedFilter: string) => [...roomQueryKeys.lists(), normalizedFilter] as const,
