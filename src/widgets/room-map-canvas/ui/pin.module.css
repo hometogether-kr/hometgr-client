@@ -1,0 +1,109 @@
+.pin {
+  --fill: var(--color-primary-500);
+  position: absolute;
+  bottom: 21px;
+  left: -22px;
+  width: max-content;
+  max-width: min(260px, 80cqw);
+  color: #fcfcfd;
+  font-family: var(--font-sans);
+  filter: drop-shadow(0 2px 2px #0004);
+}
+.pin[data-state="outside"] {
+  --fill: var(--color-primary-300);
+}
+.pin[data-state="selected"] {
+  --fill: linear-gradient(148.32deg, #1667df, #003b94);
+}
+.pin::after {
+  content: "";
+  position: absolute;
+  bottom: -26px;
+  left: 17px;
+  width: 10px;
+  height: 10px;
+  background: var(--fill);
+  border: 2px solid white;
+  border-radius: 50%;
+}
+.price {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  min-height: 35px;
+  width: 100%;
+  padding: 4px 9px 4px 8px;
+  background: var(--fill);
+  border: 2px solid white;
+  border-radius: 10px 18px 18px 10px;
+  font-size: 16px;
+  line-height: normal;
+  font-weight: 800;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.price::before,
+.price::after {
+  content: "";
+  position: absolute;
+  bottom: -13px;
+  left: 12px;
+  width: 16px;
+  height: 14px;
+  clip-path: polygon(0 0, 100% 0, 55% 100%, 45% 100%);
+  background: white;
+}
+.price::after {
+  background: var(--fill);
+  bottom: -10px;
+  left: 14px;
+  width: 12px;
+  height: 12px;
+}
+.monthly {
+  font-size: 15px;
+  opacity: 0.76;
+  letter-spacing: -0.04em;
+  flex: none;
+}
+.extra {
+  position: absolute;
+  right: 0;
+  bottom: -16px;
+  border-radius: 0 0 12px 12px;
+  background: var(--fill);
+  padding: 0 8px 3px;
+  box-shadow:
+    0 2px white,
+    2px 1px white,
+    -2px 1px white;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.close {
+  position: absolute;
+  right: -7px;
+  top: -10px;
+  width: 24px;
+  height: 24px;
+  background: center no-repeat url("./close.svg");
+}
+.close::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.pin button {
+  cursor: pointer;
+}
+.pin button:focus-visible {
+  outline: 3px solid #10284a;
+  outline-offset: 3px;
+}
+.pin:hover {
+  filter: drop-shadow(0 3px 4px #0006);
+}
