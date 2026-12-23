@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { formatRoomPrice } from "../model/format-room-price";
 import type { Room } from "../model/room";
@@ -19,6 +19,11 @@ interface RoomCardProps {
   onNavigate?: () => void;
   /** 첫 행(4장)만 true — LCP 최적화 (설계 §6.1) */
   priority?: boolean;
+  mapState?: {
+    matchesFilter: boolean;
+    selected: boolean;
+    clearButton: ReactNode;
+  };
 }
 
 const tagStyle = "inline-flex items-center rounded-[2px] bg-[#f4f5f5] px-2 py-1 text-[#778292]";
@@ -46,18 +51,25 @@ function RoomTags({ room }: { room: Room }) {
   );
 }
 
-export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardProps) {
+export function RoomCard({ room, href, priority = false, onNavigate, mapState }: RoomCardProps) {
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const badge = getMoveInBadge(room, "card");
+  const dimmed = mapState && !mapState.matchesFilter && !mapState.selected;
   return (
-    <li className="min-w-0" id={`room-card-${room.id}`}>
+    <li
+      className={mapState ? "relative min-w-0 scroll-mt-4 [overflow-wrap:anywhere]" : "min-w-0"}
+      id={`room-card-${room.id}`}
+    >
       <Link
         href={href}
         onNavigate={onNavigate}
         prefetch={false}
-        className="group block rounded-2xl focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+        className={`group block rounded-2xl focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 focus-visible:outline-none ${dimmed ? "opacity-18 focus-visible:opacity-100" : ""}`}
       >
-        <div className="relative aspect-[365/255] w-full overflow-hidden rounded-2xl after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-[#c6c9cd]">
+        {mapState?.selected && <span className="sr-only">선택한 위치의 매물 </span>}
+        <div
+          className={`relative aspect-[365/255] w-full overflow-hidden rounded-2xl after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] ${mapState?.selected ? "after:border-4 after:border-[#9dc6ff]" : "after:border after:border-[#c6c9cd]"}`}
+        >
           {room.thumbnailUrl && room.thumbnailUrl !== failedPhoto ? (
             <Image
               src={room.thumbnailUrl}
@@ -77,7 +89,11 @@ export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardP
             </div>
           )}
           <span
-            className={`absolute top-4 left-4 rounded-full px-3 py-1.5 text-label-1 font-bold tracking-[-0.005em] ring-1 ${badge.immediate ? "ring-[#8db2ff]" : "ring-[#c6c9cd]"} ${badge.color}`}
+            className={
+              mapState && badge.immediate
+                ? "absolute top-[15px] left-[15px] rounded-full border-[0.7px] border-[#8db2ff] bg-[linear-gradient(148.32deg,#227dff_26.428%,#144b99_73.572%)] px-3 py-1.5 text-sm leading-[1.5] font-bold tracking-[-0.005em] text-[#fcfcfd]"
+                : `absolute top-4 left-4 rounded-full px-3 py-1.5 text-label-1 font-bold tracking-[-0.005em] ring-1 ${badge.immediate ? "ring-[#8db2ff]" : "ring-[#c6c9cd]"} ${badge.color}`
+            }
           >
             {badge.label}
           </span>
@@ -105,6 +121,7 @@ export function RoomCard({ room, href, priority = false, onNavigate }: RoomCardP
           )}
         </div>
       </Link>
+      {mapState?.selected && mapState.clearButton}
     </li>
   );
 }
