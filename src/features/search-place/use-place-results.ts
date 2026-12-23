@@ -1,9 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
-import { fetchPlaces, type PlaceSearchResult } from "@/domains/place";
+import { fetchPlaces, placeQueryKeys, type PlaceSearchResult } from "@/domains/place";
 import { type DistrictFallback, fetchMapDistricts, roomQueryKeys } from "@/domains/room";
 import { ApiError } from "@/shared/api";
+
+import { cachedPlaces, cachePlaces } from "./place-cache";
 
 function districtKey(value: string) {
   const [province, ...rest] = value.normalize("NFC").trim().split(/\s+/u);
@@ -50,11 +52,15 @@ export function usePlaceResults(initial: string) {
   async function search(value: string, retry = false) {
     request.current?.abort();
     if (!value.trim()) return change(value);
+    if (retry) client.removeQueries({ queryKey: placeQueryKeys.search(value), exact: true });
+    const cached = cachedPlaces(client, value);
+    if (cached) return setState({ ...empty, ...mergeDistricts(cached, []) });
     const { signal } = (request.current = new AbortController());
     setState({ ...empty, loading: true });
     try {
       const result = await fetchPlaces(value, signal);
       if (signal.aborted) return;
+      cachePlaces(client, value, result);
       let districts: DistrictFallback[] = [];
       let notice = "";
       if (result.unavailableSources.includes("region")) {

@@ -25,9 +25,14 @@ export function HostHeader({ guide = false }: { guide?: boolean }) {
           집주인 가이드
         </Link>
         <Link href={ROUTES.intro.host + "#host-faq"}>자주 묻는 질문</Link>
-        <Link className={s.button} onClick={() => setMode("host")} href={href}>
-          집주인 시작하기
-        </Link>
+        <div className={s.headerActions}>
+          <Link className={s.guestMode} onClick={() => setMode("guest")} href={ROUTES.intro.guest}>
+            게스트 모드
+          </Link>
+          <Link className={s.button} onClick={() => setMode("host")} href={href}>
+            집주인 시작하기
+          </Link>
+        </div>
       </nav>
     </header>
   );

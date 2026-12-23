@@ -8,7 +8,6 @@ import { useState, useSyncExternalStore } from "react";
 import type { SearchRegion } from "@/domains/region";
 import { fetchRooms, RoomCard, roomQueryKeys } from "@/domains/room";
 import {
-  buildRoomFilterUrl,
   EMPTY_ROOM_FILTER,
   getRoomRegionFilter,
   type RoomFilter,
@@ -17,6 +16,8 @@ import {
   useRoomFilterRegions,
 } from "@/features/filter-rooms";
 import { ROUTES } from "@/shared/config";
+
+import { guestMapHref } from "../model/map-href";
 
 import s from "./web.module.css";
 
@@ -53,7 +54,7 @@ function ViewAllCard({ href }: { href: string }) {
   );
 }
 
-function PropertyCarousel({ filter }: { filter: RoomFilter }) {
+function PropertyCarousel({ filter, href }: { filter: RoomFilter; href: string }) {
   const count = useSyncExternalStore(subscribeWidth, visibleCount, () => 4);
   const [offset, setOffset] = useState(0);
   const query = useInfiniteQuery({
@@ -72,7 +73,6 @@ function PropertyCarousel({ filter }: { filter: RoomFilter }) {
   const start = Math.min(offset, end);
   const visible = rooms.slice(start, start + count);
   const atEnd = !query.hasNextPage && start === end;
-  const href = buildRoomFilterUrl(filter);
 
   async function next() {
     if (start + step > end && query.hasNextPage) {
@@ -156,6 +156,7 @@ export function GuestProperties() {
   const [region, setRegion] = useState<SearchRegion | null>(null);
   const [expanded, setExpanded] = useState(false);
   const filter = { ...EMPTY_ROOM_FILTER, ...getRoomRegionFilter(region) };
+  const href = guestMapHref(region);
   const options = [null, ...(regions.data ?? [])];
   return (
     <section
@@ -165,15 +166,7 @@ export function GuestProperties() {
     >
       <div className={s.row}>
         <h2 id="guest-properties-title">신규 매물</h2>
-        <Link
-          href={
-            region
-              ? { pathname: ROUTES.roomMap, query: { sido: region.sido, sigungu: region.sigungu } }
-              : ROUTES.roomMap
-          }
-          prefetch={false}
-          className={s.primary}
-        >
+        <Link href={href} prefetch={false} className={s.primary}>
           <Image src="/images/guest-web/explore-map.svg" width={21} height={21} alt="" />
           지도로 보기
         </Link>
@@ -231,7 +224,7 @@ export function GuestProperties() {
           </button>
         </p>
       )}
-      <PropertyCarousel key={serializeRoomFilter(filter)} filter={filter} />
+      <PropertyCarousel href={href} key={serializeRoomFilter(filter)} filter={filter} />
     </section>
   );
 }

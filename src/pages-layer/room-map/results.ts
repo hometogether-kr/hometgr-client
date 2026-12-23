@@ -22,9 +22,12 @@ type Result = {
 };
 const empty: Result = { response: null, loading: false, error: false, unsupported: false };
 
-export function useResults(saved: ReturnType<typeof openMap>["saved"]) {
+export function useResults(
+  saved: ReturnType<typeof openMap>["saved"],
+  initialFilters: RoomMapFilters,
+) {
   const [result, setResult] = useState(empty);
-  const [filters, setFilters] = useState<RoomMapFilters>(saved?.filters ?? {});
+  const [filters, setFilters] = useState<RoomMapFilters>(saved?.filters ?? initialFilters);
   const [selection, select] = useState<Selection>(saved?.selection ?? null);
   const [expanded, expand] = useState(saved?.expanded ?? false);
   const [scrollRequest, requestScroll] = useState(saved?.scrollRequest ?? 0);

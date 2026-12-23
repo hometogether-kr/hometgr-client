@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 import { parseRoomListReturnHref } from "@/features/filter-rooms";
+import { ROUTES } from "@/shared/config";
 import { BackLink } from "@/shared/ui/back-link";
 import { SiteLayout } from "@/widgets/site-layout";
 
@@ -24,7 +25,7 @@ export function ListingNotFoundPage() {
         <p className="text-grayscale-600">
           공개가 중단되었거나 삭제된 매물일 수 있어요. 다른 매물을 확인해 주세요.
         </p>
-        <Suspense fallback={<BackLink href="/rooms">매물 목록 보기</BackLink>}>
+        <Suspense fallback={<BackLink href={ROUTES.roomMap}>지도에서 매물 보기</BackLink>}>
           <ReturnToList />
         </Suspense>
       </section>

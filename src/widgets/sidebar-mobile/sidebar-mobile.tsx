@@ -46,7 +46,7 @@ const MENU: MenuGroup[] = [
     key: "finding",
     label: "방 찾기",
     items: [
-      { label: "매물 보기", href: ROUTES.rooms },
+      { label: "매물 보기", href: ROUTES.roomMap },
       { label: "예약 관리", href: ROUTES.reservations },
       { label: "관심 목록", href: ROUTES.favorites },
     ],

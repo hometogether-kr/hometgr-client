@@ -101,3 +101,25 @@ void test("행정 경계가 없는 지역은 name: 식별자와 단일 매물의
   region.bounds.north = 37.6;
   await assert.rejects(fetchPlaces("덕양구"), { kind: "contract" });
 });
+
+void test("역명에서 일치하는 호선만 분리하고 서로 다른 승강장 좌표와 ID를 유지한다", async (t) => {
+  const station = { type: "subway", regionName: "서울 노원구", latitude: 37.62, longitude: 127.07 };
+  const items = [
+    { ...station, placeId: "a", name: "공릉역 7호선", lines: ["7호선"] },
+    { ...station, placeId: "b", name: "노원역 4호선", lines: ["4호선"] },
+    { ...station, placeId: "c", name: "노원역 7호선", latitude: 37.65, lines: ["7호선"] },
+    { ...station, placeId: "d", name: "서울역 공항철도", lines: ["공항철도", "4호선"] },
+    { ...station, placeId: "e", name: "서울역 1호선", lines: [] },
+  ];
+  t.mock.method(globalThis, "fetch", () =>
+    Promise.resolve(
+      Response.json({ items, partial: false, providerLimited: false, unavailableSources: [] }),
+    ),
+  );
+  const result = await fetchPlaces("역");
+  const names = ["공릉역", "노원역", "노원역", "서울역", "서울역 1호선"];
+  assert.deepEqual(
+    result.items,
+    items.map((item, i) => ({ ...item, name: names[i] })),
+  );
+});

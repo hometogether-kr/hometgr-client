@@ -4,19 +4,18 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import type { Place } from "@/domains/place";
 import type { DistrictFallback, MapViewport, Point } from "@/domains/room";
 import { RoomMapFilters } from "@/features/filter-room-map";
-import { PlaceSearch } from "@/features/search-place";
+import { PlaceSearch, usePlaceResults } from "@/features/search-place";
 import { getKakaoMapJavaScriptKey, ROUTES } from "@/shared/config";
 import { type MoveRequest, resolveRegionCenter, RoomMapCanvas } from "@/widgets/room-map-canvas";
 import { RoomMapResults } from "@/widgets/room-map-results";
 
 import { useResults } from "./results";
-import { usePlaceResults } from "./search";
 import { openMap, saveMap } from "./session";
 
 import styles from "./map.module.css";
 
 type Session = ReturnType<typeof openMap>;
-type Region = Extract<Place, { type: "region" }> | DistrictFallback;
+type Region = { type: "region"; fullName: string } | DistrictFallback;
 const javaScriptKey = getKakaoMapJavaScriptKey() ?? "";
 
 export function RoomMapPage() {
@@ -27,18 +26,26 @@ export function RoomMapPage() {
   }, []);
   return session ? <Explorer key={session.id} session={session} /> : null;
 }
-function Explorer({ session: { home, saved, id, href } }: { session: Session }) {
-  const { container, ...map } = useResults(saved);
-  const search = usePlaceResults(saved?.keyword ?? home?.label ?? "");
-  const [place, setPlace] = useState(saved?.place ?? "");
+function Explorer({
+  session: { region, landmark, initialFilters, saved, id, href },
+}: {
+  session: Session;
+}) {
+  const { container, ...map } = useResults(saved, initialFilters);
+  const search = usePlaceResults(saved?.keyword ?? region?.fullName ?? landmark?.label ?? "");
+  const [place, setPlace] = useState(saved?.place ?? landmark?.label ?? "");
   const [failed, setFailed] = useState<Region | null>(null);
   const [sdkError, setSdkError] = useState(false);
   const [move, setMove] = useState<MoveRequest | null>(
-    saved ? { requestId: 0, center: saved.center, level: saved.level } : null,
+    saved
+      ? { requestId: 0, center: saved.center, level: saved.level }
+      : landmark
+        ? { requestId: 0, center: landmark.center, level: 5 }
+        : null,
   );
-  const [ready, setReady] = useState(!home);
+  const [ready, setReady] = useState(!region);
   const serial = useRef(0);
-  const origin = useRef<Point | undefined>(undefined);
+  const origin = useRef<Point | undefined>(landmark?.center);
   const geo = useRef<AbortController | null>(null);
   function moveTo(center: Point, level: number, label: string) {
     map.invalidate();
@@ -66,19 +73,13 @@ function Explorer({ session: { home, saved, id, href } }: { session: Session }) 
   const openHome = useEffectEvent(resolve);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      if (home)
-        void openHome({
-          type: "districtFallback",
-          sido: home.sidoName,
-          sigungu: home.name,
-          label: home.label,
-        });
+      if (region) void openHome(region);
     });
     return () => {
       cancelAnimationFrame(frame);
       geo.current?.abort();
     };
-  }, [home]);
+  }, [region]);
   function choose(candidate: Place | DistrictFallback) {
     map.clear();
     geo.current?.abort();

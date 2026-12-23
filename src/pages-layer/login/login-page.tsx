@@ -34,7 +34,7 @@ export function LoginPage({ onKakaoLogin, onExplore }: LoginPageProps) {
           <Link className="p-2.5 text-primary-500" href={homeHref}>
             서비스 소개
           </Link>
-          <Link className="p-2.5" href={ROUTES.rooms}>
+          <Link className="p-2.5" href={ROUTES.roomMap}>
             방 찾기
           </Link>
           <a href="#kakao-login" className="ml-auto p-2.5">

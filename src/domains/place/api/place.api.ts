@@ -23,6 +23,12 @@ export const placeQueryKeys = {
   search: (keyword: string) => ["place", "search", normalizeKeyword(keyword)] as const,
 };
 
+// 공급처가 단일 노선 역명 뒤에 붙인 호선만 제거한다. 동명 역의 ID와 좌표는 유지한다.
+function stationName(name: string, lines: string[]) {
+  const suffix = lines.find((line) => name.endsWith("역 " + line));
+  return suffix ? name.slice(0, -(suffix.length + 1)) : name;
+}
+
 export async function fetchPlaces(
   keyword: string,
   signal?: AbortSignal,
@@ -48,7 +54,8 @@ export async function fetchPlaces(
     items: response.items.map((item): Place => {
       if (item.type !== "subway") return item;
       if (item.lines === undefined) return { ...item, lines: [], linesUnavailable: true };
-      return { ...item, lines: [...new Set(item.lines)] };
+      const lines = [...new Set(item.lines)];
+      return { ...item, name: stationName(item.name, lines), lines };
     }),
   };
 }
