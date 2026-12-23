@@ -31,5 +31,6 @@ export async function getRoomDetail(roomId: string): Promise<RoomDetail | null> 
   }
 
   const dto = publicRoomDetailSchema.parse(await response.json());
-  return toRoomDetail(dto);
+  // 구버전 응답의 집주인 정보도 공개 상세의 클라이언트 props에 전달하지 않는다.
+  return toRoomDetail({ ...dto, host: null });
 }

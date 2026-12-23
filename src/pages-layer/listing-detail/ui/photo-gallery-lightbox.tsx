@@ -22,8 +22,7 @@ export interface PhotoGalleryLightboxProps {
  * 사진 갤러리 라이트박스 (Figma: node 1222:47966)
  *
  * 큰 이미지 + 이전/다음 화살표 + 하단 썸네일 스트립. 현재 보고 있는 사진 인덱스는
- * 부모(회원 갤러리)가 소유하며, 이 컴포넌트는 그대로 반영만 합니다. 회원만
- * 매물 사진 전체를 열람할 수 있어 회원 갤러리에서만 엽니다.
+ * 부모 갤러리가 소유하며 로그인 여부와 관계없이 공개 사진을 표시합니다.
  */
 export function PhotoGalleryLightbox({
   open,

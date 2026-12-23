@@ -8,10 +8,7 @@ import {
   ROOM_CAPACITY_LABEL,
 } from "@/domains/listing-draft";
 
-import {
-  GUEST_LOCATION_DISCLOSURE,
-  MEMBER_LOCATION_DISCLOSURE,
-} from "../model/location-disclosure";
+import { MEMBER_LOCATION_DISCLOSURE } from "../model/location-disclosure";
 import type { RoomDetail, RoomHost, RoomPhoto } from "../model/room";
 import type {
   LegacyFullDetailDto,
@@ -25,14 +22,21 @@ import type {
 
 const SQUARE_METERS_PER_PYEONG = 3.3058;
 
-function pad2(value: number): string {
-  return String(value).padStart(2, "0");
-}
+const seoulDay = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
-function formatDate(isoDate: string): string | null {
-  const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return null;
-  return `${date.getFullYear()}.${pad2(date.getMonth() + 1)}.${pad2(date.getDate())}`;
+function toPublicLocation(
+  location: LegacyFullDetailDto | RegistrationFullDetailDto["data"]["location"],
+) {
+  const { latitude, longitude, buildingAddress } = location;
+  return {
+    coordinates: latitude != null && longitude != null ? { latitude, longitude } : null,
+    buildingAddress: buildingAddress || null,
+  };
 }
 
 function toHost(host: PublicHostDto): RoomHost {
@@ -52,28 +56,25 @@ function toPhotos(media: readonly PublicMediaDto[], alt: string): RoomPhoto[] {
     .map((item) => ({ id: item.id, url: item.readUrl, alt }));
 }
 
-/** 오늘 이전/당일이면 "즉시 입주 가능", 아니면 날짜를 그대로 안내한다 */
-function toMoveInLabel(moveInAvailableAt: string): string {
-  const date = new Date(moveInAvailableAt);
-  if (Number.isNaN(date.getTime())) return "입주 가능일 확인 필요";
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  if (date.getTime() <= today.getTime()) return "즉시 입주 가능";
-
-  return `${formatDate(moveInAvailableAt)}부터 입주 가능`;
-}
-
-function toLegacyMoveInLabel(
-  availableFrom: string | null | undefined,
-  availabilityStatus: "immediate" | "occupied" | "scheduled" | null | undefined,
-): string {
-  if (availabilityStatus === "immediate") return "즉시 입주 가능";
-  if (availableFrom) {
-    const formatted = formatDate(availableFrom);
-    if (formatted) return `${formatted}부터 입주 가능`;
+// null은 계약 일정이 미정인 상태이며, 구버전 응답의 키 누락과 구별한다.
+function toMoveInLabel(dto: LegacyFullDetailDto | RegistrationFullDetailDto): string {
+  let value = dto.effectiveAvailableFrom;
+  if (value === undefined) {
+    if (dto.registrationContractVersion === 2) {
+      value = dto.data.pricing.moveInAvailableAt;
+    } else {
+      if (dto.availabilityStatus === "immediate") return "즉시 입주 가능";
+      if (dto.availabilityStatus === "occupied") return "현재 입주 불가";
+      value = dto.availableFrom;
+    }
   }
-  return "입주 가능일 확인 필요";
+  if (!value) return "일정 확인 중";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "일정 확인 중";
+  const day = seoulDay.format(date);
+  return day <= seoulDay.format(new Date())
+    ? "즉시 입주 가능"
+    : day.replaceAll("-", ".") + "부터 입주 가능";
 }
 
 /* 비회원 미리보기 — 서버의 제목·부제목을 보존하고 지역·가격·대표사진을 매핑한다. */
@@ -84,12 +85,12 @@ function toLegacyPreviewDetail(dto: LegacyPreviewDetailDto): RoomDetail {
 
   return {
     id: preview.roomId,
-    viewerAccess: "guest",
+    viewerAccess: dto.viewerAccess,
     title: preview.title?.trim() || locationSummary || "매물 정보",
     subtitle: preview.subtitle?.trim() || null,
     addressRegion: preview.addressRegion,
     buildingAddress: null,
-    addressDisclosureNote: GUEST_LOCATION_DISCLOSURE,
+    addressDisclosureNote: "상세 위치 정보가 제공되지 않았어요",
     locationSummary,
     price: {
       depositKrw: preview.pricing.depositKrw,
@@ -105,7 +106,7 @@ function toLegacyPreviewDetail(dto: LegacyPreviewDetailDto): RoomDetail {
     amenities: [],
     photos: preview.representativeMedia ? toPhotos([preview.representativeMedia], "매물 사진") : [],
     photoCount: dto.mediaCount,
-    locationNote: GUEST_LOCATION_DISCLOSURE,
+    locationNote: "상세 위치 정보가 제공되지 않았어요",
     host: toHost(dto.host),
     latestReservation: dto.latestReservation,
     canRequestVisit: dto.canRequestVisit,
@@ -118,12 +119,12 @@ function toRegistrationPreviewDetail(dto: RegistrationPreviewDetailDto): RoomDet
 
   return {
     id: preview.roomId,
-    viewerAccess: "guest",
+    viewerAccess: dto.viewerAccess,
     title: preview.title?.trim() || locationSummary || "매물 정보",
     subtitle: preview.subtitle?.trim() || null,
     addressRegion: preview.addressRegion,
     buildingAddress: null,
-    addressDisclosureNote: GUEST_LOCATION_DISCLOSURE,
+    addressDisclosureNote: "상세 위치 정보가 제공되지 않았어요",
     locationSummary,
     price: {
       depositKrw: preview.pricing.depositKrw,
@@ -139,14 +140,14 @@ function toRegistrationPreviewDetail(dto: RegistrationPreviewDetailDto): RoomDet
     amenities: [],
     photos: preview.representativeMedia ? toPhotos([preview.representativeMedia], "매물 사진") : [],
     photoCount: dto.mediaCount,
-    locationNote: GUEST_LOCATION_DISCLOSURE,
+    locationNote: "상세 위치 정보가 제공되지 않았어요",
     host: toHost(dto.host),
     latestReservation: dto.latestReservation,
     canRequestVisit: dto.canRequestVisit,
   };
 }
 
-/* 회원 전체 상세 */
+/* 공개 전체 상세 */
 
 function toLegacyFullDetail(dto: LegacyFullDetailDto): RoomDetail {
   const locationSummary = dto.addressRegion ?? "";
@@ -158,11 +159,11 @@ function toLegacyFullDetail(dto: LegacyFullDetailDto): RoomDetail {
 
   return {
     id: dto.id,
-    viewerAccess: "member",
+    viewerAccess: dto.viewerAccess,
     title,
     subtitle: dto.subtitle?.trim() || null,
     addressRegion: dto.addressRegion ?? null,
-    buildingAddress: dto.buildingAddress || null,
+    ...toPublicLocation(dto),
     addressDisclosureNote: MEMBER_LOCATION_DISCLOSURE,
     locationSummary,
     price: {
@@ -174,7 +175,8 @@ function toLegacyFullDetail(dto: LegacyFullDetailDto): RoomDetail {
     buildingTypeLabel: "확인 필요",
     roomSizeLabel: areaPyeong != null ? `${areaPyeong}평` : "확인 필요",
     floor: dto.floor ?? undefined,
-    moveInLabel: toLegacyMoveInLabel(dto.availableFrom, dto.availabilityStatus),
+    minStayMonths: dto.minStayMonths ?? undefined,
+    moveInLabel: toMoveInLabel(dto),
     parkingLabel: "확인 필요",
     petPolicyLabel: "확인 필요",
     description: dto.description ?? "",
@@ -215,11 +217,11 @@ function toRegistrationFullDetail(dto: RegistrationFullDetailDto): RoomDetail {
 
   return {
     id: dto.roomId,
-    viewerAccess: "member",
+    viewerAccess: dto.viewerAccess,
     title,
     subtitle: dto.subtitle?.trim() || null,
     addressRegion: location.addressRegion ?? null,
-    buildingAddress: location.buildingAddress || null,
+    ...toPublicLocation(location),
     addressDisclosureNote: MEMBER_LOCATION_DISCLOSURE,
     locationSummary,
     price: {
@@ -234,7 +236,7 @@ function toRegistrationFullDetail(dto: RegistrationFullDetailDto): RoomDetail {
     minStayMonths: pricing.minStayMonths,
     // v2 등록 플로우는 층수를 입력받지 않는다 — floor는 항상 비어 있다.
     floor: undefined,
-    moveInLabel: toMoveInLabel(pricing.moveInAvailableAt),
+    moveInLabel: toMoveInLabel(dto),
     parkingLabel,
     petPolicyLabel: preferences.petAllowed ? "가능" : "불가",
     description: descriptions.roomDescription ?? "",

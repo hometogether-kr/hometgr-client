@@ -22,7 +22,7 @@ interface Stat {
 
 function StatTile({ label, value }: Stat) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 rounded-xl bg-grayscale-50 py-7">
+    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-3 rounded-xl bg-grayscale-50 px-2 py-7 text-center [overflow-wrap:anywhere]">
       <p className="text-headline-1 font-medium text-grayscale-500">{label}</p>
       <p className="text-heading-1 font-semibold text-grayscale-800">{value}</p>
     </div>
@@ -30,7 +30,7 @@ function StatTile({ label, value }: Stat) {
 }
 
 /**
- * 가격 및 계약 조건 — 회원 (Figma: node 1222:45322)
+ * 공개 가격 및 계약 조건 (Figma: node 1222:45322)
  *
  * 매물 형태 · 방 크기 · (있으면) 해당 층 · 관리비를 통계 타일로 보여줍니다.
  * 신규 등록 매물은 정확한 층수를 입력받지 않아 `floor`가 없을 수 있습니다.
