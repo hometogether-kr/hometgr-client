@@ -17,6 +17,7 @@ export function StudentCheck() {
               <div className="absolute inset-0 overflow-hidden rounded-[10.5px]">
                 <Image
                   alt=""
+                  unoptimized
                   src="/images/host-web/student.png"
                   width={640}
                   height={640}
@@ -73,6 +74,7 @@ export function HouseRules() {
           <div className="absolute inset-0 overflow-hidden rounded-[32px]">
             <Image
               alt=""
+              unoptimized
               src="/images/host-web/student.png"
               width={640}
               height={640}
@@ -203,6 +205,7 @@ export function Mediation() {
         <div className="absolute top-[51px] left-[51px] size-[148px]">
           <Image
             alt=""
+            unoptimized
             src="/images/host-web/manager.png"
             width={300}
             height={300}
@@ -234,6 +237,7 @@ export function Mediation() {
           <div className="absolute inset-[-10.42%_-18.75%_-27.08%_-18.75%]">
             <Image
               alt=""
+              unoptimized
               src="/images/host-web/owner.png"
               width={300}
               height={300}
@@ -245,6 +249,7 @@ export function Mediation() {
           <div className="absolute inset-[-10.42%_-18.75%_-27.08%_-18.75%]">
             <Image
               alt=""
+              unoptimized
               src="/images/host-web/guest.png"
               width={300}
               height={300}
@@ -292,6 +297,7 @@ export function Receipt() {
         <div className="absolute inset-0 overflow-hidden rounded-[32px]">
           <Image
             alt=""
+            unoptimized
             src="/images/host-web/student.png"
             width={640}
             height={640}
@@ -341,6 +347,7 @@ export function Receipt() {
         <div className="absolute top-[127.5px] left-[34px] size-[15px]">
           <Image
             alt=""
+            unoptimized
             src="/images/host-web/confetti-left.png"
             width={300}
             height={300}
@@ -350,6 +357,7 @@ export function Receipt() {
         <div className="absolute top-[127.5px] left-[201px] size-[15px]">
           <Image
             alt=""
+            unoptimized
             src="/images/host-web/confetti-right.png"
             width={300}
             height={300}

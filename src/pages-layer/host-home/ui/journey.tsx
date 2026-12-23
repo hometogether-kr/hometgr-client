@@ -96,7 +96,7 @@ export function Journey({ guide = false }: { guide?: boolean }) {
           dragStart.current = null;
         }}
       >
-        <JourneyPreview index={step} />
+        <JourneyPreview index={step} unoptimized={!guide} />
       </div>
     </section>
   );

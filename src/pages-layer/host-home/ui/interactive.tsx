@@ -33,7 +33,7 @@ export function Film({ news = false }: { news?: boolean }) {
         <button aria-label={title + " 재생"} onClick={() => play(true)}>
           <Image
             fill
-            sizes="(max-width:840px) 90vw,800px"
+            unoptimized
             src={"/images/host-web/" + (news ? "news" : "process") + ".png"}
             alt=""
           />
