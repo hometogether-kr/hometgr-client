@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { getRoomFilterIssues, parseRoomFilter } from "@/features/filter-rooms";
+import { buildRoomFilterUrl, getRoomFilterIssues, parseRoomFilter } from "@/features/filter-rooms";
 import { getRoomPreviewOptions } from "@/features/preview-rooms";
 import { RoomsPage } from "@/pages-layer/rooms";
 
@@ -20,11 +21,14 @@ export default async function Page({
 }) {
   const params = await searchParams;
   const filter = parseRoomFilter(params);
+  // 명시적인 로컬 모의 목록만 유지하고, 기존 공개 링크는 지도로 통합한다.
+  const previewOptions = getRoomPreviewOptions(params);
+  if (!previewOptions) redirect(buildRoomFilterUrl(filter));
   return (
     <RoomsPage
       filter={filter}
       issues={getRoomFilterIssues(params, filter)}
-      previewOptions={getRoomPreviewOptions(params)}
+      previewOptions={previewOptions}
     />
   );
 }

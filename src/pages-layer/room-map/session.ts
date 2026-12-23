@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { getSelectedRegion } from "@/domains/region";
 import { GENDER_PREFERENCES, ROOM_TYPES, type RoomMapFilters } from "@/domains/room";
+import { parseRoomFilter } from "@/features/filter-rooms";
+import { readMapTarget } from "@/features/search-place";
 import { ROUTES } from "@/shared/config";
 import type { Selection } from "@/widgets/room-map-canvas";
 
@@ -61,7 +63,13 @@ export function openMap() {
   const params = url.searchParams;
   const token = z.uuid().safeParse(params.get("view"));
   const id = token.success ? token.data : crypto.randomUUID();
-  const home = getSelectedRegion(params.get("sido"), params.get("sigungu"));
+  const filter = parseRoomFilter(Object.fromEntries(params));
+  const initialFilters: RoomMapFilters = {
+    ...(filter.moveInDate && { availableFrom: filter.moveInDate }),
+    ...(filter.gender && { preferredGender: filter.gender }),
+    ...(filter.roomTypes.length && { buildingTypes: filter.roomTypes }),
+  };
+  const home = getSelectedRegion(filter.sido, filter.sigungu);
   params.set("view", id);
   if (!token.success) history.replaceState(null, "", url);
   const href = ROUTES.roomMap + "?view=" + id;
@@ -73,5 +81,13 @@ export function openMap() {
   }
   const data = snapshot.safeParse(raw);
   const saved = data.success && Date.now() - data.data.savedAt < lifetime ? data.data : null;
-  return { id, href, saved, home: saved ? null : home };
+  const target = saved ? null : readMapTarget(params);
+  const region =
+    target?.type === "region"
+      ? target
+      : !saved && !target && home
+        ? { type: "region" as const, fullName: home.label }
+        : null;
+  const landmark = target?.type === "landmark" ? target : null;
+  return { id, href, saved, region, landmark, initialFilters };
 }

@@ -57,7 +57,7 @@ export function ReservationSubmission({
           </div>
         </section>
         <div className="mx-auto grid w-full max-w-[672px] gap-3 pt-3 sm:grid-cols-2 md:pt-7">
-          <Link href={ROUTES.rooms} className={footerLink + " bg-primary-100 text-primary-600"}>
+          <Link href={ROUTES.roomMap} className={footerLink + " bg-primary-100 text-primary-600"}>
             다른 매물 둘러보기
           </Link>
           <Link

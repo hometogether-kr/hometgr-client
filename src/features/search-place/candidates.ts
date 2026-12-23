@@ -15,6 +15,28 @@ export function label(place: Candidate) {
       return place.name;
   }
 }
+// 공급처가 환승역을 노선별 장소로 나눠 줄 수 있다. 대표 위치와 노선 순서는 응답 순서를 따른다.
+function mergeTransfers(items: Place[]) {
+  const stations = new Map<string, Extract<Place, { type: "subway" }>>();
+  const merged: Place[] = [];
+  for (const item of items) {
+    if (item.type !== "subway" || !item.lines.length) {
+      merged.push(item);
+      continue;
+    }
+    const key = JSON.stringify([normalize(item.regionName), normalize(item.name)]);
+    const first = stations.get(key);
+    if (first) {
+      first.lines = [...new Set([...first.lines, ...item.lines])];
+    } else {
+      const station = { ...item };
+      stations.set(key, station);
+      merged.push(station);
+    }
+  }
+  return merged;
+}
+
 export function groupsFor(
   value: string,
   result: PlaceSearchResult | null,
@@ -26,7 +48,7 @@ export function groupsFor(
     subway: Candidate[] = [],
     region: Candidate[] = [],
     exact: Candidate[] = [];
-  for (const item of [...(result?.items ?? []), ...districts]) {
+  for (const item of [...mergeTransfers(result?.items ?? []), ...districts]) {
     if (item.type === "region" || item.type === "districtFallback") {
       const names = (
         item.type === "region"
@@ -35,7 +57,11 @@ export function groupsFor(
       ).map(normalize);
       if (names.includes(query)) exact.push(item);
       if (names.some((name) => name.includes(query))) region.push(item);
-    } else if (normalize(item.name).includes(query)) {
+    } else if (
+      normalize(item.name).includes(query) ||
+      (item.type === "subway" &&
+        item.lines.some((line) => normalize(item.name + line).includes(query)))
+    ) {
       // 지역 공급 장애 중 '노원구'를 '노원구청역' 등으로 대체하지 않는다.
       if (
         result?.unavailableSources.includes("region") &&

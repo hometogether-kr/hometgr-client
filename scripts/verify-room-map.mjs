@@ -69,7 +69,7 @@ test("지도 이동, 보완 검색, 핀 선택, 로딩 중 스크롤, 복원", a
                 {
                   type: "subway",
                   placeId: "test",
-                  name: "공릉역",
+                  name: "공릉역 7호선",
                   regionName: "서울",
                   latitude: 37.62,
                   longitude: 127.07,
@@ -197,9 +197,14 @@ test("지도 이동, 보완 검색, 핀 선택, 로딩 중 스크롤, 복원", a
   await p.getByText(/일시적으로/).waitFor();
   assert.equal(districts, 1);
   await search.fill("공릉");
-  await p.getByText("7호선", { exact: true }).first().waitFor();
+  const badge = p.getByRole("dialog", { name: "장소 검색 목록" }).getByText("7", { exact: true });
+  await badge.waitFor();
+  const box = await badge.boundingBox();
+  assert.equal(box?.width, 22);
+  assert.equal(box.height, 22);
   await search.press("ArrowDown");
   await search.press("Enter");
+  assert.equal(await search.inputValue(), "공릉역");
   await p.waitForFunction(() => window.testMap.getLevel() === 5);
   await wait(250);
   assert.equal(maps.length, 2);

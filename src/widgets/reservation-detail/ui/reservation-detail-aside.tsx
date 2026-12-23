@@ -56,7 +56,7 @@ export function ReservationDetailAside({
           {title}
         </h2>
         <Link
-          href={ROUTES.rooms}
+          href={ROUTES.roomMap}
           className="flex h-11 items-center justify-center rounded-xl bg-primary-500 px-4 text-label-1 font-semibold text-white hover:opacity-80"
         >
           다른 매물 찾아보기

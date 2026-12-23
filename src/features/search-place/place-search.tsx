@@ -7,6 +7,7 @@ import type { DistrictFallback } from "@/domains/room";
 
 import { type Candidate, groupsFor, highlightedParts, label } from "./candidates";
 import { readRecent, remember, saveRecent } from "./history";
+import { SubwayBadge } from "./subway-badge";
 
 import styles from "./search.module.css";
 
@@ -20,20 +21,15 @@ export interface PlaceSearchProps {
   onSearch: (value: string) => void;
   onSelect: (place: Place | DistrictFallback) => void;
   onRetry: () => void;
+  onEmptySearch?: () => void;
+  centered?: boolean;
 }
-const colors = new Map(
-  Object.entries({
-    "1호선": "#0052a4",
-    "2호선": "#00a84d",
-    "4호선": "#00a4e3",
-    경의중앙선: "#77c4a3",
-    수인분당선: "#fabe00",
-    공항철도: "#0090d2",
-    "GTX-A": "#9a6292",
-    신림선: "#6789ca",
-  }),
-);
 const sourceLabels = { university: "대학교", subway: "지하철역", region: "지역" };
+function accessibleLabel(place: Candidate) {
+  return place.type === "subway" && place.lines.length
+    ? place.name + ", " + place.lines.join(", ")
+    : label(place);
+}
 function Highlight({ text, keyword }: { text: string; keyword: string }) {
   const [before, match, after] = highlightedParts(text, keyword);
   return (
@@ -55,6 +51,8 @@ export function PlaceSearch({
   onSearch,
   onSelect,
   onRetry,
+  onEmptySearch,
+  centered = false,
 }: PlaceSearchProps) {
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
@@ -107,7 +105,14 @@ export function PlaceSearch({
       }, 300);
   }
   function submit(value: string) {
-    if (composing.current || !value.trim()) return;
+    if (composing.current) return;
+    if (!value.trim()) {
+      if (onEmptySearch) {
+        close();
+        onEmptySearch();
+      } else input.current?.focus();
+      return;
+    }
     cancel();
     input.current?.focus();
     setOpen(true);
@@ -117,7 +122,7 @@ export function PlaceSearch({
   }
   function select(place: Candidate) {
     cancel();
-    setRecent(remember(term));
+    setRecent(remember(label(place)));
     close(true);
     onSelect(place);
   }
@@ -132,13 +137,13 @@ export function PlaceSearch({
       if (!anchor || !menu) return;
       const rect = anchor.getBoundingClientRect();
       const width = Math.min(1035, (viewport?.width ?? window.innerWidth) - 16);
+      const left = centered ? rect.left + (rect.width - width) / 2 : rect.left;
       const top = Math.max(rect.bottom + 8, (viewport?.offsetTop ?? 0) + 8);
       const bottom = (viewport?.height ?? window.innerHeight) + (viewport?.offsetTop ?? 0);
       Object.assign(menu.style, {
         top: top + "px",
         left:
-          Math.max(8, Math.min(rect.left, (viewport?.width ?? window.innerWidth) - width - 8)) +
-          "px",
+          Math.max(8, Math.min(left, (viewport?.width ?? window.innerWidth) - width - 8)) + "px",
         width: width + "px",
         maxHeight: "max(0px, calc(" + (bottom - top - 8) + "px - env(safe-area-inset-bottom)))",
       });
@@ -147,22 +152,33 @@ export function PlaceSearch({
       if (e.target instanceof Node && !anchor?.contains(e.target) && !menu?.contains(e.target))
         close();
     }
-    position();
-    window.addEventListener("resize", position);
+    function fitPanel() {
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      const visibleTop = viewport?.offsetTop ?? 0;
+      const available = visibleTop + (viewport?.height ?? window.innerHeight) - rect.bottom;
+      // 홈 중앙 검색창이 모바일 키보드와 맞닿으면 고정 헤더 아래로 올린다.
+      if (centered && available < 260 && rect.top > visibleTop + 64) {
+        window.scrollBy({ top: rect.top - visibleTop - 64, behavior: "instant" });
+      }
+      position();
+    }
+    fitPanel();
+    window.addEventListener("resize", fitPanel);
     window.addEventListener("scroll", position, true);
-    viewport?.addEventListener("resize", position);
+    viewport?.addEventListener("resize", fitPanel);
     viewport?.addEventListener("scroll", position);
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("focusin", outside, true);
     return () => {
-      window.removeEventListener("resize", position);
+      window.removeEventListener("resize", fitPanel);
       window.removeEventListener("scroll", position, true);
-      viewport?.removeEventListener("resize", position);
+      viewport?.removeEventListener("resize", fitPanel);
       viewport?.removeEventListener("scroll", position);
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("focusin", outside, true);
     };
-  }, [open]);
+  }, [open, centered]);
   function keyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.nativeEvent.isComposing || composing.current || e.keyCode === 229) return;
     if (e.key === "Escape" && open) {
@@ -209,7 +225,7 @@ export function PlaceSearch({
           type="button"
           className={styles.search + " size-9 shrink-0 sm:size-10"}
           aria-label="검색"
-          onClick={() => (term ? submit(term) : input.current?.focus())}
+          onClick={() => submit(term)}
         />
         <input
           ref={input}
@@ -347,7 +363,7 @@ export function PlaceSearch({
                     )}
                     {limited && <p>검색 제공처에서 일부 결과만 전달했어요.</p>}
                     {result && !partial && !limited && !places.length && (
-                      <p className="sr-only">검색 결과 없음</p>
+                      <p>검색 결과가 없어요. 다른 검색어를 입력해 주세요.</p>
                     )}
                   </>
                 ))}
@@ -357,7 +373,7 @@ export function PlaceSearch({
                 </button>
               )}
               <span className="sr-only">
-                {active >= 0 && (places[active] ? label(places[active]) : recent[active])}
+                {active >= 0 && (places[active] ? accessibleLabel(places[active]) : recent[active])}
               </span>
             </div>
             {groups.length > 0 && (
@@ -376,6 +392,7 @@ export function PlaceSearch({
                           key={index}
                           id={id + "-" + index}
                           data-active={index === active}
+                          aria-label={accessibleLabel(place)}
                           onClick={() => select(place)}
                           className="flex min-h-11 w-full flex-col justify-center gap-2 rounded-lg px-2 py-[11px] text-left leading-[22px] [overflow-wrap:anywhere] has-[span.flex]:py-4"
                         >
@@ -384,14 +401,8 @@ export function PlaceSearch({
                           </span>
                           {place.type === "subway" && place.lines.length > 0 && (
                             <span className="flex max-w-full flex-wrap gap-1">
-                              {[...new Set(place.lines)].map((line) => (
-                                <span
-                                  key={line}
-                                  style={{ backgroundColor: colors.get(line) ?? "#586477" }}
-                                  className="min-h-[22px] max-w-full rounded-full px-2 text-xs leading-[22px] font-bold text-white"
-                                >
-                                  {line}
-                                </span>
+                              {place.lines.map((line) => (
+                                <SubwayBadge key={line} line={line} />
                               ))}
                             </span>
                           )}
