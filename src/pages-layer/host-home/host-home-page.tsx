@@ -76,6 +76,7 @@ export function HostHomePage() {
               <article key={name}>
                 <Image
                   loading={i === 0 ? "eager" : "lazy"}
+                  unoptimized
                   src={"/images/host-web/story" + (i + 1) + ".png"}
                   width={376}
                   height={258}

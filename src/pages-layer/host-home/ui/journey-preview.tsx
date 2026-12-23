@@ -1,14 +1,16 @@
 import Image from "next/image";
 // Each scene follows the 620 × 544 design. Container units keep the illustration independent of the viewport.
 const previews = [Upload, Neighborhood, Applicant, Visit, Contract, Settlement];
-export function JourneyPreview({ index }: { index: number }) {
+type PreviewImageProps = { unoptimized: boolean };
+
+export function JourneyPreview({ index, unoptimized }: { index: number } & PreviewImageProps) {
   const Scene = previews[index];
   return (
     <div
       aria-hidden="true"
       className="[container-type:inline-size] mx-auto w-full max-w-[620px] tracking-normal"
     >
-      <Scene />
+      <Scene unoptimized={unoptimized} />
     </div>
   );
 }
@@ -184,7 +186,7 @@ function Settlement() {
     </div>
   );
 }
-function Contract() {
+function Contract({ unoptimized }: PreviewImageProps) {
   return (
     <div className="relative flex h-[87.742cqw] w-[100cqw] flex-col items-center rounded-[3.548cqw] border border-[#e6ebf3] bg-[#f6f9fc] shadow-[0cqw_0.323cqw_0.806cqw_#13294e0a,0cqw_3.226cqw_5cqw_#13294e21]">
       <Menu />
@@ -193,6 +195,7 @@ function Contract() {
           <div className="relative h-[24.194cqw] w-[28.387cqw] shrink-0">
             <Image
               alt=""
+              unoptimized={unoptimized}
               src="/images/host-web/celebrate.png"
               width={300}
               height={300}
@@ -301,7 +304,7 @@ function Visit() {
     </div>
   );
 }
-function Applicant() {
+function Applicant({ unoptimized }: PreviewImageProps) {
   return (
     <div className="relative flex h-[87.742cqw] w-[100cqw] flex-col items-center rounded-[3.548cqw] border border-[#e6ebf3] bg-[#f6f9fc] shadow-[0cqw_0.323cqw_0.806cqw_#13294e0a,0cqw_3.226cqw_5cqw_#13294e21]">
       <Menu />
@@ -350,6 +353,7 @@ function Applicant() {
             <div className="absolute inset-0 overflow-hidden">
               <Image
                 alt=""
+                unoptimized={unoptimized}
                 src="/images/host-web/candidate.png"
                 width={758}
                 height={623}
@@ -378,7 +382,7 @@ function Applicant() {
     </div>
   );
 }
-function Neighborhood() {
+function Neighborhood({ unoptimized }: PreviewImageProps) {
   return (
     <div className="relative flex h-[87.742cqw] w-[100cqw] flex-col items-center rounded-[3.548cqw] border border-[#e6ebf3] bg-white shadow-[0cqw_0.323cqw_0.806cqw_#13294e0a,0cqw_3.226cqw_5cqw_#13294e21]">
       <Menu />
@@ -406,6 +410,7 @@ function Neighborhood() {
             <div key={i} className="flex flex-col gap-[0.806cqw]">
               <Image
                 alt=""
+                unoptimized={unoptimized}
                 src={"/images/host-web/room" + (i + 1) + ".png"}
                 width={176}
                 height={143}
@@ -421,7 +426,7 @@ function Neighborhood() {
     </div>
   );
 }
-function Upload() {
+function Upload({ unoptimized }: PreviewImageProps) {
   return (
     <div className="relative flex h-[87.742cqw] w-[100cqw] flex-col items-center rounded-[3.548cqw] border border-[#e6ebf3] bg-white shadow-[0cqw_0.323cqw_0.806cqw_#13294e0a,0cqw_3.226cqw_5cqw_#13294e21]">
       <Menu />
@@ -475,6 +480,7 @@ function Upload() {
             <div className="relative size-[24.194cqw] shrink-0 rounded-[2.097cqw]">
               <Image
                 alt=""
+                unoptimized={unoptimized}
                 src="/images/host-web/bedroom.png"
                 width={300}
                 height={300}
@@ -491,6 +497,7 @@ function Upload() {
             <div className="relative size-[24.194cqw] shrink-0 rounded-[2.097cqw]">
               <Image
                 alt=""
+                unoptimized={unoptimized}
                 src="/images/host-web/living.png"
                 width={300}
                 height={300}
@@ -513,6 +520,7 @@ function Upload() {
             <div className="relative size-[24.194cqw] shrink-0 rounded-[2.097cqw]">
               <Image
                 alt=""
+                unoptimized={unoptimized}
                 src="/images/host-web/kitchen.png"
                 width={300}
                 height={300}
