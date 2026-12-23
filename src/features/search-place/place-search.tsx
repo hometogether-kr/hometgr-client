@@ -1,4 +1,5 @@
 "use client";
+import { useQueryClient } from "@tanstack/react-query";
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -7,6 +8,7 @@ import type { DistrictFallback } from "@/domains/room";
 
 import { type Candidate, groupsFor, highlightedParts, label } from "./candidates";
 import { readRecent, remember, saveRecent } from "./history";
+import { cachedPlaces } from "./place-cache";
 import { SubwayBadge } from "./subway-badge";
 
 import styles from "./search.module.css";
@@ -54,6 +56,7 @@ export function PlaceSearch({
   onEmptySearch,
   centered = false,
 }: PlaceSearchProps) {
+  const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [pending, setPending] = useState(false);
@@ -97,12 +100,13 @@ export function PlaceSearch({
     panel.current?.scrollTo(0, 0);
     setOpen(true);
     if (!value.trim()) return;
+    if (!ime && cachedPlaces(client, value)) return onSearch(value.trim());
     setPending(true);
     if (!ime)
       timer.current = window.setTimeout(() => {
         setPending(false);
         onSearch(value.trim());
-      }, 300);
+      }, 150);
   }
   function submit(value: string) {
     if (composing.current) return;
