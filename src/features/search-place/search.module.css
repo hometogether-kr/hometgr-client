@@ -1,0 +1,73 @@
+.search,
+.clear,
+.close,
+.remove,
+.submit {
+  background: no-repeat center;
+}
+.search {
+  background-image: url("./assets/search.svg");
+}
+.clear {
+  background-image: url("./assets/clear.svg");
+}
+.close {
+  background-image: url("./assets/close.svg");
+}
+.remove {
+  background-image: url("./assets/remove.svg");
+}
+.submit {
+  background-image: url("./assets/submit.svg");
+}
+.icon {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+}
+.icon[data-name="대학교"] {
+  background:
+    url("./assets/tassel.svg") no-repeat 7px 9px,
+    url("./assets/cap.svg") no-repeat center 5px;
+}
+.icon[data-name="지역"] {
+  background: url("./assets/region.svg") no-repeat center;
+  transform: rotate(-135deg);
+}
+.icon[data-name="지하철역"] {
+  background:
+    linear-gradient(#227dff 0 0) 7px 7px/2px 5px,
+    linear-gradient(#227dff 0 0) 10px 7px/5px 5px,
+    linear-gradient(#227dff 0 0) 7px 13px/1px 1px,
+    linear-gradient(#227dff 0 0) 14px 13px/1px 1px,
+    url("./assets/train.svg") center 5px,
+    url("./assets/rail.svg") center 15px;
+  background-repeat: no-repeat;
+}
+@media (min-width: 768px) {
+  .group + .group {
+    background: url("./assets/divider.svg") repeat-y left top;
+  }
+}
+.panel {
+  position: fixed;
+  z-index: 1000;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 28px;
+  background: #fcfcfd;
+  box-shadow: 0 10px 28.6px #0000000d;
+  outline: 2px solid #9dc6ff;
+  outline-offset: -2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1c222b;
+}
+.panel button:hover,
+.panel button[data-active="true"] {
+  background-color: #e5f0ff;
+}
+.panel button:focus-visible {
+  outline: 2px solid #227dff;
+  outline-offset: -2px;
+}
