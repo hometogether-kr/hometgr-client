@@ -165,7 +165,15 @@ export function GuestProperties() {
     >
       <div className={s.row}>
         <h2 id="guest-properties-title">신규 매물</h2>
-        <Link href={buildRoomFilterUrl(filter)} className={s.primary}>
+        <Link
+          href={
+            region
+              ? { pathname: ROUTES.roomMap, query: { sido: region.sido, sigungu: region.sigungu } }
+              : ROUTES.roomMap
+          }
+          prefetch={false}
+          className={s.primary}
+        >
           <Image src="/images/guest-web/explore-map.svg" width={21} height={21} alt="" />
           지도로 보기
         </Link>

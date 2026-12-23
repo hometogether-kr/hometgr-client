@@ -67,6 +67,7 @@ export const ROUTES = {
   /** 정산 대금 입금계좌 등록·수정 (집주인 전용, 마이페이지 정산 정보에서 진입) */
   settlementAccount: "/mypage/settlement-account",
   rooms: "/rooms",
+  roomMap: "/rooms/map",
   /** 매물 상세 */
   roomDetail: (roomId: string) => `/rooms/${roomId}`,
   /** 매물 방문 예약 신청 */
