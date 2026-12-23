@@ -13,8 +13,7 @@ import {
 /**
  * `GET /rooms/:id` 응답 (OpenAPI: PublicRoomDetailResponse)
  *
- * 백엔드는 등록 계약 버전(레거시/v2)과 조회자 접근 수준(preview/full)에 따라
- * 4갈래로 서로 다른 모양을 내려준다. 화면이 실제로 쓰는 필드만 검증하면 되므로
+ * 공개 본문은 레거시/v2 모두 full이며 구버전 preview도 허용한다. 화면이 실제로 쓰는 필드만 검증하면 되므로
  * (zod object는 초과 키를 무시한다) 백엔드 DTO 전체를 복제하지 않는다.
  */
 
@@ -119,16 +118,28 @@ export const registrationPreviewDetailSchema = commonDtoSchema.extend({
   preview: registrationPreviewPayloadSchema,
 });
 
-/* 회원 전체 상세 — 레거시는 평탄한 구조, v2는 단계별 data 하위 객체로 나뉜다 */
+/* 공개 전체 상세 — 레거시는 평탄한 구조, v2는 단계별 data 하위 객체로 나뉜다 */
 
-const legacyFullDetailSchema = commonDtoSchema.extend({
-  registrationContractVersion: z.null(),
+const fullDetailSchema = commonDtoSchema.extend({
   viewerAccess: z.literal("full"),
+  effectiveAvailableFrom: z.iso.date().nullish(),
+  media: z.array(publicMediaDtoSchema).default([]),
+});
+
+const publicLocationSchema = z.object({
+  latitude: z.number().min(-90).max(90).nullish().catch(null),
+  longitude: z.number().min(-180).max(180).nullish().catch(null),
+  buildingAddress: z.string().trim().nullish(),
+  addressRegion: z.string().nullish(),
+});
+
+const legacyFullDetailSchema = fullDetailSchema.extend({
+  ...publicLocationSchema.shape,
+  registrationContractVersion: z.null(),
   id: z.string(),
   title: z.string().nullish(),
   subtitle: z.string().nullish(),
-  addressRegion: z.string().nullish(),
-  buildingAddress: z.string().trim().nullish(),
+  minStayMonths: z.number().int().nullish(),
   depositKrw: z.number().nullable(),
   monthlyRentKrw: z.number().nullable(),
   maintenanceFeeKrw: z.number().nullable(),
@@ -139,13 +150,9 @@ const legacyFullDetailSchema = commonDtoSchema.extend({
   availabilityStatus: z.enum(["immediate", "occupied", "scheduled"]).nullish(),
   description: z.string().nullish(),
   amenities: z.array(z.string()),
-  // 배포된 레거시 명세에는 media가 없으므로 누락 시 사진 없는 상태로 표시합니다.
-  media: z.array(publicMediaDtoSchema).default([]),
 });
 
-const registrationLocationDataSchema = z.object({
-  buildingAddress: z.string().trim().nullish(),
-  addressRegion: z.string().nullish(),
+const registrationLocationDataSchema = publicLocationSchema.extend({
   buildingType: z.enum(READABLE_BUILDING_TYPES),
   buildingTypeOther: z.string().nullable(),
   approximateLocation: z.string().nullable(),
@@ -185,11 +192,10 @@ const registrationDescriptionsDataSchema = z.object({
   precautions: z.string().nullish(),
 });
 
-export const registrationFullDetailSchema = commonDtoSchema.extend({
+export const registrationFullDetailSchema = fullDetailSchema.extend({
   title: z.string().nullish(),
   subtitle: z.string().nullish(),
   registrationContractVersion: z.literal(2),
-  viewerAccess: z.literal("full"),
   roomId: z.string(),
   data: z.object({
     location: registrationLocationDataSchema,
@@ -199,7 +205,6 @@ export const registrationFullDetailSchema = commonDtoSchema.extend({
     pricing: registrationPricingDataSchema,
     descriptions: registrationDescriptionsDataSchema,
   }),
-  media: z.array(publicMediaDtoSchema),
 });
 
 export const publicRoomDetailSchema = z.union([

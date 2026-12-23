@@ -10,7 +10,6 @@ import { previewRoomQueryKeys } from "@/features/preview-rooms";
 import { ContractCardGuest } from "./contract-card-guest";
 import { ContractCardMember } from "./contract-card-member";
 import { DescriptionCard } from "./description-card";
-import { HostCard } from "./host-card";
 import { ListingHeader } from "./listing-header";
 import { LocationCardGuest } from "./location-card-guest";
 import { LocationCardMember } from "./location-card-member";
@@ -35,7 +34,7 @@ export function PreviewDetailContent({
 }: PreviewDetailContentProps) {
   const [notice, setNotice] = useState("");
   const {
-    data: { room },
+    data: { room, location },
   } = useSuspenseQuery({
     queryKey: previewRoomQueryKeys.detail(previewOptions, id, viewer),
     queryFn: () => source.getRoomDetail(id, viewer),
@@ -86,11 +85,13 @@ export function PreviewDetailContent({
             <ContractCardGuest price={room.price} onRequireLogin={explainLoginPreview} />
           )}
           {viewer === "member" ? (
-            <LocationCardMember buildingAddress={room.buildingAddress} />
+            <LocationCardMember
+              buildingAddress={room.buildingAddress}
+              coordinates={location.access === "member" ? location : null}
+            />
           ) : (
             <LocationCardGuest onRequireLogin={explainLoginPreview} />
           )}
-          <HostCard roomId={room.id} host={room.host} href={null} />
         </div>
         {viewer === "member" ? (
           <PriceSidebarMember price={room.price} />

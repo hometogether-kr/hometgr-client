@@ -31,18 +31,18 @@ export interface RoomHousehold {
 
 export interface RoomDetail {
   /** 서버가 실제로 반환한 공개 범위. 로그인 쿠키 힌트와 별개입니다. */
-  viewerAccess: "guest" | "member";
+  viewerAccess: "preview" | "full" | "guest" | "member"; // guest/member는 미리보기 fixture 전용
   id: string;
   /** 서버에서 생성한 제목. 누락된 레거시 응답만 지역으로 대체합니다. */
   title: string;
   /** 관리자가 입력한 선택 부제목. */
   subtitle: string | null;
   addressRegion: string | null;
-  /** 회원 공개용 건물 주소만 사용하며, 비회원 응답에는 항상 null입니다. */
+  /** 공개 건물 주소만 사용합니다. */
   buildingAddress: string | null;
-  /** 비회원은 로그인 후 건물 위치 확인, 회원은 동·호수 비공개 안내. */
+  coordinates?: { latitude: number; longitude: number } | null;
   addressDisclosureNote: string;
-  /** 집주인 정보 페이지의 매물 요약 카드용 짧은 위치 표기 */
+  /** 지역 요약 */
   locationSummary: string;
   price: RoomPrice;
   buildingTypeLabel: string;
@@ -60,7 +60,7 @@ export interface RoomDetail {
   minStayMonths?: number;
   amenities: string[];
   photos: RoomPhoto[];
-  /** 전체 사진 수. 비회원에게 반환되는 대표 사진 수와 구분합니다. */
+  /** 전체 사진 수. 구버전 preview의 대표 사진 수와 구분합니다. */
   photoCount: number;
   locationNote: string;
   /** 레거시 매물은 household 정보 자체가 없다 */
