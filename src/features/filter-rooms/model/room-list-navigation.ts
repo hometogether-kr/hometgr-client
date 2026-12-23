@@ -7,7 +7,12 @@ const returnHrefSchema = z
     if (!value.startsWith("/rooms") || /[\\\u0000-\u0020]/.test(value)) return false;
     try {
       const url = new URL(value, "https://app.invalid");
-      return url.origin === "https://app.invalid" && url.pathname === "/rooms" && !url.hash;
+      return (
+        url.origin === "https://app.invalid" &&
+        ["/rooms", "/rooms/map"].includes(url.pathname) &&
+        value.split("?")[0] === url.pathname &&
+        !value.includes("#")
+      );
     } catch {
       return false;
     }
