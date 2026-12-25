@@ -2,7 +2,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type KeyboardEvent,
-  useEffect,
   useEffectEvent,
   useId,
   useLayoutEffect,
@@ -12,23 +11,14 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import type { Place, PlaceSearchResult } from "@/domains/place";
-import type { DistrictFallback } from "@/domains/room";
+import type { Place } from "@/domains/place";
 
-import {
-  type Candidate,
-  candidateKey,
-  groupsFor,
-  hasCompleteMatch,
-  highlightedParts,
-  label,
-} from "./candidates";
+import { type Candidate, candidateKey, groupsFor, highlightedParts, label } from "./candidates";
 import { readRecent, remember, saveRecent } from "./history";
-import { cachedPlaces } from "./place-cache";
 import { SubwayBadge } from "./subway-badge";
 import {
   currentSuggestions,
-  refreshExpiredSuggestions,
+  refreshSuggestions,
   usePlaceSuggestions,
 } from "./use-place-suggestions";
 
@@ -36,19 +26,11 @@ import styles from "./search.module.css";
 
 export interface PlaceSearchProps {
   keyword: string;
-  result: PlaceSearchResult | null;
-  districts: readonly DistrictFallback[];
-  loading: boolean;
-  error: boolean;
   onKeywordChange: (value: string) => void;
-  onSearch: (value: string) => void;
-  onSelect: (place: Place | DistrictFallback) => void;
-  onRetry: () => void;
-  onDismiss: () => void;
+  onSelect: (place: Place) => void;
   onEmptySearch?: () => void;
   centered?: boolean;
 }
-const sourceLabels = { university: "대학교", subway: "지하철역", region: "지역" };
 function accessibleLabel(place: Candidate) {
   return place.type === "subway" && place.lines.length
     ? place.name + ", " + place.lines.join(", ")
@@ -67,28 +49,18 @@ function Highlight({ text, keyword }: { text: string; keyword: string }) {
 
 export function PlaceSearch({
   keyword,
-  result,
-  districts,
-  loading,
-  error,
   onKeywordChange,
-  onSearch,
   onSelect,
-  onRetry,
-  onDismiss,
   onEmptySearch,
   centered = false,
 }: PlaceSearchProps) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
-  const [pending, setPending] = useState(false);
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const [ime, setIme] = useState(false);
-  const suggestions = usePlaceSuggestions();
-  const timer = useRef<number | undefined>(undefined);
+  const { suggestions, error, fetching } = usePlaceSuggestions();
   const composing = useRef(false);
-  const resume = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const clear = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -96,67 +68,38 @@ export function PlaceSearch({
   const id = useId();
   const term = keyword.trim();
   const groups = useMemo(
-    () => (open && !ime ? groupsFor(term, result, districts, suggestions?.items) : []),
-    [open, ime, term, result, districts, suggestions],
+    () => (open ? groupsFor(term, suggestions?.items ?? [], ime) : []),
+    [open, term, suggestions, ime],
   );
   const places = groups.flatMap((group) => group.items);
-  const complete = !!suggestions?.complete && places.some((place) => "aliases" in place);
-  const busy = !complete && (pending || loading);
-  // 보완 응답이 먼저 표시한 버튼의 순서를 바꿔도 Enter는 사용자가 지정한 ID에만 적용한다.
+  const names = places.map(label);
   const keys = term ? places.map(candidateKey) : recent;
   const active = activeKey === null ? -1 : keys.indexOf(activeKey);
   const offsets = groups.map((_, i) =>
     groups.slice(0, i).reduce((sum, g) => sum + g.items.length, 0),
   );
-  const unavailable = result?.unavailableSources ?? [];
-  const partial = result?.partial || unavailable.length > 0;
-  const limited = result?.providerLimited;
   const count = keys.length;
-  const stopRemote = useEffectEvent(onDismiss);
-  useEffect(() => {
-    if (complete && loading) stopRemote();
-  }, [complete, loading]);
-
-  function cancel() {
-    window.clearTimeout(timer.current);
-    setPending(false);
+  function resetSelection() {
     setActiveKey(null);
   }
   function close(restore = false) {
     if (restore) input.current?.focus({ preventScroll: true });
-    cancel();
+    resetSelection();
     composing.current = false;
     setIme(false);
-    onDismiss();
     setOpen(false);
   }
-  function schedule(value: string) {
-    if (!value.trim()) return;
-    if (composing.current) return;
-    refreshExpiredSuggestions(client);
-    if (hasCompleteMatch(value, currentSuggestions(client))) return;
-    if (cachedPlaces(client, value)) return onSearch(value.trim());
-    setPending(true);
-    timer.current = window.setTimeout(() => {
-      setPending(false);
-      // 대기 중 목록이 도착했어도 입력 시점부터 잰 150ms를 연장하지 않는다.
-      if (!hasCompleteMatch(value, currentSuggestions(client))) onSearch(value.trim());
-    }, 150);
-  }
   function show() {
+    if (open) return;
+    void refreshSuggestions(client);
     setRecent(readRecent());
     setOpen(true);
-    // 선택한 장소나 복원한 지도 이름으로는 검색하지 않는다.
-    if (!open && resume.current) schedule(term);
-    else if (!composing.current) refreshExpiredSuggestions(client);
   }
   function change(value: string) {
-    cancel();
-    resume.current = !!value.trim();
+    resetSelection();
+    show();
     onKeywordChange(value);
     panel.current?.scrollTo(0, 0);
-    setOpen(true);
-    schedule(value);
   }
   function submit(value: string) {
     if (composing.current) return;
@@ -167,30 +110,22 @@ export function PlaceSearch({
       } else input.current?.focus();
       return;
     }
-    // 포커스 복귀가 예약한 자동완성도 함께 취소하고 바로 검색한다.
     input.current?.focus();
-    cancel();
-    resume.current = true;
-    setOpen(true);
-    if (value !== term) onKeywordChange(value);
-    panel.current?.scrollTo(0, 0);
-    refreshExpiredSuggestions(client);
-    if (!hasCompleteMatch(value, currentSuggestions(client))) onSearch(value.trim());
+    change(value);
   }
   function select(place: Candidate) {
-    if (composing.current) return;
-    if ("aliases" in place && suggestions !== currentSuggestions(client)) {
-      cancel();
-      schedule(term);
-      return;
+    if (suggestions !== currentSuggestions(client)) {
+      const latest = currentSuggestions(client)?.items.find(
+        (item) => candidateKey(item) === candidateKey(place),
+      );
+      if (!latest) return;
+      place = latest;
     }
-    resume.current = false;
     setRecent(remember(label(place)));
     close(true);
     onSelect(place);
   }
   const dismiss = useEffectEvent(() => close());
-  useEffect(() => () => window.clearTimeout(timer.current), []);
   useLayoutEffect(() => {
     if (!open) return;
     const anchor = root.current,
@@ -324,7 +259,7 @@ export function PlaceSearch({
           onCompositionStart={() => {
             composing.current = true;
             setIme(true);
-            cancel();
+            resetSelection();
           }}
           onCompositionEnd={(e) => {
             if (!composing.current) return;
@@ -433,30 +368,23 @@ export function PlaceSearch({
             >
               {term &&
                 !ime &&
-                !complete &&
-                (busy ? (
+                !places.length &&
+                (fetching || (!suggestions && !error) ? (
                   <p>검색 중…</p>
                 ) : error ? (
-                  <p>장소를 검색하지 못했어요.</p>
-                ) : (
                   <>
-                    {partial && (
-                      <p>
-                        {unavailable.map((s) => sourceLabels[s]).join(" · ") || "일부 장소"} 검색에
-                        문제가 있어요.
-                      </p>
-                    )}
-                    {limited && <p>검색 제공처에서 일부 결과만 전달했어요.</p>}
-                    {result && !partial && !limited && !places.length && (
-                      <p>검색 결과가 없어요. 다른 검색어를 입력해 주세요.</p>
-                    )}
+                    <p>장소 목록을 불러오지 못했어요.</p>
+                    <button
+                      type="button"
+                      className="text-primary-600 underline"
+                      onClick={() => void refreshSuggestions(client)}
+                    >
+                      다시 시도
+                    </button>
                   </>
+                ) : (
+                  <p>검색 결과가 없어요. 다른 검색어를 입력해 주세요.</p>
                 ))}
-              {term && !ime && !complete && !busy && (error || partial || limited) && (
-                <button type="button" className="text-primary-600 underline" onClick={onRetry}>
-                  다시 시도
-                </button>
-              )}
               <span className="sr-only">
                 {active >= 0 && (places[active] ? accessibleLabel(places[active]) : recent[active])}
               </span>
@@ -471,18 +399,24 @@ export function PlaceSearch({
                     </h3>
                     {group.items.map((place, position) => {
                       const index = offsets[groupIndex] + position;
+                      const region =
+                        "regionName" in place &&
+                        names.indexOf(label(place)) !== names.lastIndexOf(label(place))
+                          ? place.regionName
+                          : "";
                       return (
                         <button
                           type="button"
                           key={candidateKey(place)}
                           id={id + "-" + index}
                           data-active={index === active}
-                          aria-label={accessibleLabel(place)}
+                          aria-label={[accessibleLabel(place), region].filter(Boolean).join(", ")}
                           onClick={() => select(place)}
                           className="flex min-h-11 w-full flex-col justify-center gap-2 rounded-lg px-2 py-[11px] text-left leading-[22px] [overflow-wrap:anywhere] has-[span.flex]:py-4"
                         >
                           <span>
                             <Highlight text={label(place)} keyword={term} />
+                            {region && " · " + region}
                           </span>
                           {place.type === "subway" && place.lines.length > 0 && (
                             <span className="flex max-w-full flex-wrap gap-1">

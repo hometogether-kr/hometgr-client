@@ -1,10 +1,11 @@
 import { z } from "zod";
 
+import type { DistrictFallback } from "@/domains/room";
 import { ROUTES } from "@/shared/config";
 
 import type { Candidate } from "./candidates";
 
-export function placeMapHref(place: Candidate) {
+export function placeMapHref(place: Candidate | DistrictFallback) {
   const params = new URLSearchParams();
   if (place.type === "region" || place.type === "districtFallback") {
     params.set(

@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { findSearchRegion } from "@/domains/region";
 import { EMPTY_ROOM_FILTER, getRoomRegionFilter, useRoomFilter } from "@/features/filter-rooms";
 import type { MockRoomSourceOptions } from "@/features/preview-rooms";
-import { placeMapHref, PlaceSearch, usePlaceResults } from "@/features/search-place";
+import { placeMapHref, PlaceSearch } from "@/features/search-place";
 import { ROUTES } from "@/shared/config";
 import { RoomRegionSearch } from "@/widgets/room-region-search";
 
@@ -18,25 +19,17 @@ export function GuestRoomSearch({ previewOptions }: { previewOptions?: MockRoomS
 
 function HomePlaceSearch() {
   const router = useRouter();
-  const search = usePlaceResults("");
+  const [keyword, setKeyword] = useState("");
   return (
     <div className={styles.searchForm}>
       <PlaceSearch
-        {...search.state}
         centered
-        keyword={search.keyword}
-        onDismiss={search.dismiss}
-        onKeywordChange={search.change}
-        onSearch={(value) => void search.search(value)}
-        onRetry={() => void search.search(search.keyword, true)}
+        keyword={keyword}
+
+        onKeywordChange={setKeyword}
         onSelect={(place) => router.push(placeMapHref(place))}
         onEmptySearch={() => router.push(ROUTES.roomMap)}
       />
-      {search.state.notice && (
-        <p role="status" className="bg-white p-2 text-sm">
-          {search.state.notice}
-        </p>
-      )}
     </div>
   );
 }

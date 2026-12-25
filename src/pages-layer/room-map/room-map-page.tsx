@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import type { Place } from "@/domains/place";
 import type { DistrictFallback, MapViewport, Point } from "@/domains/room";
 import { RoomMapFilters } from "@/features/filter-room-map";
-import { PlaceSearch, usePlaceResults } from "@/features/search-place";
+import { PlaceSearch } from "@/features/search-place";
 import { getKakaoMapJavaScriptKey, ROUTES } from "@/shared/config";
 import { type MoveRequest, resolveRegionCenter, RoomMapCanvas } from "@/widgets/room-map-canvas";
 import { RoomMapResults } from "@/widgets/room-map-results";
@@ -32,7 +32,9 @@ function Explorer({
   session: Session;
 }) {
   const { container, ...map } = useResults(saved, initialFilters);
-  const search = usePlaceResults(saved?.keyword ?? region?.fullName ?? landmark?.label ?? "");
+  const [keyword, setKeyword] = useState(
+    saved?.keyword ?? region?.fullName ?? landmark?.label ?? "",
+  );
   const [place, setPlace] = useState(saved?.place ?? landmark?.label ?? "");
   const [failed, setFailed] = useState<Region | null>(null);
   const [sdkError, setSdkError] = useState(false);
@@ -85,10 +87,10 @@ function Explorer({
     geo.current?.abort();
     setFailed(null);
     if (candidate.type === "region" || candidate.type === "districtFallback") {
-      search.change(candidate.type === "region" ? candidate.fullName : candidate.label);
+      setKeyword(candidate.type === "region" ? candidate.fullName : candidate.label);
       void resolve(candidate);
     } else {
-      search.change(candidate.name);
+      setKeyword(candidate.name);
       moveTo({ latitude: candidate.latitude, longitude: candidate.longitude }, 5, candidate.name);
     }
   }
@@ -108,7 +110,7 @@ function Explorer({
     saveMap(id, {
       center: view.center,
       level: view.level,
-      keyword: search.keyword,
+      keyword: keyword,
       place,
       filters: map.filters,
       selection,
@@ -123,28 +125,17 @@ function Explorer({
     <div className={styles.layout} data-expanded={map.expanded}>
       <div className={styles.controls}>
         <PlaceSearch
-          {...search.state}
-          keyword={search.keyword}
-          onDismiss={search.dismiss}
+          keyword={keyword}
+
           onKeywordChange={(value) => {
-            search.change(value);
+            setKeyword(value);
             geo.current?.abort();
             setReady(true);
             setFailed(null);
           }}
-          onSearch={(value) => {
-            clear();
-            void search.search(value);
-          }}
-          onRetry={() => void search.search(search.keyword, true)}
           onSelect={choose}
         />
         <RoomMapFilters value={map.filters} onApply={map.apply} onReset={reset} />
-        {search.state.notice && (
-          <p role="status" className="text-sm">
-            {search.state.notice}
-          </p>
-        )}
         {failed && (
           <p role="alert" className="text-sm">
             지역 위치를 확인하지 못했어요.{" "}

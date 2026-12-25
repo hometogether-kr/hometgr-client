@@ -1,13 +1,5 @@
-import {
-  type Place,
-  type PlaceSearchResult,
-  type PlaceSuggestion,
-  type PlaceSuggestions,
-  stationName,
-} from "@/domains/place";
-import type { DistrictFallback } from "@/domains/room";
-
-export type Candidate = (Place & { aliases?: string[] }) | DistrictFallback;
+import { type Place, stationName } from "@/domains/place";
+export type Candidate = Place;
 export function normalize(value: string) {
   return value.normalize("NFC").replace(/\s+/gu, "").toLowerCase();
 }
@@ -15,8 +7,6 @@ export function label(place: Candidate) {
   switch (place.type) {
     case "region":
       return place.fullName;
-    case "districtFallback":
-      return place.label;
     default:
       return place.name;
   }
@@ -31,8 +21,6 @@ export function districtKey(value: string) {
 }
 
 export function candidateKey(place: Candidate) {
-  if (place.type === "districtFallback")
-    return "region:" + districtKey(place.sido + " " + place.sigungu);
   if (place.type === "region") return "region:" + districtKey(place.fullName);
   return place.type + ":" + place.placeId;
 }
@@ -41,7 +29,7 @@ type Landmark = Exclude<Place, { type: "region" }>;
 const hongikLines = new Set(["2호선", "공항철도", "경의중앙선"]);
 
 function locationKey(place: Candidate) {
-  if (place.type === "region" || place.type === "districtFallback") return candidateKey(place);
+  if (place.type === "region") return candidateKey(place);
   const name = place.type === "subway" ? stationName(place.name, place.lines) : place.name;
   return JSON.stringify([place.type, districtKey(place.regionName), normalize(name)]);
 }
@@ -62,13 +50,7 @@ function nearby(a: Landmark, b: Landmark) {
   return distance <= (hongik ? 350 : 200);
 }
 
-// 검수 목록의 ID·대표점·순서를 유지한다. 다른 출처의 ID만으로는 같은 장소라고 판단하지 않는다.
-function combine(
-  suggestions: readonly PlaceSuggestion[],
-  remote: Place[],
-  districts: readonly DistrictFallback[],
-): readonly Candidate[] {
-  if (!remote.length && !districts.length) return suggestions;
+function combine(items: readonly Place[]): readonly Candidate[] {
   const merged: Candidate[] = [];
   const indices = new Map<string, number[]>();
   function append(key: string, place: Candidate) {
@@ -77,20 +59,18 @@ function combine(
     indices.set(key, positions);
     merged.push(place);
   }
-  for (const place of suggestions) append(locationKey(place), place);
-  for (const item of [...remote, ...districts]) {
+  for (const item of items) {
     const key = locationKey(item);
     const positions = indices.get(key);
-    if (item.type === "region" || item.type === "districtFallback") {
+    if (item.type === "region") {
       if (!positions) append(key, item);
       continue;
     }
     const match = positions?.find((index) => {
       const other = merged[index];
-      if (other.type === "region" || other.type === "districtFallback") return false;
-      // 검색 응답끼리는 노선을 확인한 환승역만 합친다.
+      if (other.type === "region") return false;
       const canMerge =
-        index < suggestions.length ||
+        item.type === "university" ||
         (other.type === "subway" &&
           item.type === "subway" &&
           other.lines.length > 0 &&
@@ -108,44 +88,36 @@ function combine(
   return merged;
 }
 
-export function groupsFor(
-  value: string,
-  result: PlaceSearchResult | null,
-  districts: readonly DistrictFallback[],
-  suggestions: readonly PlaceSuggestion[] = [],
-) {
+export function groupsFor(value: string, suggestions: readonly Place[], composing = false) {
   const query = normalize(value);
   if (!query) return [];
+  // 조합 중에는 마지막 받침이 아직 입력되지 않은 ‘광우’도 ‘광운’을 유지한다.
+  const jamo = composing && /[가-힣]/u.test(query) ? query.normalize("NFKD") : "";
+  const matches = (name: string) =>
+    name.includes(query) || (!!jamo && name.normalize("NFD").includes(jamo));
   const university: Candidate[] = [],
     subway: Candidate[] = [],
     region: Candidate[] = [],
     exact: Candidate[] = [];
-  for (const item of combine(suggestions, result?.items ?? [], districts)) {
-    if (item.type === "region" || item.type === "districtFallback") {
-      const names = (
-        item.type === "region"
-          ? [item.name, item.fullName, ...(item.aliases ?? [])]
-          : [item.sigungu, item.sido + item.sigungu, item.label]
-      ).map(normalize);
+  for (const item of combine(suggestions)) {
+    if (item.type === "region") {
+      const names = [item.name, item.fullName].map(normalize);
       if (names.includes(query)) exact.push(item);
-      if (names.some((name) => name.includes(query))) region.push(item);
+      if (names.some(matches)) region.push(item);
     } else if (
-      normalize(item.name).includes(query) ||
-      item.aliases?.some((alias) => normalize(alias).includes(query)) ||
+      matches(normalize(item.name)) ||
       (item.type === "subway" &&
         item.lines.some((line) => normalize(item.name + line).includes(query)))
     ) {
-      // 지역 공급 장애 중 '노원구'를 '노원구청역' 등으로 대체하지 않는다.
-      if (
-        result?.unavailableSources.includes("region") &&
-        /[시군구]$/u.test(query) &&
-        normalize(item.name).includes(query + "청")
-      )
-        continue;
       if (item.type === "subway") subway.push(item);
       else university.push(item);
     }
   }
+  const rank = (place: Candidate) => {
+    const name = normalize(label(place));
+    return name === query ? 0 : name.startsWith(query) ? 1 : 2;
+  };
+  for (const items of [university, subway, region]) items.sort((a, b) => rank(a) - rank(b));
   const groups = exact.length
     ? [{ title: "지역", items: exact }]
     : [
@@ -154,10 +126,6 @@ export function groupsFor(
         { title: "지역", items: region },
       ];
   return groups.filter((group) => group.items.length);
-}
-
-export function hasCompleteMatch(term: string, suggestions: PlaceSuggestions | undefined) {
-  return !!suggestions?.complete && groupsFor(term, null, [], suggestions.items).length > 0;
 }
 
 export function highlightedParts(text: string, value: string) {

@@ -37,19 +37,12 @@ const placeSchema = z.discriminatedUnion("type", [
     }),
 ]);
 
-export const placeSearchSchema = z.object({
-  items: z.array(placeSchema),
-  partial: z.boolean(),
-  providerLimited: z.boolean(),
-  unavailableSources: z.array(z.enum(["university", "subway", "region"])),
-});
-
-export type PlaceSearchDto = z.infer<typeof placeSearchSchema>;
-
 export const placeSuggestionsSchema = z.object({
   schemaVersion: z.literal(1),
   catalogVersion: name,
   validForMs: z.number().int().positive().max(60_000),
   complete: z.boolean(),
-  items: z.array(z.intersection(placeSchema, z.object({ aliases: z.array(name) }))),
+  items: z.array(placeSchema),
 });
+
+export type PlaceSuggestionsDto = z.infer<typeof placeSuggestionsSchema>;

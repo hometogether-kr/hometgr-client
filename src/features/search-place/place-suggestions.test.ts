@@ -2,22 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { QueryClient } from "@tanstack/react-query";
 
-import {
-  fetchPlaceSuggestions,
-  placeQueryKeys,
-  type PlaceSearchResult,
-  type PlaceSuggestion,
-} from "@/domains/place";
+import { fetchPlaceSuggestions, placeQueryKeys, type PlaceSuggestion } from "@/domains/place";
 
-import { groupsFor, hasCompleteMatch, label } from "./candidates";
-import { currentSuggestions, refreshExpiredSuggestions } from "./use-place-suggestions";
+import { groupsFor, label } from "./candidates";
+import { currentSuggestions, refreshSuggestions } from "./use-place-suggestions";
 
 const point = { latitude: 37.62, longitude: 127.07 };
 const university = {
   type: "university",
   placeId: "campus",
   name: "서울과학기술대학교",
-  aliases: ["서울과기대"],
   regionName: "서울 노원구",
   ...point,
 } satisfies PlaceSuggestion;
@@ -25,7 +19,6 @@ const station = {
   type: "subway",
   placeId: "station",
   name: "노원역",
-  aliases: [],
   regionName: "서울 노원구",
   lines: ["4호선", "7호선"],
   ...point,
@@ -35,7 +28,6 @@ const region = {
   regionCode: "11350",
   fullName: "서울특별시 노원구",
   name: "노원구",
-  aliases: ["서울 노원구"],
   center: point,
   bounds: { north: 38, south: 37, west: 126, east: 128 },
 } satisfies PlaceSuggestion;
@@ -46,43 +38,29 @@ const dto = {
   complete: true,
   items: [university, station, region],
 };
-const empty: PlaceSearchResult = {
-  items: [],
-  partial: false,
-  unavailableSources: [],
-  providerLimited: false,
-};
-
-void test("공백 입력은 목록을 노출하지 않고 한 글자·승인 별칭·환승 노선을 찾는다", () => {
+void test("공백 입력은 목록을 노출하지 않고 한 글자·정식 명칭·환승 노선을 찾는다", () => {
   const names = (value: string) =>
-    groupsFor(value, null, [], dto.items).flatMap((group) => group.items.map(label));
+    groupsFor(value, dto.items).flatMap((group) => group.items.map(label));
   assert.deepEqual(names("   "), []);
   assert.deepEqual(names("노"), ["노원역", "서울특별시 노원구"]);
-  assert.deepEqual(names(" 서울 과기대 ".normalize("NFD")), [university.name]);
+  assert.deepEqual(names(" 서울 과기대 ".normalize("NFD")), []);
   assert.deepEqual(names("노원역 7호선"), [station.name]);
-  const catalog = { ...dto, expiresAt: 123 };
-  assert.ok(hasCompleteMatch("노원", catalog));
-  assert.ok(!hasCompleteMatch("노원", { ...catalog, complete: false }));
-  assert.ok(!hasCompleteMatch("미등록", catalog));
-  assert.ok(!hasCompleteMatch("노원", undefined));
+  assert.deepEqual(names("서울과학"), [university.name]);
 });
 
-void test("보완 결과와 지역 정확 일치, 서로 다른 캠퍼스, 동일 위치의 환승 노선을 보존한다", () => {
-  const town = { ...station, name: "노원구청역", placeId: "another" };
-  const sameRegion = { ...region, fullName: "서울 노원구" };
-  const regions = groupsFor("노원구", { ...empty, items: [town, sameRegion] }, [], dto.items);
-  assert.deepEqual(regions, [{ title: "지역", items: [region] }]);
+void test("지역 정확 일치, 서로 다른 캠퍼스, 동일 위치의 환승 노선을 보존한다", () => {
+  assert.deepEqual(groupsFor("노원구", dto.items), [{ title: "지역", items: [region] }]);
   const campus = { ...university, placeId: "other", latitude: 37.8 };
   const transfer = { ...station, placeId: "platform", lines: ["7호선", "9호선"] };
-  const mixed = { ...empty, items: [campus, transfer] };
-  assert.deepEqual(groupsFor("서울과학", mixed, [], dto.items)[0].items, [university, campus]);
-  assert.deepEqual(groupsFor("노원역", mixed, [], dto.items)[0].items, [
+  const mixed = [...dto.items, campus, transfer];
+  assert.deepEqual(groupsFor("서울과학", mixed)[0].items, [university, campus]);
+  assert.deepEqual(groupsFor("노원역", mixed)[0].items, [
     { ...station, lines: ["4호선", "7호선", "9호선"] },
   ]);
   assert.deepEqual(station.lines, ["4호선", "7호선"]);
 });
 
-void test("BFF에서 키워드 없이 준비하고 응답 대기 시간을 차감한다. 만료 시에만 갱신한다", async (t) => {
+void test("BFF에서 키워드 없이 준비하고 응답 대기 시간을 차감한다. 다시 열 때 즉시 갱신하고 진행 중인 요청은 공유한다", async (t) => {
   const client = new QueryClient();
   let now = 100000;
   t.mock.method(Date, "now", () => now);
@@ -96,26 +74,22 @@ void test("BFF에서 키워드 없이 준비하고 응답 대기 시간을 차�
   client.setQueryData(placeQueryKeys.suggestions(), catalog);
   now = 159999;
   assert.deepEqual(currentSuggestions(client), catalog);
-  refreshExpiredSuggestions(client);
-  assert.equal(request.mock.callCount(), 1);
-  now++;
-  assert.equal(currentSuggestions(client), undefined);
-  refreshExpiredSuggestions(client);
-  refreshExpiredSuggestions(client);
+  const first = refreshSuggestions(client);
+  const second = refreshSuggestions(client);
   assert.equal(request.mock.callCount(), 2);
-  await new Promise<void>((resolve) => setImmediate(resolve));
-  assert.equal(currentSuggestions(client)?.expiresAt, 220000);
+  assert.deepEqual(currentSuggestions(client), catalog);
+  await Promise.all([first, second]);
+  assert.equal(currentSuggestions(client)?.expiresAt, 219999);
   client.clear();
 });
 
-void test("지원하지 않는 버전·잘못된 만료·별칭·좌표·경계는 추천으로 쓰지 않는다", async (t) => {
+void test("지원하지 않는 버전·잘못된 만료·좌표·경계는 추천으로 쓰지 않는다", async (t) => {
   let payload: unknown;
   t.mock.method(globalThis, "fetch", () => Promise.resolve(Response.json(payload)));
   for (const change of [
     { schemaVersion: 2 },
     { validForMs: 60001 },
     { validForMs: 0 },
-    { items: [{ ...university, aliases: null }] },
     { items: [{ ...station, longitude: 195 }] },
     { items: [{ ...region, bounds: { ...region.bounds, north: 35 } }] },
   ]) {
@@ -128,7 +102,7 @@ void test("동일 지역의 인근 역은 노선 꼬리를 검증해 합치고 �
   const local = { ...station, name: "공릉역", lines: ["7호선"] };
   const remote = {
     ...station,
-    placeId: "kakao-1",
+    placeId: "platform-1",
     name: "공릉역 7호선",
     regionName: "서울특별시 노원구",
     latitude: 37.6217,
@@ -138,14 +112,11 @@ void test("동일 지역의 인근 역은 노선 꼬리를 검증해 합치고 �
   const far = { ...remote, placeId: "far", latitude: 37.622 };
   const unknown = { ...remote, placeId: "unknown", name: "공릉역 1호선" };
   const items = [remote, different, far, unknown];
-  const merged = groupsFor("공릉", { ...empty, items }, [], [local])[0].items;
+  const merged = groupsFor("공릉", [local, ...items])[0].items;
   assert.deepEqual(merged, [{ ...local, lines: ["7호선", "8호선"] }, different, far, unknown]);
   assert.deepEqual(local.lines, ["7호선"]);
   const distant = { ...remote, latitude: 37.65, placeId: "distant" };
-  assert.deepEqual(groupsFor("공릉", { ...empty, items: [remote, distant] }, [])[0].items, [
-    remote,
-    distant,
-  ]);
+  assert.deepEqual(groupsFor("공릉", [remote, distant])[0].items, [remote, distant]);
 });
 
 void test("서울 마포구 홍대입구역의 알려진 환승 노선에만 350m를 허용한다", () => {
@@ -165,7 +136,7 @@ void test("서울 마포구 홍대입구역의 알려진 환승 노선에만 350
     name: "홍대입구역",
     lines: ["5호선"],
   };
-  const mixed = groupsFor("홍대", { ...empty, items: [rail, far, unrelated] }, [], [local]);
+  const mixed = groupsFor("홍대", [local, rail, far, unrelated]);
   assert.deepEqual(mixed[0].items, [{ ...local, lines: ["2호선", "공항철도"] }, far, unrelated]);
 });
 
@@ -178,6 +149,14 @@ void test("대학은 100m 이내 정식 명칭이 같을 때만 묶고 캠퍼스
   };
   const campus = { ...near, name: university.name + " 제2캠퍼스", placeId: "campus2" };
   const far = { ...near, longitude: 127.0712, placeId: "far" };
-  const mixed = groupsFor("서울과학", { ...empty, items: [near, campus, far] }, [], [university]);
+  const mixed = groupsFor("서울과학", [university, near, campus, far]);
   assert.deepEqual(mixed[0].items, [university, campus, far]);
+});
+
+void test("받침 입력 중인 음절은 조합 중에만 부분 일치로 유지한다", () => {
+  const item = { ...university, name: "광운대학교" };
+  for (const query of ["과", "광ㅇ", "광우", "광운ㄷ"]) {
+    assert.deepEqual(groupsFor(query, [item], true)[0].items, [item]);
+    assert.deepEqual(groupsFor(query, [item]), []);
+  }
 });
