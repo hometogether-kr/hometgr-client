@@ -17,6 +17,7 @@ export const ROUTES = {
     guest: "/",
   },
   support: "/support",
+  terms: "/terms",
   privacyPolicy: "/privacy-policy",
   auth: {
     /** 로그인 / 회원가입 */
