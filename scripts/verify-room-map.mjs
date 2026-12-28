@@ -1,8 +1,9 @@
-import { installTestMap } from "./room-map-fixture.mjs";
 // 로컬 개발 서버와 기존 Playwright Core 설치를 사용한다. 실제 외부 지도와 매물 API는 호출하지 않는다.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
+
+import { installTestMap } from "./room-map-fixture.mjs";
 const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_CORE_PATH ?? "playwright-core",
 );
@@ -19,6 +20,7 @@ test("지도 이동, 자체 목록 검색, 핀 선택, 로딩 중 스크롤, 복
   );
   const maps = [];
   let catalogs = 0;
+  let pendingRefresh;
   let available = true,
     offline = false;
   const university = {
@@ -75,16 +77,33 @@ test("지도 이동, 자체 목록 검색, 핀 선택, 로딩 중 스크롤, 복
     }
     if (url.pathname.endsWith("/places/suggestions")) {
       catalogs++;
+      if (pendingRefresh) await pendingRefresh;
       if (offline) return route.fulfill({ status: 503, json: {} });
       assert.equal(url.search, "");
       return route.fulfill({
         json: {
           schemaVersion: 1,
           catalogVersion: "mock",
-          validForMs: 60000,
-          complete: false,
           items: [
             ...(available ? [university] : []),
+            {
+              type: "region",
+              name: "노원구",
+              fullName: "서울특별시 노원구",
+              regionCode: "11350",
+              center: { latitude: 37.63, longitude: 127.07 },
+              boundsSource: "rooms",
+              bounds: { north: 37.65, south: 37.61, east: 127.09, west: 127.05 },
+            },
+            {
+              type: "subway",
+              name: "노원역",
+              regionName: "서울 노원구",
+              placeId: "nowon",
+              latitude: 37.656389,
+              longitude: 127.063333,
+              lines: ["4호선", "7호선"],
+            },
             {
               type: "subway",
               placeId: "test",
@@ -146,10 +165,11 @@ test("지도 이동, 자체 목록 검색, 핀 선택, 로딩 중 스크롤, 복
   await search.press("ArrowDown");
   await search.press("Enter");
   assert.equal(await search.inputValue(), "공릉역");
-  await p.waitForFunction(() => window.testMap.getLevel() === 5);
+  await p.waitForFunction(() => window.testMap.fit !== undefined);
   await wait(250);
   assert.equal(maps.length, 2);
   assert.equal(maps.at(-1).get("originLat"), "37.62");
+  assert.ok(Number(maps.at(-1).get("west")) < 127.048);
   await p.getByText("즉시 입주 가능", { exact: true }).first().click();
   await p.getByText("조건에 맞는 집을 찾지 못했어요").waitFor();
   assert.equal(maps.length, 3);
@@ -240,7 +260,14 @@ test("지도 이동, 자체 목록 검색, 핀 선택, 로딩 중 스크롤, 복
   assert.equal(catalogs, loaded + 1);
   await search.press("Escape");
   available = false;
+  let release;
+  pendingRefresh = new Promise((resolve) => {
+    release = resolve;
+  });
   await search.fill("서울과학기");
+  await campus.waitFor();
+  release();
+  pendingRefresh = undefined;
   await dialog.getByText(/검색 결과가 없어요/).waitFor();
   assert.equal(catalogs, loaded + 2);
   assert.equal(await campus.count(), 0);
@@ -269,4 +296,36 @@ test("지도 이동, 자체 목록 검색, 핀 선택, 로딩 중 스크롤, 복
   assert.equal(maps.at(-1).get("originLat"), String(university.latitude));
   assert.equal(queries, 0);
   assert.equal(districts, homeDistricts);
+  assert.ok(Number(maps.at(-1).get("west")) < 127.058);
+
+  const previous = maps.length;
+  await search.click();
+  await search.fill("노원역");
+  await Promise.all([
+    p.waitForResponse((r) => r.url().includes("originLat=37.656389")),
+    dialog.getByRole("button", { name: "노원역, 4호선, 7호선" }).click(),
+  ]);
+  assert.ok(Number(maps.at(-1).get("west")) < 127.041);
+  assert.ok(Number(maps.at(-1).get("south")) < 37.639);
+  await search.click();
+  await search.fill("노원구");
+  await dialog.getByRole("button", { name: "서울특별시 노원구" }).click();
+  await p.waitForFunction(() => window.testMap?.fit?.getNorthEast().getLat() === 37.65);
+  await wait(150);
+  assert.equal(maps.length, previous + 2);
+  assert.equal(maps.at(-1).has("originLat"), false);
+  assert.equal(await p.evaluate(() => window.geo), undefined);
+  assert.equal(queries, 0);
+  await p.goto(base + "/");
+  await search.click();
+  await dialog.getByRole("button", { name: "노원역 삭제" }).click();
+  assert.equal(await dialog.getByRole("button", { name: "노원역 삭제" }).count(), 0);
+  await dialog.getByRole("button", { name: "최근 검색 전체 지우기" }).click();
+  await dialog.getByText("최근 검색 없음").waitFor();
+  await search.fill("노원구");
+  await dialog.locator("section").getByRole("button", { name: "서울특별시 노원구" }).click();
+  await p.waitForURL("**/rooms/map?*");
+  await p.waitForFunction(() => window.testMap?.fit?.getNorthEast().getLat() === 37.65);
+  assert.equal(await p.evaluate(() => window.geo), undefined);
+  assert.equal(queries, 0);
 });

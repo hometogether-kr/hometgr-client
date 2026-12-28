@@ -2,20 +2,21 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import type { Place } from "@/domains/place";
-import type { DistrictFallback, MapViewport, Point } from "@/domains/room";
+import type { MapViewport, Point } from "@/domains/room";
 import { RoomMapFilters } from "@/features/filter-room-map";
 import { PlaceSearch } from "@/features/search-place";
 import { getKakaoMapJavaScriptKey, ROUTES } from "@/shared/config";
 import { type MoveRequest, resolveRegionCenter, RoomMapCanvas } from "@/widgets/room-map-canvas";
 import { RoomMapResults } from "@/widgets/room-map-results";
 
+import { landmarkBounds } from "./landmark-bounds";
 import { useResults } from "./results";
 import { openMap, saveMap } from "./session";
 
 import styles from "./map.module.css";
 
 type Session = ReturnType<typeof openMap>;
-type Region = { type: "region"; fullName: string } | DistrictFallback;
+type Region = { type: "region"; fullName: string };
 const javaScriptKey = getKakaoMapJavaScriptKey() ?? "";
 
 export function RoomMapPage() {
@@ -27,33 +28,39 @@ export function RoomMapPage() {
   return session ? <Explorer key={session.id} session={session} /> : null;
 }
 function Explorer({
-  session: { region, landmark, initialFilters, saved, id, href },
+  session: { region, landmark, area, initialFilters, saved, id, href },
 }: {
   session: Session;
 }) {
   const { container, ...map } = useResults(saved, initialFilters);
-  const [keyword, setKeyword] = useState(
-    saved?.keyword ?? region?.fullName ?? landmark?.label ?? "",
-  );
-  const [place, setPlace] = useState(saved?.place ?? landmark?.label ?? "");
+  const initialLabel = area?.fullName ?? region?.fullName ?? landmark?.label ?? "";
+  const [keyword, setKeyword] = useState(saved?.keyword ?? initialLabel);
+  const [place, setPlace] = useState(saved?.place ?? initialLabel);
   const [failed, setFailed] = useState<Region | null>(null);
   const [sdkError, setSdkError] = useState(false);
   const [move, setMove] = useState<MoveRequest | null>(
     saved
       ? { requestId: 0, center: saved.center, level: saved.level }
       : landmark
-        ? { requestId: 0, center: landmark.center, level: 5 }
-        : null,
+        ? {
+            requestId: 0,
+            center: landmark.center,
+            bounds: landmarkBounds(landmark.center),
+            level: 5,
+          }
+        : area
+          ? { requestId: 0, center: area.center, bounds: area.bounds, level: 7 }
+          : null,
   );
   const [ready, setReady] = useState(!region);
   const serial = useRef(0);
   const origin = useRef<Point | undefined>(landmark?.center);
   const geo = useRef<AbortController | null>(null);
-  function moveTo(center: Point, level: number, label: string) {
+  function moveTo(target: Omit<MoveRequest, "requestId">, label: string, point?: Point) {
     map.invalidate();
-    origin.current = level === 5 ? center : undefined;
+    origin.current = point;
     setPlace(label);
-    setMove({ center, level, requestId: ++serial.current });
+    setMove({ ...target, requestId: ++serial.current });
     setReady(true);
   }
   async function resolve(region: Region) {
@@ -61,13 +68,12 @@ function Explorer({
     const token = new AbortController();
     geo.current = token;
     setFailed(null);
-    const label = region.type === "region" ? region.fullName : region.label;
+    const label = region.fullName;
     try {
       const center = await resolveRegionCenter({ region, javaScriptKey, signal: token.signal });
-      if (!token.signal.aborted) moveTo(center, 7, label);
+      if (!token.signal.aborted) moveTo({ center, level: 7 }, label);
     } catch {
       if (token.signal.aborted) return;
-      // #124의 rooms 중심은 분포 중점이며 행정 대표점으로 보증되지 않는다.
       setReady(true);
       setFailed(region);
     }
@@ -82,16 +88,18 @@ function Explorer({
       geo.current?.abort();
     };
   }, [region]);
-  function choose(candidate: Place | DistrictFallback) {
+  function choose(candidate: Place) {
+    map.expand(false);
     map.clear();
     geo.current?.abort();
     setFailed(null);
-    if (candidate.type === "region" || candidate.type === "districtFallback") {
-      setKeyword(candidate.type === "region" ? candidate.fullName : candidate.label);
-      void resolve(candidate);
+    if (candidate.type === "region") {
+      setKeyword(candidate.fullName);
+      moveTo({ center: candidate.center, bounds: candidate.bounds, level: 7 }, candidate.fullName);
     } else {
       setKeyword(candidate.name);
-      moveTo({ latitude: candidate.latitude, longitude: candidate.longitude }, 5, candidate.name);
+      const center = { latitude: candidate.latitude, longitude: candidate.longitude };
+      moveTo({ center, bounds: landmarkBounds(center), level: 5 }, candidate.name, center);
     }
   }
   function viewport(view: MapViewport, request: number | null) {
@@ -110,7 +118,7 @@ function Explorer({
     saveMap(id, {
       center: view.center,
       level: view.level,
-      keyword: keyword,
+      keyword,
       place,
       filters: map.filters,
       selection,
@@ -126,7 +134,6 @@ function Explorer({
       <div className={styles.controls}>
         <PlaceSearch
           keyword={keyword}
-
           onKeywordChange={(value) => {
             setKeyword(value);
             geo.current?.abort();

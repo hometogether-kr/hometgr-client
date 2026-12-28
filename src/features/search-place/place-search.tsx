@@ -72,7 +72,11 @@ export function PlaceSearch({
     [open, term, suggestions, ime],
   );
   const places = groups.flatMap((group) => group.items);
-  const names = places.map(label);
+  const nameCounts = new Map<string, number>();
+  for (const place of places) {
+    const name = label(place);
+    nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  }
   const keys = term ? places.map(candidateKey) : recent;
   const active = activeKey === null ? -1 : keys.indexOf(activeKey);
   const offsets = groups.map((_, i) =>
@@ -400,8 +404,7 @@ export function PlaceSearch({
                     {group.items.map((place, position) => {
                       const index = offsets[groupIndex] + position;
                       const region =
-                        "regionName" in place &&
-                        names.indexOf(label(place)) !== names.lastIndexOf(label(place))
+                        "regionName" in place && (nameCounts.get(label(place)) ?? 0) > 1
                           ? place.regionName
                           : "";
                       return (

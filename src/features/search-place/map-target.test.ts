@@ -40,3 +40,26 @@ void test("구 목록 보완 결과는 주소로 넘기고 잘못된 좌표는 �
     assert.equal(readMapTarget(new URLSearchParams("place=test&" + query)), null);
   }
 });
+
+void test("시군구의 서버 표시 범위를 홈에서 지도로 전달하고 손상된 경계는 무시한다", () => {
+  const bounds = { north: 37.65, south: 37.61, west: 127.05, east: 127.09 };
+  const fullName = "서울특별시 노원구";
+  const url = new URL(
+    placeMapHref({
+      type: "region",
+      regionCode: "11350",
+      name: "노원구",
+      fullName,
+      bounds,
+      boundsSource: "rooms",
+      center: { latitude: 37.63, longitude: 127.07 },
+    }),
+    "https://example.invalid",
+  );
+  const target = readMapTarget(url.searchParams);
+  assert.ok(target?.type === "area");
+  assert.deepEqual(target.bounds, bounds);
+  assert.equal(target.fullName, fullName);
+  url.searchParams.set("north", "37.60");
+  assert.deepEqual(readMapTarget(url.searchParams), { type: "region", fullName });
+});

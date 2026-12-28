@@ -10,6 +10,7 @@ const options = queryOptions({
   gcTime: 60_000,
   staleTime: 0,
   refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
 });
 
 export function currentSuggestions(client: QueryClient) {

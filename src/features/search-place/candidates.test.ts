@@ -48,8 +48,8 @@ void test("직접 일치만 유지하며 검색어의 공백과 한글 조합을
   assert.deepEqual(names("   "), []);
   assert.deepEqual(highlightedParts("A bc 대학교", "AB C"), ["", "A bc", " 대학교"]);
 });
-void test("지역 전체 일치는 동명 구를 상위 지역으로 구분하고 구청역을 제외한다", () => {
-  assert.deepEqual(names("노원구"), ["서울 노원구"]);
+void test("정확한 지역을 먼저 표시하고 동명 구는 상위 지역으로 구분한다", () => {
+  assert.deepEqual(names("노원구"), ["서울 노원구", "노원구청역"]);
   assert.deepEqual(names("중구"), ["서울 중구", "부산 중구"]);
   assert.deepEqual(names("부산중구"), ["부산 중구"]);
 });
@@ -58,27 +58,10 @@ void test("노선 미확인 동명 후보는 입력 순서와 개수를 유지�
   assert.deepEqual(groupsFor("같은", items)[0].items, items);
 });
 
-void test("노원역 4·7호선을 한 행으로 묶고 첫 좌표, 다른 지역과 공릉역을 보존한다", () => {
-  const first = {
-    ...landmark,
-    type: "subway" as const,
-    regionName: "서울 노원구",
-    name: "노원역",
-    lines: ["4호선"],
-  };
-  const other = { ...first, regionName: "다른 지역" };
-  const gongneung = { ...first, name: "공릉역", lines: ["7호선"] };
-  const stations = {
-    ...result,
-    items: [
-      first,
-      gongneung,
-      { ...first, latitude: 37.001, placeId: "b", lines: ["7호선", "4호선"] },
-      other,
-    ],
-  };
-  const merged = { ...first, lines: ["4호선", "7호선"] };
-  assert.deepEqual(groupsFor("역", stations.items)[0].items, [merged, gongneung, other]);
-  assert.deepEqual(groupsFor("노원역 7호선", stations.items)[0].items, [merged]);
-  assert.deepEqual(first.lines, ["4호선"]);
+void test("정식 이름의 정확·접두·부분 일치 순으로 정렬하고 노선은 표시만 한다", () => {
+  const first = { ...station("노원역"), lines: ["4호선", "7호선"] };
+  const places = [station("가노원역"), station("노원역사역"), first];
+  assert.deepEqual(groupsFor("노원역", places)[0].items, [first, places[1], places[0]]);
+  assert.deepEqual(groupsFor("노원역 7호선", places), []);
+  assert.deepEqual(first.lines, ["4호선", "7호선"]);
 });

@@ -6,6 +6,12 @@ export async function installTestMap(p) {
         this.getLng = () => y;
       }
     }
+    class LatLngBounds {
+      constructor(sw, ne) {
+        this.getSouthWest = () => sw;
+        this.getNorthEast = () => ne;
+      }
+    }
     class Map {
       constructor(el, opt) {
         this.el = el;
@@ -24,8 +30,29 @@ export async function installTestMap(p) {
       setLevel(v) {
         this.o.level = v;
       }
+      setBounds(bounds) {
+        const sw = bounds.getSouthWest();
+        const ne = bounds.getNorthEast();
+        this.fit = bounds;
+        this.setCenter(
+          new LatLng((sw.getLat() + ne.getLat()) / 2, (sw.getLng() + ne.getLng()) / 2),
+        );
+        this.setLevel(this.el.clientWidth < 500 ? 7 : 6);
+        this.idle?.();
+      }
       relayout() {}
       getBounds() {
+        if (this.fit) {
+          const sw = this.fit.getSouthWest(),
+            ne = this.fit.getNorthEast();
+          const dy = (ne.getLat() - sw.getLat()) / 2;
+          const dx = (ne.getLng() - sw.getLng()) / 2;
+          const { center } = this.o;
+          return new LatLngBounds(
+            new LatLng(center.getLat() - dy, center.getLng() - dx),
+            new LatLng(center.getLat() + dy, center.getLng() + dx),
+          );
+        }
         let x = this.getCenter().getLat(),
           y = this.getCenter().getLng();
         return {
@@ -49,6 +76,7 @@ export async function installTestMap(p) {
         Map,
         Marker: class {},
         LatLng,
+        LatLngBounds,
         load: (f) => f(),
         CustomOverlay,
         event: { addListener: (m, n, f) => (m.idle = f), removeListener: () => {} },

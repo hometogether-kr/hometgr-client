@@ -1,2 +1,2 @@
-export type { Place, PlaceSuggestion, PlaceSuggestions } from "./api/place.api";
-export { fetchPlaceSuggestions, placeQueryKeys, stationName } from "./api/place.api";
+export type { Place, PlaceSuggestions } from "./api/place.api";
+export { fetchPlaceSuggestions, placeQueryKeys } from "./api/place.api";

@@ -1,7 +1,8 @@
-import { installTestMap } from "./room-map-fixture.mjs";
-// 실제 로컬 Next BFF와 PostgreSQL을 사용한다. 다른 화면 데이터는 격리한다.
+// 로컬 Next BFF와 연결한 추천 API를 사용한다. 다른 화면 데이터는 격리한다.
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+
+import { installTestMap } from "./room-map-fixture.mjs";
 const { chromium } = createRequire(import.meta.url)(
   process.env.PLAYWRIGHT_CORE_PATH ?? "playwright-core",
 );
@@ -12,7 +13,7 @@ const terms = [
   ["노원역", "노원역"],
   ["서울과학", "서울과학기술대학교"],
   ["홍대입구", "홍대입구역"],
-  ["부산대", "부산대학교"],
+  ["광운대역", "광운대역"],
 ];
 function stats(values) {
   const s = [...values].sort((a, b) => a - b);
@@ -47,6 +48,7 @@ try {
     ["/", 1440, 0],
     ["/", 390, 0],
     ["/rooms/map", 1440, 0],
+    ["/rooms/map", 390, 0],
     ["/", 1440, 300],
   ]) {
     const p = await browser.newPage({

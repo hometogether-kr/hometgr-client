@@ -3,10 +3,10 @@ import { test } from "node:test";
 
 import { fetchPlaceSuggestions } from "./place.api";
 
-void test("이전 서버의 별칭은 버리고 정식 역명과 중복 없는 노선을 반환한다", async (t) => {
+void test("서버의 추가 필드는 버리고 정식 역명과 중복 없는 노선을 반환한다", async (t) => {
   const station = {
     type: "subway",
-    name: "공릉역 7호선",
+    name: "공릉역",
     lines: ["7호선", "7호선"],
     regionName: "서울 노원구",
     placeId: "s",
@@ -18,8 +18,6 @@ void test("이전 서버의 별칭은 버리고 정식 역명과 중복 없는 �
       Response.json({
         schemaVersion: 1,
         catalogVersion: "old",
-        validForMs: 60000,
-        complete: false,
         items: [{ ...station, aliases: ["다른역"] }],
       }),
     ),
