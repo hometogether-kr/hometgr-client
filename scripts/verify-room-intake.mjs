@@ -112,16 +112,18 @@ function request(body = payload, headers = {}, url = origin + "/api/room-intakes
 
 let upstreamCalls = [];
 let upstream = () => json(receipt, 201);
-const serverLoad = createLoader({
-  "@/shared/config/env.server": { getServerEnv: () => ({ APP_BASE_URL: origin }) },
-  "@/shared/api/server": {
-    backendFetch: async (path, init) => {
-      upstreamCalls.push({ path, init });
-      return upstream(path, init);
+function loadRelay(appBaseUrl) {
+  return createLoader({
+    "@/shared/config/env.server": { getServerEnv: () => ({ APP_BASE_URL: appBaseUrl }) },
+    "@/shared/api/server": {
+      backendFetch: async (path, init) => {
+        upstreamCalls.push({ path, init });
+        return upstream(path, init);
+      },
     },
-  },
-});
-const { POST } = serverLoad("src/app/api/room-intakes/route.ts");
+  })("src/app/api/room-intakes/route.ts");
+}
+const { POST } = loadRelay(origin);
 
 function hookHarness(submitRegistration) {
   const slots = [];
@@ -278,7 +280,35 @@ try {
     503,
     "missing configuration does not pretend to accept a submission",
   );
+  const apex = "https://hometogether.kr";
+  const www = "https://www.hometogether.kr";
+  const dev = "https://dev.hometogether.kr";
+  const production = loadRelay(apex);
+  const development = loadRelay(dev);
+  for (const [relay, browserOrigin] of [
+    [production, www],
+    [production, apex],
+    [loadRelay(www), apex],
+    [development, dev],
+  ]) {
+    const response = await relay.POST(
+      request(payload, { origin: browserOrigin }, browserOrigin + "/api/room-intakes"),
+    );
+    check(response.status, 201, "allow room intake from " + browserOrigin);
+  }
   const beforeInvalid = upstreamCalls.length;
+  for (const disallowed of [
+    dev,
+    "http://www.hometogether.kr",
+    www + ":8080",
+    www + ".example",
+    "null",
+  ]) {
+    const response = await production.POST(request(payload, { origin: disallowed }));
+    check(response.status, 403, "reject untrusted room intake origin " + disallowed);
+  }
+  check((await development.POST(request(payload, { origin: www }))).status, 403, "isolate dev");
+  check((await POST(request(payload, { origin: apex }))).status, 403, "isolate localhost");
   check(
     (await POST(request(payload, { origin: "https://other.example" }))).status,
     403,
