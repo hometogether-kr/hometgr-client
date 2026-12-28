@@ -2,12 +2,13 @@
 
 import { useEffect, useRef } from "react";
 
-import { RoomCard, type RoomMapResponse } from "@/domains/room";
+import { RoomCard, type RoomMapItem, type RoomMapResponse } from "@/domains/room";
 
 import styles from "./results.module.css";
 
 export interface RoomMapResultsProps {
   response: RoomMapResponse | null;
+  pendingItems: readonly RoomMapItem[];
   loading: boolean;
   error: boolean;
   selection: {
@@ -54,6 +55,7 @@ function EmptyResults({ onReset }: { onReset?: () => void }) {
 
 export function RoomMapResults({
   response,
+  pendingItems,
   loading,
   error,
   selection,
@@ -68,7 +70,8 @@ export function RoomMapResults({
   const list = useRef<HTMLUListElement>(null);
   const lastRequest = useRef(selectionScrollRequestId);
   const ids = new Set(selection?.roomIds);
-  const selected = response?.items.filter((room) => ids.has(room.id)) ?? [];
+  const items = response?.items ?? pendingItems;
+  const selected = items.filter((room) => ids.has(room.id));
   const first = selected[0];
 
   useEffect(() => {
@@ -98,43 +101,51 @@ export function RoomMapResults({
         </button>
       </div>
     );
-  if (loading)
+  if (loading && !items.length)
     return (
       <p role="status" className="py-8 text-center">
         매물을 불러오고 있어요
       </p>
     );
-  if (!response) return null;
+  if (!response && !loading) return null;
 
-  const { status, areaTotal, total, truncated, items } = response;
   const missing = (first?.locationSummary?.count ?? selected.length) - selected.length;
-  const zoom = status === "ZOOM_REQUIRED";
+  const zoom = response?.status === "ZOOM_REQUIRED";
   return (
     <section aria-label="지도 매물 목록" className="mx-auto w-full max-w-[578px]">
       <div role="status" className="py-6 text-sm font-semibold text-[#1c222b]">
-        전체 매물 {areaTotal}개 · 일치 {total}개
-        {zoom ? (
-          <p className="mt-4">매물이 많아요. 지도를 확대하거나 필터로 범위를 좁혀 보세요.</p>
+        {response ? (
+          <>
+            전체 매물 {response.areaTotal}개 · 일치 {response.total}개
+            {zoom ? (
+              <p className="mt-4">매물이 많아요. 지도를 확대하거나 필터로 범위를 좁혀 보세요.</p>
+            ) : (
+              response.truncated &&
+              response.areaTotal > 0 && (
+                <p className="mt-2">
+                  전체 중 {items.length}개만 표시하고 있어요. 지도를 확대해 보세요.
+                </p>
+              )
+            )}
+            {!zoom && response.truncated && missing > 0 && (
+              <p>선택한 위치에서 {missing}개가 표시되지 않았어요.</p>
+            )}
+          </>
         ) : (
-          truncated &&
-          areaTotal > 0 && (
-            <p className="mt-2">
-              전체 중 {items.length}개만 표시하고 있어요. 지도를 확대해 보세요.
-            </p>
-          )
-        )}
-        {!zoom && truncated && missing > 0 && (
-          <p>선택한 위치에서 {missing}개가 표시되지 않았어요.</p>
+          <span className="text-primary-600">매물을 불러오고 있어요</span>
         )}
       </div>
       {!zoom &&
-        (areaTotal === 0 ? (
+        (response?.areaTotal === 0 ? (
           <EmptyResults />
         ) : (
           <>
-            {total === 0 && !first && hasFilters && <EmptyResults onReset={onResetFilters} />}
+            {response?.total === 0 && !first && hasFilters && (
+              <EmptyResults onReset={onResetFilters} />
+            )}
             <ul
               ref={list}
+              aria-busy={loading}
               className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] gap-x-4 gap-y-8 pb-6"
             >
               {items.map((room) => (
