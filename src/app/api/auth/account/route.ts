@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 
+import { AUTH_MODE_COOKIE } from "@/domains/user";
+import { clearAttempt } from "@/features/kakao-sync/server";
 import {
   backendFetch,
-  clearSessionTokens,
+  clearOAuthStateCookieFromResponse,
+  clearSessionTokensFromResponse,
   readSessionTokens,
   refreshTokenPair,
 } from "@/shared/api/server";
+import { AUTH_RETURN_TO_COOKIE } from "@/shared/lib/auth-return";
 
 const STRIPPED_RESPONSE_HEADERS = new Set([
   "content-encoding",
@@ -64,9 +68,14 @@ export async function DELETE() {
     }
   }
 
-  if (response.status === 204 || response.status === 401) {
-    await clearSessionTokens();
+  const client = toClientResponse(response);
+  if (response.status === 202 || response.status === 204 || response.status === 401) {
+    clearSessionTokensFromResponse(client);
+    clearOAuthStateCookieFromResponse(client);
+    clearAttempt(client);
+    client.cookies.delete(AUTH_MODE_COOKIE);
+    client.cookies.delete(AUTH_RETURN_TO_COOKIE);
   }
 
-  return toClientResponse(response);
+  return client;
 }

@@ -11,6 +11,8 @@ export const userQueryKeys = {
   all: ["user"] as const,
   identity: () => [...userQueryKeys.all, "identity"] as const,
   profiles: () => [...userQueryKeys.all, "me"] as const,
+  payments: (accountId: string, page: number, limit: number) =>
+    [...userQueryKeys.profiles(), accountId, "payments", page, limit] as const,
   me: (account: Pick<CurrentUser, "id" | "role"> | null) =>
     [...userQueryKeys.profiles(), account?.id, account?.role] as const,
 };

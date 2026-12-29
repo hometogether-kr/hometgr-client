@@ -23,6 +23,7 @@ import { Modal } from "@/shared/ui/modal";
 import { useToast } from "@/shared/ui/toast";
 import { SiteLayout } from "@/widgets/site-layout";
 
+import { KakaoProfileSection } from "./ui/kakao-profile-section";
 import { ProfileSection } from "./ui/profile-section";
 import { SettlementSection } from "./ui/settlement-section";
 
@@ -77,7 +78,11 @@ export function MyPage() {
 
   const handleDeleteAccount = async () => {
     try {
-      await deleteAccount();
+      const { unlinkPending } = await deleteAccount();
+      if (unlinkPending)
+        showToast("회원 탈퇴가 완료됐어요. 카카오 연결 해제는 처리 중입니다.", {
+          variant: "success",
+        });
       setDeleteConfirmOpen(false);
       redirectToLogin();
     } catch (error) {
@@ -163,6 +168,9 @@ export function MyPage() {
           </p>
         )}
 
+        {user?.memberRole && profile.data?.kakaoSync?.required === false && (
+          <KakaoProfileSection user={user} />
+        )}
         {(account.role === "student" || account.role === "host") &&
           [
             {
