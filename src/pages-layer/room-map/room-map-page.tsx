@@ -185,12 +185,14 @@ function Explorer({
           onClick={() => map.expand(!map.expanded)}
         >
           {map.expanded ? "목록 접기" : "목록 보기"}
+          {map.result.loading && !sdkError && " · 갱신 중"}
           {map.result.response && " · " + map.result.response.total + "개"}
         </button>
         <div id="room-results" ref={container} className={styles.list}>
           {map.result.unsupported && <p role="alert">지도 확장 응답을 확인할 수 없어요.</p>}
           <RoomMapResults
             response={map.result.response}
+            pendingItems={map.result.pendingItems}
             loading={!sdkError && map.result.loading}
             error={map.result.error}
             selection={map.selection}
