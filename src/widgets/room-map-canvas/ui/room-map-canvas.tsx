@@ -73,6 +73,7 @@ function Canvas({
           notify(value, id),
         );
         if (request) {
+          if (request.bounds) viewport.fit(request.bounds, request.requestId);
           applied.current.add(request.requestId);
         }
         setReady({ maps, map, viewport });
@@ -93,7 +94,8 @@ function Canvas({
     if (!ready || !moveRequest || applied.current.has(moveRequest.requestId)) return;
     applied.current.add(moveRequest.requestId);
     locationAttempt.current?.abort();
-    ready.viewport.move(moveRequest.center, moveRequest.level, moveRequest.requestId);
+    if (moveRequest.bounds) ready.viewport.fit(moveRequest.bounds, moveRequest.requestId);
+    else ready.viewport.move(moveRequest.center, moveRequest.level, moveRequest.requestId);
   }, [ready, moveRequest]);
 
   function locate() {

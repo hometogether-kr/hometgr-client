@@ -15,8 +15,7 @@ const placeSchema = z.discriminatedUnion("type", [
   landmark.extend({ type: z.literal("university") }),
   landmark.extend({
     type: z.literal("subway"),
-    // 구 서버의 키 누락은 노선 미확인([])과 구별한다.
-    lines: z.array(z.string().regex(/\S/)).optional(),
+    lines: z.array(name),
   }),
   z
     .object({
@@ -29,19 +28,21 @@ const placeSchema = z.discriminatedUnion("type", [
       bounds: boundsSchema,
       center: pointSchema,
     })
-    .refine(({ boundsSource, bounds: { north, south, east, west } }) => {
-      // 매물 분포는 한 점 또는 선일 수 있다. 지도 조회 경계에는 재사용하지 않는다.
-      return boundsSource === "rooms"
-        ? north >= south && east >= west
-        : north > south && east > west;
-    }),
+    .refine(
+      ({ center, bounds: { north, south, east, west } }) =>
+        north > south &&
+        east > west &&
+        center.latitude >= south &&
+        center.latitude <= north &&
+        center.longitude >= west &&
+        center.longitude <= east,
+    ),
 ]);
 
-export const placeSearchSchema = z.object({
+export const placeSuggestionsSchema = z.object({
+  schemaVersion: z.literal(1),
+  catalogVersion: name,
   items: z.array(placeSchema),
-  partial: z.boolean(),
-  providerLimited: z.boolean(),
-  unavailableSources: z.array(z.enum(["university", "subway", "region"])),
 });
 
-export type PlaceSearchDto = z.infer<typeof placeSearchSchema>;
+export type PlaceSuggestionsDto = z.infer<typeof placeSuggestionsSchema>;

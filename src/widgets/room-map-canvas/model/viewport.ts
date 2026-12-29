@@ -1,10 +1,11 @@
-import type { MapViewport, Point } from "@/domains/room";
+import type { Bounds, MapViewport, Point } from "@/domains/room";
 import type { KakaoMapInstance, KakaoMapsSdk } from "@/shared/lib/kakao-map";
 
 export interface MoveRequest {
   requestId: number;
   center: Point;
   level: number;
+  bounds?: Bounds;
 }
 
 function readViewport(map: KakaoMapInstance): MapViewport | null {
@@ -78,6 +79,14 @@ export function observeViewport(
   observer.observe(container);
   schedule();
   return {
+    fit(bounds: Bounds, id: number) {
+      pending = id;
+      const sw = new maps.LatLng(bounds.south, bounds.west);
+      const ne = new maps.LatLng(bounds.north, bounds.east);
+      // SDK가 실제 캔버스 크기에 맞춰 중심과 레벨을 함께 정한다.
+      map.setBounds(new maps.LatLngBounds(sw, ne), 32, 32, 32, 32);
+      schedule();
+    },
     move(center: Point, level: number, id: number | null) {
       // 이전 이동이나 초기화가 예약한 프레임으로 새 요청을 완료하지 않는다.
       cancelAnimationFrame(frame);

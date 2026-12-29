@@ -5,9 +5,15 @@ interface KakaoLatLng {
   getLng(): number;
 }
 
+interface KakaoBounds {
+  getSouthWest(): KakaoLatLng;
+  getNorthEast(): KakaoLatLng;
+}
+
 export interface KakaoMapInstance {
   getCenter(): KakaoLatLng;
-  getBounds(): { getSouthWest(): KakaoLatLng; getNorthEast(): KakaoLatLng };
+  getBounds(): KakaoBounds;
+  setBounds(bounds: KakaoBounds, top: number, right: number, bottom: number, left: number): void;
   getLevel(): number;
   setLevel(level: number, options: { animate: boolean }): void;
   relayout(): void;
@@ -21,6 +27,7 @@ interface KakaoMarkerInstance {
 type IdleListener = (map: KakaoMapInstance, name: "idle", handler: () => void) => void;
 
 export interface KakaoMapsSdk extends BaseSdk {
+  LatLngBounds: new (southWest: KakaoLatLng, northEast: KakaoLatLng) => KakaoBounds;
   CustomOverlay: new (options: {
     position: KakaoLatLng;
     content: HTMLElement;
@@ -50,6 +57,7 @@ const mapsLoaderSchema = z.object({
   load: z.custom<(callback: () => void) => void>(isFunction),
 });
 const canvasSchema = z.object({
+  LatLngBounds: z.custom<KakaoMapsSdk["LatLngBounds"]>(isFunction),
   CustomOverlay: z.custom<KakaoMapsSdk["CustomOverlay"]>(isFunction),
   event: z.object({
     addListener: z.custom<IdleListener>(isFunction),
