@@ -45,6 +45,25 @@ void test("기존 회원의 필수 동의 보류에는 본인 세션이 있어�
   );
 });
 
+void test("완료 응답의 신규 회원 여부만 가입 안내에 사용한다", () => {
+  const complete = { ...owner, attemptId: id, status: "COMPLETED", flowStatus: "COMPLETED" };
+  for (const isNewMember of [true, false, undefined]) {
+    const result = syncCallbackSchema.parse({ ...complete, isNewMember });
+    assert.equal(result.flowStatus, "COMPLETED");
+    assert.equal(result.isNewMember, isNewMember === true);
+  }
+  assert.equal(syncCallbackSchema.safeParse({ ...complete, isNewMember: "false" }).success, false);
+  for (const flowStatus of ["SIGNUP_PENDING", "CANCELED", "CONSENT_REQUIRED"]) {
+    const result = syncCallbackSchema.parse({
+      ...owner,
+      ...pending,
+      flowStatus,
+      isNewMember: true,
+    });
+    assert.equal("isNewMember" in result, false);
+  }
+});
+
 void test("가입을 마치면 예약 신청을 재실행하지 않고 매물로 돌아간다", () => {
   const path = `/rooms/${id}/reservations/new`;
   const attempt = attemptTarget(path, false);

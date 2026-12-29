@@ -7,8 +7,10 @@ import {
   clearSessionTokensFromResponse,
   readSessionDisplayName,
   readSessionTokens,
+  readSignupNotice,
   refreshSessionTokens,
   writeSessionTokensToResponse,
+  writeSignupNoticeToResponse,
 } from "@/shared/api/server";
 import { getServerEnv } from "@/shared/config/env.server";
 
@@ -72,10 +74,14 @@ export async function POST(request: Request) {
     kakaoSync = data.kakaoSync;
   }
   const name = await readSessionDisplayName(id);
+  const signupNotice = await readSignupNotice();
+  const signupCompleted =
+    signupNotice === id && onboardingCompleted && kakaoSync?.required === false;
   const response = NextResponse.json(
-    { id, role, onboardingRequired: !onboardingCompleted, name, kakaoSync },
+    { id, role, onboardingRequired: !onboardingCompleted, name, kakaoSync, signupCompleted },
     { headers },
   );
   writeSessionTokensToResponse(response, tokens);
+  if (signupNotice) writeSignupNoticeToResponse(response, null);
   return response;
 }

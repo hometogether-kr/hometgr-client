@@ -37,6 +37,7 @@ export const sessionIdentitySchema = userProfileDtoSchema
   .extend({
     onboardingRequired: z.boolean(),
     kakaoSync: syncAccessSchema.optional(),
+    signupCompleted: z.boolean().optional(),
   });
 
 export type SessionIdentity = z.infer<typeof sessionIdentitySchema>;

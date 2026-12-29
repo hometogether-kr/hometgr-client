@@ -24,6 +24,7 @@ import {
   clearOAuthStateCookieFromResponse,
   readOAuthStateCookie,
   writeSessionTokensToResponse,
+  writeSignupNoticeToResponse,
 } from "@/shared/api/server";
 import { ROUTES } from "@/shared/config";
 import { getServerEnv } from "@/shared/config/env.server";
@@ -100,6 +101,7 @@ export async function GET(request: NextRequest) {
   }
 
   let owner: AuthOwnerResponseDto;
+  let isNewMember = false;
   let returnTo = original;
   if (ref) {
     const parsed = syncCallbackSchema.safeParse(body);
@@ -112,9 +114,12 @@ export async function GET(request: NextRequest) {
       // 기존 회원은 제한된 세션으로 본인 거래만 조회할 수 있다. 역할 전환은 동의 후 수행한다.
       const response = resume("pending");
       writeSessionTokensToResponse(response, result, result.user);
+      writeSignupNoticeToResponse(response, null);
       return response;
     }
     if (result.onboardingRequired) return resume("retry");
+    // 집주인으로 역할을 바꾼 응답에는 콜백의 가입 여부가 없다.
+    isNewMember = result.isNewMember;
     owner = result;
     returnTo = completedPath(original, result.returnTo);
   } else {
@@ -159,6 +164,7 @@ export async function GET(request: NextRequest) {
   }
   if (ref) clearAttempt(response);
   writeSessionTokensToResponse(response, owner, owner.user);
+  writeSignupNoticeToResponse(response, isNewMember ? owner.user.id : null);
   clearOAuthStateCookieFromResponse(response);
   return response;
 }

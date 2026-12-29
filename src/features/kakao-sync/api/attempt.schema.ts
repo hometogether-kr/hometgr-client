@@ -31,6 +31,8 @@ export const syncCallbackSchema = z.discriminatedUnion("flowStatus", [
     ...authOwnerResponseDtoSchema.shape,
     flowStatus: z.literal("COMPLETED"),
     status: z.literal("COMPLETED"),
+    // 이전 서버의 완료 응답에 구분값이 없으면 가입 안내 없이 로그인만 완료한다.
+    isNewMember: z.boolean().default(false),
   }),
   z.object({ flowStatus: z.literal("CANCELED"), attemptId: z.uuid() }),
 ]);

@@ -1,10 +1,12 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 
-import { useSession, useSessionHint } from "@/domains/user";
+import { userQueryKeys, useSession, useSessionHint } from "@/domains/user";
 import { ROUTES } from "@/shared/config";
+import { useToast } from "@/shared/ui/toast";
 
 import type { SyncResult } from "./model/guidance";
 import { ExitButton, SyncScreen, SyncShell } from "./ui/sync-screen";
@@ -30,6 +32,18 @@ export function KakaoSyncResult(props: SyncResult) {
 
 function MemberAccess({ result, children }: { result?: SyncResult; children?: ReactNode }) {
   const { account, isLoading, isError, refetch } = useSession();
+  const client = useQueryClient();
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    if (!account?.signupCompleted) return;
+    // 세션을 다시 읽지 않는 화면 이동에서도 안내를 한 번만 표시한다.
+    const key = userQueryKeys.identity();
+    if (client.getQueryData(key) !== account) return;
+    client.setQueryData(key, { ...account, signupCompleted: false });
+    showToast("가입이 완료됐어요", { variant: "success" });
+  }, [account, client, showToast]);
+
   if (isLoading)
     return (
       <SyncShell>
