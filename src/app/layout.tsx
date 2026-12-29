@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import { SessionHintProvider } from "@/domains/user";
 import { MarketingAttributionObserver } from "@/features/capture-marketing-attribution";
+import { KakaoSyncGate } from "@/pages-layer/kakao-sync";
 import { hasSessionCookie } from "@/shared/api/server";
 import { ToastProvider } from "@/shared/ui/toast";
 
@@ -50,7 +51,7 @@ export default async function RootLayout({
           <QueryProvider>
             <ToastProvider>
               <MarketingAttributionObserver />
-              {children}
+              <KakaoSyncGate>{children}</KakaoSyncGate>
             </ToastProvider>
           </QueryProvider>
         </SessionHintProvider>

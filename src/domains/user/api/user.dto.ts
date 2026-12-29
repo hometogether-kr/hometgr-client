@@ -27,10 +27,16 @@ export const userProfileDtoSchema = z.object({
 
 export type UserProfileDto = z.infer<typeof userProfileDtoSchema>;
 
+export const syncAccessSchema = z.object({
+  required: z.boolean(),
+  missing: z.array(z.string()),
+});
+
 export const sessionIdentitySchema = userProfileDtoSchema
   .pick({ id: true, role: true, name: true })
   .extend({
     onboardingRequired: z.boolean(),
+    kakaoSync: syncAccessSchema.optional(),
   });
 
 export type SessionIdentity = z.infer<typeof sessionIdentitySchema>;
@@ -72,8 +78,15 @@ export const studentMeDtoSchema = z.object({
   preferredStayMonths: z.number().int().nullable(),
 });
 
+const kakaoSyncStatusSchema = syncAccessSchema.extend({
+  policyVersion: z.string().min(1),
+  connectedAt: z.iso.datetime({ offset: true }).nullable(),
+  nextAction: z.literal("START_KAKAO_SYNC").nullable(),
+});
+
 /** OpenAPI: MeResponseDto */
 export const meResponseDtoSchema = z.object({
+  kakaoSync: kakaoSyncStatusSchema.optional(),
   onboardingRequired: z.boolean(),
   user: userProfileDtoSchema,
   student: studentMeDtoSchema.nullable(),

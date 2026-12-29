@@ -1,4 +1,6 @@
+export { getKakaoContacts, getPrivateGender } from "./api/kakao-profile";
 export { logout } from "./api/me.api";
+export { fetchMemberContracts, fetchMemberPayment } from "./api/member-activity";
 export type {
   AuthOwnerResponseDto,
   ConsentKeyDto,
@@ -12,6 +14,7 @@ export {
   consentKeyDtoSchema,
   meResponseDtoSchema,
   putMeResponseDtoSchema,
+  syncAccessSchema,
   userProfileDtoSchema,
   userRoleDtoSchema,
 } from "./api/user.dto";

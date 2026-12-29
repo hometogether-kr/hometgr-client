@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { parseAuthReturnPath } from "@/shared/lib/auth-return";
+
+import { legacyCallbackSchema, syncCallbackSchema } from "../api/attempt.schema";
+import { attemptTarget, completedPath } from "./return-target";
+
+const id = "00000000-0000-4000-8000-000000000001";
+const pending = { attemptId: id, status: "PENDING", missing: ["EMAIL_UNVERIFIED"] };
+const owner = {
+  accessToken: "test-access",
+  refreshToken: "test-refresh",
+  onboardingRequired: false,
+  user: {
+    id,
+    name: null,
+    phone: null,
+    email: null,
+    role: "student",
+    introduction: null,
+    onboardingCompletedAt: null,
+  },
+};
+
+void test("가입 보류와 취소 결과는 세션으로 해석하지 않는다", () => {
+  const signup = syncCallbackSchema.parse({ ...pending, ...owner, flowStatus: "SIGNUP_PENDING" });
+  assert.equal("accessToken" in signup, false);
+  const cancelled = syncCallbackSchema.parse({ attemptId: id, ...owner, flowStatus: "CANCELED" });
+  assert.equal("refreshToken" in cancelled, false);
+  assert.equal(
+    legacyCallbackSchema.safeParse({ ...owner, flowStatus: "SIGNUP_PENDING" }).success,
+    false,
+  );
+  assert.equal(legacyCallbackSchema.safeParse(owner).success, true);
+});
+
+void test("기존 회원의 필수 동의 보류에는 본인 세션이 있어야 한다", () => {
+  const result = { ...pending, flowStatus: "CONSENT_REQUIRED" };
+  assert.equal(syncCallbackSchema.safeParse(result).success, false);
+  assert.equal(syncCallbackSchema.safeParse({ ...result, ...owner }).success, true);
+  assert.equal(
+    syncCallbackSchema.safeParse({ ...result, ...owner, flowStatus: "COMPLETED" }).success,
+    false,
+  );
+});
+
+void test("가입을 마치면 예약 신청을 재실행하지 않고 매물로 돌아간다", () => {
+  const path = `/rooms/${id}/reservations/new`;
+  const attempt = attemptTarget(path, false);
+  assert.deepEqual(attempt, { kind: "listing", id });
+  assert.equal(completedPath(path, attempt), `/rooms/${id}`);
+  assert.equal(completedPath("/mypage", null), "/mypage");
+});
+
+void test("로그인한 소유자의 초안을 서버에서 확인해야 작성 단계로 돌아간다", () => {
+  const path = `/listing/new/steps/4?draftId=${id}`;
+  assert.equal(attemptTarget(path, false), undefined);
+  const target = attemptTarget(path, true);
+  assert.deepEqual(target, { kind: "hostDraft", id });
+  assert.equal(completedPath(path, target), path);
+  assert.equal(completedPath(path, null), "/listing/new");
+});
+
+void test("외부 주소, 인증 순환, API 요청을 복귀 경로로 쓰지 않는다", () => {
+  for (const value of [
+    "//example.com",
+    "/rooms/..//example.com",
+    "/\\example.com",
+    "/rooms/../login",
+    "/auth/kakao",
+    "/auth/kakao/continue",
+    "/api/auth/logout",
+    "/onboarding/terms",
+  ]) {
+    assert.equal(parseAuthReturnPath(value), null);
+  }
+});

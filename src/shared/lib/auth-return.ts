@@ -11,7 +11,8 @@ const authReturnPathSchema = z
     const url = new URL(path, "https://app.invalid");
     return (
       url.origin === "https://app.invalid" &&
-      !/^\/(?:auth|login|onboarding)(?:\/|$)/.test(url.pathname)
+      !url.pathname.startsWith("//") &&
+      !/^\/(?:auth|api|login|onboarding)(?:\/|$)/i.test(url.pathname)
     );
   });
 

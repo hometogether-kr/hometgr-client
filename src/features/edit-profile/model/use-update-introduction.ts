@@ -11,7 +11,10 @@ export function useUpdateIntroduction() {
   const mutation = useMutation({
     mutationFn: updateIntroduction,
     onSuccess: (session: Session) =>
-      queryClient.setQueryData(userQueryKeys.me(session.user), session),
+      queryClient.setQueryData<Session>(userQueryKeys.me(session.user), (previous) => ({
+        ...session,
+        kakaoSync: session.kakaoSync ?? previous?.kakaoSync,
+      })),
   });
 
   return {

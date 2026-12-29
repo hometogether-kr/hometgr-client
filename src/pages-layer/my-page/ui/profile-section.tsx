@@ -36,7 +36,7 @@ const INTRODUCTION_LABEL: Record<MemberRole, string> = {
 /**
  * 계정 기본 정보 (Figma: 646:26535 집주인 · 646:27147 입주자)
  *
- * 카카오 계정·이름·휴대폰 번호는 카카오에서 받아온 값이라 읽기 전용이고,
+ * 서비스 계정의 이름·연락처는 이 영역에서 읽기 전용이고,
  * 소개만 이 화면에서 수정합니다.
  */
 export function ProfileSection({
@@ -68,8 +68,7 @@ export function ProfileSection({
     >
       {/* 모바일은 필드 간격 28px, 데스크톱은 24px (Figma 714:4458 · 646:26541) */}
       <div className="flex flex-col gap-7 md:gap-6">
-        {/* 카카오에서 받아온 값이라 이 화면에서는 수정할 수 없습니다. */}
-        <TextField label="카카오 계정 (이메일)" value={user.email ?? ""} disabled />
+        <TextField label="홈투게더 이메일" value={user.email ?? ""} disabled />
         <TextField label="이름" value={user.name ?? ""} disabled />
         <TextField label="휴대폰 번호" value={user.phone ?? ""} disabled />
         <TextField

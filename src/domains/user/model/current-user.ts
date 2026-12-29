@@ -31,6 +31,13 @@ export interface CurrentUser {
 
 /** /me에서 읽은 상세 회원 정보와 동의 상태 */
 export interface Session {
+  kakaoSync?: {
+    required: boolean;
+    policyVersion: string;
+    connectedAt: string | null;
+    missing: string[];
+    nextAction: "START_KAKAO_SYNC" | null;
+  };
   onboardingRequired: boolean;
   user: CurrentUser;
   consents: UserConsents | null;
