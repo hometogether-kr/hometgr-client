@@ -12,16 +12,25 @@ import {
 } from "@/domains/user";
 import {
   attemptCookie,
+  AUTO_LOGIN_COOKIE,
+  autoCallbackSchema,
   clearAttempt,
   completedPath,
+  isKakaoTalk,
   legacyCallbackSchema,
+  LOGOUT_COOKIE,
+  memberLoginTarget,
+  memberReturnPath,
   readAttempt,
+  setAutoLogin,
+  setLoggedOut,
   syncCallbackSchema,
 } from "@/features/kakao-sync/server";
 import { requestMemberRole } from "@/features/switch-account-mode/server";
 import {
   backendFetch,
   clearOAuthStateCookieFromResponse,
+  hasSessionCookie,
   readOAuthStateCookie,
   writeSessionTokensToResponse,
   writeSignupNoticeToResponse,
@@ -35,9 +44,12 @@ import { getKakaoAuthEnvironmentHeaders } from "../environment-headers.server";
 export async function GET(request: NextRequest) {
   const { APP_BASE_URL } = getServerEnv();
   const query = request.nextUrl.searchParams;
-  const original = parseAuthReturnPath(request.cookies.get(AUTH_RETURN_TO_COOKIE)?.value);
-  const savedMode = request.cookies.get(AUTH_MODE_COOKIE)?.value;
-  const ref = await readAttempt();
+  const auto = request.cookies.has(AUTO_LOGIN_COOKIE);
+  const path = request.cookies.get(AUTH_RETURN_TO_COOKIE)?.value;
+  const target = auto ? memberLoginTarget(path) : null;
+  const original = auto ? (target?.returnTo ?? null) : parseAuthReturnPath(path);
+  const savedMode = target?.mode ?? request.cookies.get(AUTH_MODE_COOKIE)?.value;
+  const ref = auto ? null : await readAttempt();
   const state = query.get("state");
   const stateCookie = await readOAuthStateCookie();
   const loginUrl = new URL(ROUTES.auth.login, APP_BASE_URL);
@@ -45,9 +57,10 @@ export async function GET(request: NextRequest) {
   if (savedMode === "guest" || savedMode === "host") loginUrl.searchParams.set("mode", savedMode);
   const redirect = (destination: URL) =>
     NextResponse.redirect(destination, { status: 303, headers: { "Cache-Control": "no-store" } });
-  function fail(reason: string) {
-    loginUrl.searchParams.set("error", reason);
+  function fail(reason?: string) {
+    if (!auto && reason) loginUrl.searchParams.set("error", reason);
     const response = redirect(loginUrl);
+    if (auto) setAutoLogin(response, false);
     clearOAuthStateCookieFromResponse(response);
     response.cookies.delete(AUTH_RETURN_TO_COOKIE);
     response.cookies.delete(AUTH_MODE_COOKIE);
@@ -63,18 +76,32 @@ export async function GET(request: NextRequest) {
   }
 
   // 다른 탭의 오래된 콜백이 현재 탭의 진행 중인 시도를 지우지 않게 한다.
-  if (!state || !stateCookie || stateCookie !== "kakao_oauth_state=" + state) {
-    loginUrl.searchParams.set("error", "kakao_state_expired");
+  if (
+    !state ||
+    query.getAll("state").length !== 1 ||
+    stateCookie !== "kakao_oauth_state=" + state
+  ) {
+    if (!auto) loginUrl.searchParams.set("error", "kakao_state_expired");
     return redirect(loginUrl);
   }
-  const denied = query.get("error") === "access_denied";
+  const error = query.get("error");
+  const denied = error === "access_denied";
   const code = query.get("code");
-  if (denied && !ref) return fail("kakao_cancelled");
-  if (!denied && (!code || query.has("error"))) return ref ? resume("retry") : fail("kakao_failed");
-
   const params = new URLSearchParams({ state });
-  if (denied) params.set("error", "access_denied");
-  else if (code) params.set("code", code);
+  if (auto) {
+    if (!target || request.cookies.has(LOGOUT_COOKIE)) return fail();
+    if (await hasSessionCookie()) return redirect(new URL(target.returnTo, APP_BASE_URL));
+    // 카카오가 화면 없이 진행하지 못한 사유도 전용 state와 함께 API로 전달한다.
+    if (query.getAll("code").length + query.getAll("error").length !== 1) return fail();
+    if (error) params.set("error", error);
+    else if (code) params.set("code", code);
+    else return fail();
+  } else {
+    if (denied && !ref) return fail("kakao_cancelled");
+    if (denied) params.set("error", "access_denied");
+    else if (code && !query.has("error")) params.set("code", code);
+    else return ref ? resume("retry") : fail("kakao_failed");
+  }
   const cookie = ref ? stateCookie + "; " + attemptCookie(ref.proof) : stateCookie;
   let upstream: Response;
   try {
@@ -103,7 +130,13 @@ export async function GET(request: NextRequest) {
   let owner: AuthOwnerResponseDto;
   let isNewMember = false;
   let returnTo = original;
-  if (ref) {
+  if (auto) {
+    const parsed = autoCallbackSchema.safeParse(body);
+    if (!target || error || !parsed.success || parsed.data.autoLoginStatus !== "COMPLETED")
+      return fail();
+    owner = parsed.data;
+    returnTo = await memberReturnPath(target.returnTo, owner);
+  } else if (ref) {
     const parsed = syncCallbackSchema.safeParse(body);
     if (!parsed.success || parsed.data.attemptId !== ref.id) return resume("retry");
     const result = parsed.data;
@@ -113,6 +146,7 @@ export async function GET(request: NextRequest) {
     if (result.flowStatus === "CONSENT_REQUIRED") {
       // 기존 회원은 제한된 세션으로 본인 거래만 조회할 수 있다. 역할 전환은 동의 후 수행한다.
       const response = resume("pending");
+      setLoggedOut(response, false);
       writeSessionTokensToResponse(response, result, result.user);
       writeSignupNoticeToResponse(response, null);
       return response;
@@ -121,7 +155,9 @@ export async function GET(request: NextRequest) {
     // 집주인으로 역할을 바꾼 응답에는 콜백의 가입 여부가 없다.
     isNewMember = result.isNewMember;
     owner = result;
-    returnTo = completedPath(original, result.returnTo);
+    returnTo = completedPath(original, result.returnTo, {
+      resumeApplication: !isNewMember && isKakaoTalk(request.headers.get("user-agent")),
+    });
   } else {
     const parsed = legacyCallbackSchema.safeParse(body);
     if (!parsed.success) return fail("kakao_failed");
@@ -134,7 +170,8 @@ export async function GET(request: NextRequest) {
     pageMode: returnTo ? getPageAccountMode(new URL(returnTo, APP_BASE_URL).pathname) : null,
     savedMode: savedMode ?? currentMode,
   });
-  if (!onboardingRequired && currentMode && currentMode !== mode) {
+  // 자동 로그인으로 회원의 역할을 바꾸지 않는다. 상세 화면이 당사자 권한을 확인한다.
+  if (!auto && !onboardingRequired && currentMode && currentMode !== mode) {
     try {
       const switched = await requestMemberRole(toUserRole(mode), owner.accessToken);
       const result = authOwnerResponseDtoSchema.safeParse(await switched.json());
@@ -163,6 +200,8 @@ export async function GET(request: NextRequest) {
     response.cookies.delete(AUTH_RETURN_TO_COOKIE);
   }
   if (ref) clearAttempt(response);
+  if (auto) setAutoLogin(response, false);
+  else setLoggedOut(response, false);
   writeSessionTokensToResponse(response, owner, owner.user);
   writeSignupNoticeToResponse(response, isNewMember ? owner.user.id : null);
   clearOAuthStateCookieFromResponse(response);

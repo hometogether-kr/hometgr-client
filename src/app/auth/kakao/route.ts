@@ -4,11 +4,17 @@ import { AUTH_MODE_COOKIE, getPageAccountMode, resolveAccountMode } from "@/doma
 import {
   attemptCookie,
   clearAttempt,
+  isKakaoTalk,
+  LOGOUT_COOKIE,
+  type MemberLoginTarget,
+  memberLoginTarget,
+  setAutoLogin,
   startAttempt,
   writeAttempt,
 } from "@/features/kakao-sync/server";
 import {
   backendFetch,
+  hasSessionCookie,
   writeOAuthStateCookieToResponse,
   writeSessionTokensToResponse,
 } from "@/shared/api/server";
@@ -22,31 +28,47 @@ export function GET(request: NextRequest) {
   return authorize(request, "login");
 }
 
-// 성별 재동의는 마이페이지의 명시적인 요청에서만 시작한다.
+// 자동 로그인과 성별 재동의는 외부 링크나 프리페치로 시작할 수 없게 한다.
 export async function POST(request: NextRequest) {
   if (request.headers.get("origin") !== new URL(getServerEnv().APP_BASE_URL).origin)
     return new NextResponse(null, { status: 403 });
   const body = await request.formData().catch(() => null);
+  if (body?.get("action") === "auto") {
+    if (!isKakaoTalk(request.headers.get("user-agent")))
+      return new NextResponse(null, { status: 403 });
+    const target = memberLoginTarget(body.get("returnTo"));
+    if (!target) return new NextResponse(null, { status: 400 });
+    return authorize(request, target);
+  }
   if (body?.get("genderAction") !== "RECONSENT") return new NextResponse(null, { status: 400 });
   return authorize(request, "gender");
 }
 
-async function authorize(request: NextRequest, action: "login" | "gender") {
+async function authorize(request: NextRequest, action: "login" | "gender" | MemberLoginTarget) {
   const { APP_BASE_URL } = getServerEnv();
   const reconsent = action === "gender";
-  const returnTo = reconsent
-    ? ROUTES.myPage
-    : parseAuthReturnPath(request.nextUrl.searchParams.get("returnTo"));
-  const mode = resolveAccountMode({
-    pageMode: returnTo ? getPageAccountMode(new URL(returnTo, APP_BASE_URL).pathname) : null,
-    savedMode: request.nextUrl.searchParams.get("mode"),
-  });
+  const target = typeof action === "object" ? action : null;
+  const auto = target !== null;
+  const returnTo =
+    target?.returnTo ??
+    (reconsent ? ROUTES.myPage : parseAuthReturnPath(request.nextUrl.searchParams.get("returnTo")));
+  const mode =
+    target?.mode ??
+    resolveAccountMode({
+      pageMode: returnTo ? getPageAccountMode(new URL(returnTo, APP_BASE_URL).pathname) : null,
+      savedMode: request.nextUrl.searchParams.get("mode"),
+    });
   const loginUrl = new URL(ROUTES.auth.login, APP_BASE_URL);
   if (returnTo) loginUrl.searchParams.set("returnTo", returnTo);
-  loginUrl.searchParams.set("mode", mode);
+  if (!target || target.mode) loginUrl.searchParams.set("mode", mode);
+  // 세션 확인 이후 다른 탭에서 로그인하거나 직접 로그아웃했을 수 있다.
+  if (target && (await hasSessionCookie()))
+    return NextResponse.redirect(new URL(target.returnTo, APP_BASE_URL), 303);
+  if (auto && request.cookies.has(LOGOUT_COOKIE)) return NextResponse.redirect(loginUrl, 303);
+
   try {
-    const { attempt, proof, renewed } = await startAttempt(returnTo, reconsent);
-    const response = await backendFetch("/auth/kakao", {
+    const { attempt, proof, renewed } = auto ? {} : await startAttempt(returnTo, reconsent);
+    const response = await backendFetch(auto ? "/auth/kakao/auto" : "/auth/kakao", {
       redirect: "manual",
       headers: {
         ...getKakaoAuthEnvironmentHeaders(APP_BASE_URL),
@@ -68,7 +90,10 @@ async function authorize(request: NextRequest, action: "login" | "gender") {
     const destination = new URL(location);
     if (
       destination.origin !== "https://kauth.kakao.com" ||
-      destination.pathname !== "/oauth/authorize"
+      destination.pathname !== "/oauth/authorize" ||
+      (auto &&
+        (destination.searchParams.get("prompt") !== "none" ||
+          "kakao_oauth_state=" + destination.searchParams.get("state") !== state))
     )
       throw new Error();
     // POST에서 카카오로 이동할 때 폼 본문을 전달하지 않는다.
@@ -85,14 +110,16 @@ async function authorize(request: NextRequest, action: "login" | "gender") {
     } as const;
     if (returnTo) redirect.cookies.set(AUTH_RETURN_TO_COOKIE, returnTo, options);
     else redirect.cookies.delete(AUTH_RETURN_TO_COOKIE);
-    redirect.cookies.set(AUTH_MODE_COOKIE, mode, options);
+    if (!target || target.mode) redirect.cookies.set(AUTH_MODE_COOKIE, mode, options);
+    else redirect.cookies.delete(AUTH_MODE_COOKIE);
+    setAutoLogin(redirect, auto);
     if (attempt && proof) writeAttempt(redirect, attempt, proof);
-    else clearAttempt(redirect);
+    else if (!auto) clearAttempt(redirect);
     if (renewed) writeSessionTokensToResponse(redirect, renewed);
     writeOAuthStateCookieToResponse(redirect, state);
     return redirect;
   } catch {
-    loginUrl.searchParams.set("error", "kakao_unavailable");
+    if (!auto) loginUrl.searchParams.set("error", "kakao_unavailable");
     return NextResponse.redirect(loginUrl, 303);
   }
 }

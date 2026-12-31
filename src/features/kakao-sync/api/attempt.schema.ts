@@ -39,4 +39,18 @@ export const syncCallbackSchema = z.discriminatedUnion("flowStatus", [
 
 export const legacyCallbackSchema = authOwnerResponseDtoSchema.extend({
   flowStatus: z.never().optional(),
+  autoLoginStatus: z.never().optional(),
 });
+
+export const autoCallbackSchema = z.discriminatedUnion("autoLoginStatus", [
+  authOwnerResponseDtoSchema.extend({
+    autoLoginStatus: z.literal("COMPLETED"),
+    onboardingRequired: z.literal(false),
+    user: authOwnerResponseDtoSchema.shape.user.extend({ role: z.enum(["student", "host"]) }),
+    flowStatus: z.never().optional(),
+  }),
+  z.object({
+    autoLoginStatus: z.literal("MANUAL_LOGIN_REQUIRED"),
+    reason: z.enum(["NOT_REGISTERED", "CONSENT_REQUIRED", "AUTHENTICATION_FAILED"]),
+  }),
+]);

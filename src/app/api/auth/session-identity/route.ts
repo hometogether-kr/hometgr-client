@@ -32,8 +32,13 @@ export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(getServerEnv().APP_BASE_URL).origin) {
     return new NextResponse(null, { status: 403, headers });
   }
-  const { refreshToken } = await readSessionTokens();
-  if (!refreshToken) return new NextResponse(null, { status: 401, headers });
+  const { accessToken, refreshToken } = await readSessionTokens();
+  if (!refreshToken) {
+    // 갱신 불가로 판정한 세션의 남은 쿠키가 다음 로그인 시도를 가로막지 않게 한다.
+    const response = new NextResponse(null, { status: 401, headers });
+    if (accessToken) clearSessionTokensFromResponse(response);
+    return response;
+  }
 
   const { tokens, status } = await refreshSessionTokens(refreshToken);
   if (!tokens) {
