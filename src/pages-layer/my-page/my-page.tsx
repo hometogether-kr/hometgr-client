@@ -176,7 +176,7 @@ export function MyPage() {
             {
               href:
                 account.role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList,
-              label: "계약서 관리",
+              label: "계약 관리",
             },
             { href: ROUTES.settlements[account.role], label: "정산 관리" },
           ].map(({ href, label }) => (

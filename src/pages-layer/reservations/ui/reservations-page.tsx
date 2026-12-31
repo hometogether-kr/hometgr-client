@@ -42,7 +42,12 @@ function ReservationsContent({
             onRetry={() => void query.refetch()}
           />
         ) : (
-          <ReservationList viewer={viewer} activeTab={activeTab} data={query.data} />
+          <ReservationList
+            viewer={viewer}
+            account={account}
+            activeTab={activeTab}
+            data={query.data}
+          />
         )}
       </div>
     </>

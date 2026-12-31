@@ -16,7 +16,7 @@ export {
 } from "./api/draft.dto";
 export { toDraftPhoto, toListingDraft, toListingDraftSummary } from "./api/draft.mapper";
 export { listingDraftQueryKeys } from "./api/draft-query-keys";
-export type { HostRoomDetail, HostRoomSummary } from "./api/host-room.api";
+export type { HostRoomDetail, HostRoomLocation, HostRoomSummary } from "./api/host-room.api";
 export {
   fetchHostRoom,
   fetchHostRooms,
@@ -42,4 +42,5 @@ export {
   toApiStep,
   toScreenStep,
 } from "./model/listing-step";
+export { useHostRoomIndex, useHostRoomPreview } from "./model/use-host-room-info";
 export { useListingDraft, useListingDrafts } from "./model/use-listing-draft";

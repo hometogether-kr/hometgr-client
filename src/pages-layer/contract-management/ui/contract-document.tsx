@@ -18,6 +18,7 @@ import {
   ContractRoom,
   formatContractTime,
   formatWon,
+  HostContractRoom,
 } from "./contract-layout";
 
 type ReviewTerms = Pick<
@@ -36,6 +37,7 @@ interface ContractOverviewProps {
   listingId: string;
   listingName: string;
   userId: string;
+  hostRequest?: boolean;
   landlordName: string | null;
   tenantName: string;
   terms: ReviewTerms;
@@ -49,6 +51,7 @@ export function ContractOverview({
   listingId,
   listingName,
   userId,
+  hostRequest,
   landlordName,
   tenantName,
   terms,
@@ -66,7 +69,11 @@ export function ContractOverview({
     <article className={`${contractCardClass} space-y-8 md:space-y-10`}>
       <section>
         <h2 className="mb-4 text-heading-2 font-semibold">계약 매물</h2>
-        <ContractRoom listingId={listingId} name={listingName} userId={userId} />
+        {hostRequest ? (
+          <HostContractRoom listingId={listingId} name={listingName} userId={userId} />
+        ) : (
+          <ContractRoom listingId={listingId} name={listingName} userId={userId} />
+        )}
       </section>
       <section>
         <h2 className="mb-4 text-heading-2 font-semibold">계약인</h2>

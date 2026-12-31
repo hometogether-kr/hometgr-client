@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { useHostRoomIndex } from "@/domains/listing-draft";
 import {
   canUseVisitAction,
   ReservationCard,
@@ -7,6 +8,7 @@ import {
   type VisitReservationPage,
   type VisitReservationTab,
 } from "@/domains/reservation";
+import { HostRoomInfo } from "@/features/view-host-room";
 import { ROUTES } from "@/shared/config";
 
 import { getReservationListHref } from "../lib/get-reservation-list-href";
@@ -14,14 +16,17 @@ import { ReservationPagination } from "./reservation-pagination";
 
 export function ReservationList({
   viewer,
+  account,
   activeTab,
   data,
 }: {
   viewer: ReservationViewer;
+  account: string;
   activeTab: VisitReservationTab;
   data: VisitReservationPage;
 }) {
   const { items, total, page, limit, serverNow } = data;
+  const hostRooms = useHostRoomIndex(viewer === "host" && items.length ? account : undefined);
   const totalPages = Math.max(1, Math.ceil(total / limit));
   const detailHref = viewer === "host" ? ROUTES.hostReservationDetail : ROUTES.reservationDetail;
   if (page > totalPages) {
@@ -53,6 +58,17 @@ export function ReservationList({
             key={reservation.id}
             reservation={reservation}
             viewer={viewer}
+            hostRoomInfo={
+              viewer === "host" && (
+                <HostRoomInfo
+                  account={account}
+                  context="visit"
+                  roomId={reservation.room.id}
+                  name={reservation.room.title}
+                  summary={hostRooms?.get(reservation.room.id)}
+                />
+              )
+            }
             detailHref={detailHref(reservation.id)}
             changeHref={
               viewer === "student" &&

@@ -12,7 +12,7 @@ import {
   useAccountMode,
   useSession,
 } from "@/domains/user";
-import { ROUTES } from "@/shared/config";
+import { GUEST_MENU, HOST_MENU, ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib/cn";
 import { useDialogBehavior } from "@/shared/lib/hooks";
 import { Divider } from "@/shared/ui/divider";
@@ -28,29 +28,13 @@ interface MenuGroup {
   label: string;
   /** 하위 메뉴가 없는 단일 링크 */
   href?: string;
-  items?: { label: string; href: string }[];
+  items?: readonly { label: string; href: string }[];
 }
 
 const MENU: MenuGroup[] = [
   { key: "intro", label: "서비스 소개", href: ROUTES.intro.root },
-  {
-    key: "listing",
-    label: "방 내놓기",
-    items: [
-      { label: "매물 등록", href: ROUTES.listing.start },
-      { label: "내 방 관리", href: ROUTES.listing.manage },
-      { label: "예약 관리", href: ROUTES.hostReservations },
-    ],
-  },
-  {
-    key: "finding",
-    label: "방 찾기",
-    items: [
-      { label: "매물 보기", href: ROUTES.roomMap },
-      { label: "예약 관리", href: ROUTES.reservations },
-      { label: "관심 목록", href: ROUTES.favorites },
-    ],
-  },
+  { key: "listing", ...HOST_MENU },
+  { key: "finding", ...GUEST_MENU },
   {
     key: "mypage",
     label: "마이페이지",

@@ -2,8 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
-import type { ContractPhase } from "@/domains/contract";
+import type { ContractDetail, ContractPhase } from "@/domains/contract";
 import { fetchRoomCover } from "@/domains/listing";
+import { type HostRoomLocation, useHostRoomPreview } from "@/domains/listing-draft";
+import { HostRoomAddress, hostRoomIdentifier, HostRoomInfo } from "@/features/view-host-room";
 import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib/cn";
 import { BackLink } from "@/shared/ui/back-link";
@@ -83,29 +85,104 @@ export function useContractRoom(listingId: string, userId: string) {
   });
 }
 
+interface ContractRoomProps {
+  listingId: string;
+  name: string;
+  userId: string;
+}
+
+type HostRequest = Pick<ContractDetail, "counterpartyName" | "listingName" | "listingId">;
+
+export function HostRequestLabel({
+  request,
+  location,
+}: {
+  request: HostRequest;
+  location?: HostRoomLocation;
+}) {
+  return (
+    <p className="text-body-2 font-semibold [overflow-wrap:anywhere]">
+      {request.counterpartyName} 님 · {hostRoomIdentifier(location) || request.listingName}
+    </p>
+  );
+}
+
+export function HostRequestDetailLabel({
+  request,
+  userId,
+}: {
+  request: HostRequest;
+  userId: string;
+}) {
+  const preview = useHostRoomPreview(`${userId}:host`, request.listingId);
+  return (
+    <HostRequestLabel
+      request={request}
+      location={preview.isError ? undefined : preview.data?.location}
+    />
+  );
+}
+
+const roomClass =
+  "flex min-w-0 items-center gap-4 rounded-xl focus-visible:outline-2 focus-visible:outline-primary-500";
+
+export function HostContractRoom({ listingId, name, userId }: ContractRoomProps) {
+  const account = `${userId}:host`;
+  const preview = useHostRoomPreview(account, listingId);
+  const room = preview.isError ? undefined : preview.data;
+  return (
+    <HostRoomInfo
+      account={account}
+      context="contract"
+      roomId={listingId}
+      name={name}
+      className={roomClass}
+    >
+      <ContractRoomContent
+        name={name}
+        imageUrl={room?.imageUrl}
+        address={room && <HostRoomAddress location={room.location} />}
+      />
+    </HostRoomInfo>
+  );
+}
+
 export function ContractRoom({
   listingId,
   name,
   userId,
   compact = false,
-}: {
-  listingId: string;
-  name: string;
-  userId: string;
-  compact?: boolean;
-}) {
+}: ContractRoomProps & { compact?: boolean }) {
   const cover = useContractRoom(listingId, userId);
   const room = cover.isError ? undefined : cover.data;
   return (
-    <Link
-      href={ROUTES.roomDetail(listingId)}
-      className="flex min-w-0 items-center gap-4 rounded-xl focus-visible:outline-2 focus-visible:outline-primary-500"
-    >
-      {!compact && <ContractPhoto url={room?.imageUrl} className="size-[72px] rounded-[24px]" />}
+    <Link href={ROUTES.roomDetail(listingId)} className={roomClass}>
+      <ContractRoomContent
+        name={name}
+        imageUrl={room?.imageUrl}
+        address={room?.addressRegion}
+        compact={compact}
+      />
+    </Link>
+  );
+}
+
+function ContractRoomContent({
+  name,
+  imageUrl,
+  address,
+  compact,
+}: {
+  name: string;
+  imageUrl?: string | null;
+  address?: ReactNode;
+  compact?: boolean;
+}) {
+  return (
+    <>
+      {!compact && <ContractPhoto url={imageUrl} className="size-[72px] rounded-[24px]" />}
       <span className="min-w-0">
-        {room?.addressRegion && (
-          <span className="block text-label-1 text-grayscale-600">{room.addressRegion}</span>
-        )}
+        {address && <span className="block text-label-1 text-grayscale-600">{address}</span>}
         <span
           className={cn(
             "block font-semibold break-words",
@@ -116,7 +193,7 @@ export function ContractRoom({
         </span>
       </span>
       {!compact && <Icon name="chevron_right" className="shrink-0 text-grayscale-400" size={18} />}
-    </Link>
+    </>
   );
 }
 
