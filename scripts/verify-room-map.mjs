@@ -32,6 +32,7 @@ test("지도 이동, 자체 목록 검색, 핀 선택, 로딩 중 스크롤, 복
     longitude: 127.08,
   };
   const dialog = p.getByRole("dialog", { name: "장소 검색 목록" });
+  const keywordButton = dialog.getByRole("button", { name: /검색하기$/ });
   const campus = dialog.getByRole("button", { name: university.name, exact: true });
   let districts = 0,
     queries = 0,
@@ -144,6 +145,7 @@ test("지도 이동, 자체 목록 검색, 핀 선택, 로딩 중 스크롤, 복
   await search.dispatchEvent("compositionend");
   await search.press("Enter");
   await wait(220);
+  assert.equal(await keywordButton.count(), 0, "지도에서 입력어 검색 버튼을 표시하지 않음");
   assert.equal(maps.length, 1);
   assert.equal(catalogs, 2);
   for (const word of ["서울과기대", "미등록장소"]) {
@@ -257,6 +259,7 @@ test("지도 이동, 자체 목록 검색, 핀 선택, 로딩 중 스크롤, 복
   await search.fill("서울과학");
   await campus.waitFor();
   await wait(150);
+  assert.equal(await keywordButton.count(), 0, "홈에서 입력어 검색 버튼을 표시하지 않음");
   assert.equal(catalogs, loaded + 1);
   await search.press("Escape");
   available = false;
