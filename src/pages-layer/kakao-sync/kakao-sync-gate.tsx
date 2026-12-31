@@ -5,32 +5,49 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 
 import { userQueryKeys, useSession, useSessionHint } from "@/domains/user";
+import { notificationTarget } from "@/features/kakao-sync";
 import { ROUTES } from "@/shared/config";
 import { useToast } from "@/shared/ui/toast";
 
 import type { SyncResult } from "./model/guidance";
+import { NotificationLogin } from "./ui/notification-login";
 import { ExitButton, SyncScreen, SyncShell } from "./ui/sync-screen";
 
-export function KakaoSyncGate({ children }: { children: ReactNode }) {
+export function KakaoSyncGate({
+  children,
+  allowNotificationLogin,
+}: {
+  children: ReactNode;
+  allowNotificationLogin: boolean;
+}) {
   const hinted = useSessionHint();
   const path = usePathname();
+  const notification = allowNotificationLogin && Boolean(notificationTarget(path));
   // 동의 전에도 약관을 열 수 있어야 한다. 콜백 결과는 해당 페이지에서 상태를 합쳐 표시한다.
   if (
-    !hinted ||
+    (!hinted && !notification) ||
     path === ROUTES.terms ||
     path === ROUTES.privacyPolicy ||
     path === ROUTES.auth.kakaoContinue ||
     path.startsWith("/dev/")
   )
     return children;
-  return <MemberAccess>{children}</MemberAccess>;
+  return <MemberAccess notification={notification}>{children}</MemberAccess>;
 }
 
 export function KakaoSyncResult(props: SyncResult) {
   return <MemberAccess result={props} />;
 }
 
-function MemberAccess({ result, children }: { result?: SyncResult; children?: ReactNode }) {
+function MemberAccess({
+  result,
+  children,
+  notification,
+}: {
+  result?: SyncResult;
+  children?: ReactNode;
+  notification?: boolean;
+}) {
   const { account, isLoading, isError, refetch } = useSession();
   const client = useQueryClient();
   const { showToast } = useToast();
@@ -65,6 +82,7 @@ function MemberAccess({ result, children }: { result?: SyncResult; children?: Re
       </SyncShell>
     );
   }
+  if (notification && !account) return <NotificationLogin>{children}</NotificationLogin>;
   const sync = account?.kakaoSync;
   if (!result && !sync?.required) return children;
   return (

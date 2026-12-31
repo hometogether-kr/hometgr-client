@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { AUTH_MODE_COOKIE } from "@/domains/user";
-import { clearAttempt } from "@/features/kakao-sync/server";
+import { clearAttempt, setAutoLogin, setLoggedOut } from "@/features/kakao-sync/server";
 import {
   backendFetch,
   clearOAuthStateCookieFromResponse,
@@ -46,6 +46,8 @@ export async function POST() {
   clearSessionTokensFromResponse(response);
   clearOAuthStateCookieFromResponse(response);
   clearAttempt(response);
+  setAutoLogin(response, false);
+  setLoggedOut(response, true);
   response.cookies.delete(AUTH_MODE_COOKIE);
   response.cookies.delete(AUTH_RETURN_TO_COOKIE);
   return response;

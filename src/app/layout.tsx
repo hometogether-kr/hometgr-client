@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 
 import { SessionHintProvider } from "@/domains/user";
 import { MarketingAttributionObserver } from "@/features/capture-marketing-attribution";
+import { canTryNotificationLogin } from "@/features/kakao-sync/server";
 import { KakaoSyncGate } from "@/pages-layer/kakao-sync";
 import { hasSessionCookie } from "@/shared/api/server";
 import { ToastProvider } from "@/shared/ui/toast";
@@ -35,7 +36,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const authenticated = await hasSessionCookie();
+  const [authenticated, allowNotificationLogin] = await Promise.all([
+    hasSessionCookie(),
+    canTryNotificationLogin(),
+  ]);
 
   return (
     <html lang="ko" className="h-full antialiased">
@@ -51,7 +55,9 @@ export default async function RootLayout({
           <QueryProvider>
             <ToastProvider>
               <MarketingAttributionObserver />
-              <KakaoSyncGate>{children}</KakaoSyncGate>
+              <KakaoSyncGate allowNotificationLogin={allowNotificationLogin}>
+                {children}
+              </KakaoSyncGate>
             </ToastProvider>
           </QueryProvider>
         </SessionHintProvider>
