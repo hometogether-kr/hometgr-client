@@ -18,50 +18,13 @@ import { cn } from "@/shared/lib/cn";
 import { useDialogBehavior } from "@/shared/lib/hooks";
 import { Divider } from "@/shared/ui/divider";
 
+import { MOBILE_MENU } from "./model/menu";
+
 /* eslint-disable @next/next/no-img-element -- next/image는 dangerouslyAllowSVG 없이 SVG를 막습니다 */
 
 const IC_CLOSE = "/icons/ic-x-cancel.svg";
 const IC_ARROW_DOWN = "/icons/ic_nav_arrow.svg";
 const IC_CHEVRON = "/figma/ic-chevron-4aebc6c0.svg";
-
-interface MenuGroup {
-  key: string;
-  label: string;
-  /** 하위 메뉴가 없는 단일 링크 */
-  href?: string;
-  items?: { label: string; href: string }[];
-}
-
-const MENU: MenuGroup[] = [
-  { key: "intro", label: "서비스 소개", href: ROUTES.intro.root },
-  {
-    key: "listing",
-    label: "방 내놓기",
-    items: [
-      { label: "매물 등록", href: ROUTES.listing.start },
-      { label: "내 방 관리", href: ROUTES.listing.manage },
-      { label: "예약 관리", href: ROUTES.hostReservations },
-    ],
-  },
-  {
-    key: "finding",
-    label: "방 찾기",
-    items: [
-      { label: "매물 보기", href: ROUTES.roomMap },
-      { label: "예약 관리", href: ROUTES.reservations },
-      { label: "관심 목록", href: ROUTES.favorites },
-    ],
-  },
-  {
-    key: "mypage",
-    label: "마이페이지",
-    items: [
-      { label: "마이페이지로 가기", href: ROUTES.myPage },
-      { label: "계정 정보", href: ROUTES.accountInfo },
-      { label: "알림 설정", href: ROUTES.notificationSettings },
-    ],
-  },
-];
 
 /** Figma card_list_mobile — 최상위 행 (px-8 py-12 · 18px Medium) */
 const ROW = "flex w-full items-center px-2 py-3 text-headline-1 font-medium text-grayscale-800";
@@ -111,7 +74,7 @@ export function SidebarMobile({ open, onClose }: SidebarMobileProps) {
     router.push(ROUTES.home);
   };
 
-  const visibleMenu = MENU.filter((group) => {
+  const visibleMenu = MOBILE_MENU.filter((group) => {
     if (group.key === "listing") return isModeReady && mode === "host";
     if (group.key === "finding") return isModeReady && mode === "guest";
     return true;

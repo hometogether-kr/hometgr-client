@@ -7,6 +7,7 @@ import { ReservationThumbnail } from "./reservation-thumbnail";
 
 export function ReservationPropertyPreview({
   room,
+  title,
   eyebrow,
   caption,
   children,
@@ -14,6 +15,7 @@ export function ReservationPropertyPreview({
   eager,
 }: {
   room: VisitRoom;
+  title?: ReactNode;
   eyebrow?: ReactNode;
   caption?: ReactNode;
   children?: ReactNode;
@@ -40,7 +42,7 @@ export function ReservationPropertyPreview({
           <p className="text-body-2 break-words text-grayscale-700 md:text-headline-2">{eyebrow}</p>
         )}
         <p className="text-headline-1 font-semibold break-words text-grayscale-900 md:text-title-3">
-          {room.title}
+          {title ?? room.title}
         </p>
         {caption && (
           <p className="pt-1 text-body-2 break-words text-grayscale-600 md:pt-3">{caption}</p>

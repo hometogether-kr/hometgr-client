@@ -1,8 +1,7 @@
 .search,
 .clear,
 .close,
-.remove,
-.submit {
+.remove {
   background: no-repeat center;
 }
 .search {
@@ -16,9 +15,6 @@
 }
 .remove {
   background-image: url("./assets/remove.svg");
-}
-.submit {
-  background-image: url("./assets/submit.svg");
 }
 .icon {
   display: inline-block;

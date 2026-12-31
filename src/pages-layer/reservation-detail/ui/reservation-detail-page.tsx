@@ -1,5 +1,6 @@
 "use client";
 
+import { useHostRoomIndex } from "@/domains/listing-draft";
 import { type ReservationViewer, useVisitReservation } from "@/domains/reservation";
 import { HostReservationFlow } from "@/features/manage-host-reservation";
 import {
@@ -7,6 +8,7 @@ import {
   ReservationProblem,
   StudentReservationActions,
 } from "@/features/manage-reservation";
+import { HostRoomInfo } from "@/features/view-host-room";
 import { ROUTES } from "@/shared/config";
 import { ReservationDetail } from "@/widgets/reservation-detail";
 import { SiteLayout } from "@/widgets/site-layout";
@@ -32,6 +34,9 @@ function ReservationContent({
   openScheduleChange,
 }: Required<ReservationDetailPageProps> & { returnTo: string; account: string }) {
   const query = useVisitReservation(viewer, account, reservationId);
+  const hostRooms = useHostRoomIndex(
+    viewer === "host" && query.data && !query.error ? account : undefined,
+  );
   if (query.isPending || !query.data || query.error) {
     return (
       <div className={standardWidth + " py-10 md:py-20"}>
@@ -60,7 +65,24 @@ function ReservationContent({
   if (viewer === "host") {
     return (
       <div className={standardWidth + " pt-8 pb-16 md:pt-10 md:pb-[120px]"}>
-        <HostReservationFlow key={reservationId} {...actionProps} />
+        <HostReservationFlow
+          key={reservationId}
+          {...actionProps}
+          roomInfo={
+            <HostRoomInfo
+              account={account}
+              context="visit"
+              roomId={reservation.room.id}
+              className={
+                reservation.status === "pending"
+                  ? undefined
+                  : "text-headline-1 font-semibold text-grayscale-900 md:text-title-3"
+              }
+              name={reservation.room.title}
+              summary={hostRooms?.get(reservation.room.id)}
+            />
+          }
+        />
       </div>
     );
   }

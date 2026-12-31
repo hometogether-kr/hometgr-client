@@ -35,6 +35,7 @@ import {
   ContractRoom,
   ContractStatus,
   formatContractTime,
+  HostRequestDetailLabel,
 } from "./contract-layout";
 import { ContractPayment } from "./contract-payment";
 import { ContractProposalForm } from "./contract-proposal-form";
@@ -82,7 +83,7 @@ function ContractDetailContent({
   const [documentOpen, setDocumentOpen] = useState(initialView === "document");
   const [addressOpen, setAddressOpen] = useState(false);
   const listHref = role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList;
-  const back = { href: listHref, text: "계약서 관리로 돌아가기" };
+  const back = { href: listHref, text: "계약 관리로 돌아가기" };
   const details = useQuery({
     queryKey: contractQueryKeys.detail(userId, role, contractId),
     queryFn: ({ signal }) => fetchContractDetail(role, contractId, signal),
@@ -254,9 +255,11 @@ function ContractDetailContent({
       {roomUnit || "상세 주소 보기"}
     </button>
   );
+  const hostRequest = role === "host" && contract.phase === "REQUESTED";
   const actions = (
     <ContractActions
       contract={contract}
+      requestLabel={hostRequest && <HostRequestDetailLabel request={contract} userId={userId} />}
       isPending={command.isPending}
       paymentPending={isPaymentPending}
       onChange={run}
@@ -286,6 +289,7 @@ function ContractDetailContent({
               listingId={contract.listingId}
               listingName={contract.listingName}
               userId={userId}
+              hostRequest={hostRequest}
               landlordName={role === "host" ? viewerName : contract.counterpartyName}
               tenantName={role === "student" ? viewerName : contract.counterpartyName}
               agreement={document.data?.agreement ?? contract.agreement}

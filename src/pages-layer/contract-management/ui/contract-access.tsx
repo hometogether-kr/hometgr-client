@@ -28,7 +28,7 @@ export function ContractAccess({ role, returnTo, section, children }: ContractAc
   const loginSearch = new URLSearchParams({ mode: role === "host" ? "host" : "guest", returnTo });
   return (
     <ContractLayout
-      title={section?.title ?? "계약서 관리"}
+      title={section?.title ?? "계약 관리"}
       listHref={listHref}
       sectionLabel={section?.title}
     >

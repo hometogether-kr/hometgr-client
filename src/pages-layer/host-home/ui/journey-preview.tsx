@@ -1,4 +1,7 @@
 import Image from "next/image";
+
+import { HOST_MENU } from "@/shared/config";
+
 // Each scene follows the 620 × 544 design. Container units keep the illustration independent of the viewport.
 const previews = [Upload, Neighborhood, Applicant, Visit, Contract, Settlement];
 type PreviewImageProps = { unoptimized: boolean };
@@ -33,7 +36,7 @@ function Menu() {
           </div>
           <div className="relative flex h-[7.097cqw] shrink-0 items-center gap-[0.645cqw]">
             <div className="relative shrink-0 text-[length:2.581cqw] leading-[3.871cqw] font-semibold tracking-[-0.01cqw] whitespace-nowrap text-[#2e3b49]">
-              방 내놓기
+              {HOST_MENU.label}
             </div>
             <div className="relative flex size-[2.581cqw] shrink-0 items-center justify-center">
               <div className="relative flex size-[2.581cqw] shrink-0 flex-col items-center justify-center">
@@ -216,7 +219,7 @@ function Contract({ unoptimized }: PreviewImageProps) {
           <div className="relative flex h-[8.387cqw] shrink-0 items-center gap-[1.935cqw]">
             <div className="relative flex h-[7.903cqw] w-[36.774cqw] shrink-0 items-center justify-center rounded-[1.935cqw] border border-[#227dff] bg-white">
               <div className="relative shrink-0 text-[length:2.742cqw] leading-[4.032cqw] font-bold tracking-[-0.027cqw] whitespace-nowrap text-[#227dff]">
-                계약서 관리로 돌아가기
+                계약 관리로 돌아가기
               </div>
             </div>
             <div className="relative flex h-[7.903cqw] w-[36.774cqw] shrink-0 items-center justify-center rounded-[1.935cqw] bg-[#227dff]">

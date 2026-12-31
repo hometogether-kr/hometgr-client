@@ -62,9 +62,11 @@ const listLinkClass =
 
 function HostReservationSummary({
   reservation,
+  roomInfo,
   children,
 }: {
   reservation: VisitReservationDetail;
+  roomInfo: React.ReactNode;
   children: React.ReactNode;
 }) {
   const { room, address, participant, visit, status, termination } = reservation;
@@ -102,6 +104,7 @@ function HostReservationSummary({
         </h2>
         <ReservationPropertyPreview
           room={room}
+          title={roomInfo}
           eyebrow={`보증금 ${formatPriceKrw(room.depositKrw)} / 월세 ${formatMonthlyRent(room.monthlyRentKrw)}`}
           caption={address.building || address.approximate || room.subtitle || room.region}
         />
@@ -151,11 +154,13 @@ function HostReservationSummary({
 
 export function HostReservationFlow({
   reservation,
+  roomInfo,
   account,
   serverTime,
   refresh,
 }: {
   reservation: VisitReservationDetail;
+  roomInfo: React.ReactNode;
   account: string;
   serverTime: number;
   refresh: () => Promise<unknown>;
@@ -220,7 +225,7 @@ export function HostReservationFlow({
 
   if (status !== "pending") {
     return (
-      <HostReservationSummary reservation={reservation}>
+      <HostReservationSummary reservation={reservation} roomInfo={roomInfo}>
         <div className="mx-auto w-full max-w-[672px] space-y-4 md:pt-6">
           {status === "confirmed" && !canCancel && (
             <p className="text-center text-label-1 text-grayscale-700">
@@ -307,9 +312,15 @@ export function HostReservationFlow({
                 });
             }}
           >
-            <h1 className="text-heading-1 font-semibold text-grayscale-900 md:text-title-1">
-              어떤 이유로 거절하시는지 알려주시면, 입주자에게 전달드릴게요
-            </h1>
+            <header className="space-y-2">
+              <h1 className="text-heading-1 font-semibold text-grayscale-900 md:text-title-1">
+                어떤 이유로 거절하시는지 알려주시면, 입주자에게 전달드릴게요
+              </h1>
+              <p className="text-label-1 text-grayscale-700">
+                {participant.name && `${participant.name} 님 · `}
+                {roomInfo}
+              </p>
+            </header>
             <fieldset disabled={busy || !canReject} className="space-y-3">
               <legend className="sr-only">거절 사유</legend>
               {rejectReasonDtoSchema.options.map((value) => (
@@ -382,6 +393,7 @@ export function HostReservationFlow({
                   <p className="text-headline-1 font-semibold break-words text-grayscale-900 md:text-title-3">
                     {participant.name ? `${participant.name} 님` : "방문 신청 학생"}
                   </p>
+                  {roomInfo}
                   {participant.introduction && (
                     <p className="text-body-2 break-words whitespace-pre-wrap text-grayscale-700">
                       {participant.introduction}

@@ -301,21 +301,6 @@ export function PlaceSearch({
               className={styles.close + " absolute top-2 right-2 size-10 rounded-full"}
               onClick={() => close(true)}
             />
-            {term && (
-              <div className="mb-1 bg-[#f4f5f5] py-3 pr-12 pl-4">
-                <button
-                  type="button"
-                  className="flex min-h-11 w-full items-center rounded-lg px-2 text-base text-[#758194]"
-                  onClick={() => submit(term)}
-                >
-                  <span className="min-w-0 truncate">
-                    “<span className="text-primary-500">{term}</span>”
-                  </span>
-                  <span className="ml-1 shrink-0">검색하기</span>
-                  <span className={styles.submit + " size-[22px] shrink-0"} />
-                </button>
-              </div>
-            )}
             <div className="bg-[#f4f5f5] px-4 py-4 text-[#758194]">
               <div className="flex items-center gap-3 px-2 text-[13px] leading-5">
                 {recent.length ? (
