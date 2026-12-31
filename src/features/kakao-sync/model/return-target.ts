@@ -4,6 +4,7 @@ import { ROUTES } from "@/shared/config";
 import { parseAuthReturnPath } from "@/shared/lib/auth-return";
 
 import type { ReturnTarget } from "../api/attempt.schema";
+import { memberLoginTarget } from "./member-login";
 
 function target(path: string | null): ReturnTarget | null {
   const safe = parseAuthReturnPath(path);
@@ -27,9 +28,21 @@ export function attemptTarget(path: string | null, authenticated: boolean) {
 export function completedPath(
   path: string | null,
   confirmed: ReturnTarget | null | undefined,
+  options?: { resumeApplication: boolean },
 ): string | null {
   const original = target(path);
-  if (confirmed?.kind === "listing") return ROUTES.roomDetail(confirmed.id);
+  if (confirmed?.kind === "listing") {
+    // 기존 회원이 직접 로그인으로 전환했을 때도 서버가 확인한 동일 매물의 신청 화면만 연다.
+    if (
+      options?.resumeApplication &&
+      original?.kind === "listing" &&
+      original.id === confirmed.id
+    ) {
+      const application = memberLoginTarget(path);
+      if (application) return application.returnTo;
+    }
+    return ROUTES.roomDetail(confirmed.id);
+  }
   if (confirmed?.kind === "hostDraft") {
     return original?.kind === "hostDraft" && original.id === confirmed.id
       ? path

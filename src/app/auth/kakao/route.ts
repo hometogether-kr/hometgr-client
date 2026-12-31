@@ -6,7 +6,8 @@ import {
   clearAttempt,
   isKakaoTalk,
   LOGOUT_COOKIE,
-  notificationTarget,
+  type MemberLoginTarget,
+  memberLoginTarget,
   setAutoLogin,
   startAttempt,
   writeAttempt,
@@ -32,10 +33,10 @@ export async function POST(request: NextRequest) {
   if (request.headers.get("origin") !== new URL(getServerEnv().APP_BASE_URL).origin)
     return new NextResponse(null, { status: 403 });
   const body = await request.formData().catch(() => null);
-  if (body?.get("action") === "notification") {
+  if (body?.get("action") === "auto") {
     if (!isKakaoTalk(request.headers.get("user-agent")))
       return new NextResponse(null, { status: 403 });
-    const target = notificationTarget(body.get("returnTo"));
+    const target = memberLoginTarget(body.get("returnTo"));
     if (!target) return new NextResponse(null, { status: 400 });
     return authorize(request, target);
   }
@@ -43,10 +44,7 @@ export async function POST(request: NextRequest) {
   return authorize(request, "gender");
 }
 
-async function authorize(
-  request: NextRequest,
-  action: "login" | "gender" | NonNullable<ReturnType<typeof notificationTarget>>,
-) {
+async function authorize(request: NextRequest, action: "login" | "gender" | MemberLoginTarget) {
   const { APP_BASE_URL } = getServerEnv();
   const reconsent = action === "gender";
   const target = typeof action === "object" ? action : null;
@@ -62,7 +60,7 @@ async function authorize(
     });
   const loginUrl = new URL(ROUTES.auth.login, APP_BASE_URL);
   if (returnTo) loginUrl.searchParams.set("returnTo", returnTo);
-  loginUrl.searchParams.set("mode", mode);
+  if (!target || target.mode) loginUrl.searchParams.set("mode", mode);
   // 세션 확인 이후 다른 탭에서 로그인하거나 직접 로그아웃했을 수 있다.
   if (target && (await hasSessionCookie()))
     return NextResponse.redirect(new URL(target.returnTo, APP_BASE_URL), 303);
@@ -112,7 +110,8 @@ async function authorize(
     } as const;
     if (returnTo) redirect.cookies.set(AUTH_RETURN_TO_COOKIE, returnTo, options);
     else redirect.cookies.delete(AUTH_RETURN_TO_COOKIE);
-    redirect.cookies.set(AUTH_MODE_COOKIE, mode, options);
+    if (!target || target.mode) redirect.cookies.set(AUTH_MODE_COOKIE, mode, options);
+    else redirect.cookies.delete(AUTH_MODE_COOKIE);
     setAutoLogin(redirect, auto);
     if (attempt && proof) writeAttempt(redirect, attempt, proof);
     else if (!auto) clearAttempt(redirect);

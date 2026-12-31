@@ -14,6 +14,7 @@ import {
   useUserProfile,
 } from "@/domains/user";
 import { useUpdateIntroduction } from "@/features/edit-profile";
+import { useKakaoAutoLogin } from "@/features/kakao-sync";
 import { useDeleteAccount } from "@/features/manage-account-session";
 import { ApiError } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
@@ -47,6 +48,7 @@ export function MyPage() {
   const { account, isLoading, isAuthenticated } = useSession();
   const profile = useUserProfile(account);
   const queryClient = useQueryClient();
+  const autoLogin = useKakaoAutoLogin();
   const { deleteAccount, isDeletingAccount } = useDeleteAccount();
   const { updateIntroduction, isUpdating } = useUpdateIntroduction();
   const { showToast } = useToast();
@@ -60,6 +62,7 @@ export function MyPage() {
     setIsLoggingOut(true);
     try {
       await logout();
+      autoLogin.disable();
       await clearUserSession(queryClient);
       router.push(ROUTES.home);
     } finally {

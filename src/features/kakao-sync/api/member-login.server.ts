@@ -2,14 +2,34 @@ import "server-only";
 
 import { cookies, headers } from "next/headers";
 import type { NextResponse } from "next/server";
+import { z } from "zod";
 
-import { isKakaoTalk } from "../model/notification-login";
+import type { AuthOwnerResponseDto } from "@/domains/user";
+import { backendFetch } from "@/shared/api/server";
+import { ROUTES } from "@/shared/config";
+
+import { isKakaoTalk } from "../model/member-login";
+import { attemptTarget } from "../model/return-target";
 
 export const AUTO_LOGIN_COOKIE = "ht_kakao_auto";
 export const LOGOUT_COOKIE = "ht_kakao_logged_out";
 
-export async function canTryNotificationLogin() {
+export async function canTryMemberLogin() {
   return isKakaoTalk((await headers()).get("user-agent")) && !(await cookies()).has(LOGOUT_COOKIE);
+}
+
+// 자동 로그인에는 가입 시도에서 확인한 초안 정보가 없다. 로그인한 소유자의 초안만 복원한다.
+export async function memberReturnPath(path: string, owner: AuthOwnerResponseDto) {
+  const draft = attemptTarget(path, true);
+  if (draft?.kind !== "hostDraft") return path;
+  if (owner.user.role !== "host") return ROUTES.listing.start;
+  const response = await backendFetch("/host/rooms/drafts/" + draft.id, {
+    accessToken: owner.accessToken,
+    redirect: "manual",
+  }).catch(() => null);
+  const data: unknown = response?.ok ? await response.json().catch(() => null) : null;
+  const verified = z.object({ draftId: z.literal(draft.id) }).safeParse(data);
+  return verified.success ? path : ROUTES.listing.start;
 }
 
 const options = {

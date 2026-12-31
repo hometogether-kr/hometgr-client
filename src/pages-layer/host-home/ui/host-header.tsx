@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { useAccountMode, useSession } from "@/domains/user";
+import { useKakaoAutoLogin } from "@/features/kakao-sync";
 import { ROUTES } from "@/shared/config";
 
 import s from "./web.module.css";
@@ -10,11 +11,13 @@ import s from "./web.module.css";
 export function HostHeader({ guide = false }: { guide?: boolean }) {
   const { isAuthenticated } = useSession();
   const { setMode } = useAccountMode();
-  const href = isAuthenticated
-    ? ROUTES.listing.start
-    : ROUTES.auth.login +
-      "?" +
-      new URLSearchParams({ mode: "host", returnTo: ROUTES.listing.start }).toString();
+  const autoLogin = useKakaoAutoLogin();
+  const href =
+    isAuthenticated || autoLogin.enabled
+      ? ROUTES.listing.start
+      : ROUTES.auth.login +
+        "?" +
+        new URLSearchParams({ mode: "host", returnTo: ROUTES.listing.start }).toString();
   return (
     <header className={s.header}>
       <nav className={s.wrap} aria-label="집주인 메뉴">

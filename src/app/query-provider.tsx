@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 
 import { clearUserSession, userQueryKeys } from "@/domains/user";
+import { isKakaoTalk, memberLoginTarget } from "@/features/kakao-sync";
 import { ApiError } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { parseAuthReturnPath } from "@/shared/lib/auth-return";
@@ -65,6 +66,8 @@ export function QueryProvider({ children }: { children: ReactNode }) {
       if (created.client) void clearUserSession(created.client);
       const params = new URLSearchParams({ error: "session_expired" });
       const returnTo = parseAuthReturnPath(window.location.pathname + window.location.search);
+      // 공통 인증 화면이 세션 소실을 처리한다. 실패한 변경 요청 자체는 다시 보내지 않는다.
+      if (isKakaoTalk(navigator.userAgent) && memberLoginTarget(window.location.pathname)) return;
       if (returnTo) params.set("returnTo", returnTo);
       router.replace(`${ROUTES.auth.login}?${params}`);
     });

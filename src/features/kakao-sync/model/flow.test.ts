@@ -102,6 +102,17 @@ void test("가입을 마치면 예약 신청을 재실행하지 않고 매물로
   assert.equal(completedPath("/mypage", null), "/mypage");
 });
 
+void test("기존 회원의 직접 로그인 전환은 서버에서 확인한 같은 매물의 신청 화면만 복원한다", () => {
+  const other = "00000000-0000-4000-8000-000000000002";
+  for (const kind of ["reservations", "contracts"]) {
+    const path = `/rooms/${id}/${kind}/new`;
+    const options = { resumeApplication: true };
+    assert.equal(completedPath(path + "?submit=true", { kind: "listing", id }, options), path);
+    assert.equal(completedPath(path, { kind: "listing", id: other }, options), "/rooms/" + other);
+    assert.equal(completedPath(path, null, options), "/rooms/" + id);
+  }
+});
+
 void test("로그인한 소유자의 초안을 서버에서 확인해야 작성 단계로 돌아간다", () => {
   const path = `/listing/new/steps/4?draftId=${id}`;
   assert.equal(attemptTarget(path, false), undefined);

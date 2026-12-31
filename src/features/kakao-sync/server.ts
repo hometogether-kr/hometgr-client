@@ -10,10 +10,11 @@ export {
 } from "./api/attempt.server";
 export {
   AUTO_LOGIN_COOKIE,
-  canTryNotificationLogin,
+  canTryMemberLogin,
   LOGOUT_COOKIE,
+  memberReturnPath,
   setAutoLogin,
   setLoggedOut,
-} from "./api/notification.server";
-export { isKakaoTalk, notificationTarget } from "./model/notification-login";
+} from "./api/member-login.server";
+export { isKakaoTalk, type MemberLoginTarget, memberLoginTarget } from "./model/member-login";
 export { completedPath } from "./model/return-target";

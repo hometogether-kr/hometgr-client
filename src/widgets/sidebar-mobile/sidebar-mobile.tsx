@@ -12,6 +12,7 @@ import {
   useAccountMode,
   useSession,
 } from "@/domains/user";
+import { useKakaoAutoLogin } from "@/features/kakao-sync";
 import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib/cn";
 import { useDialogBehavior } from "@/shared/lib/hooks";
@@ -83,6 +84,7 @@ export function SidebarMobile({ open, onClose }: SidebarMobileProps) {
   const router = useRouter();
   const { mode, homeHref, isModeReady } = useAccountMode();
   const queryClient = useQueryClient();
+  const autoLogin = useKakaoAutoLogin();
   const { isAuthenticated, account } = useSession();
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -103,6 +105,7 @@ export function SidebarMobile({ open, onClose }: SidebarMobileProps) {
 
   const handleLogout = async () => {
     await logout();
+    autoLogin.disable();
     await clearUserSession(queryClient);
     onClose();
     router.push(ROUTES.home);

@@ -4,35 +4,34 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 
-import { userQueryKeys, useSession, useSessionHint } from "@/domains/user";
-import { notificationTarget } from "@/features/kakao-sync";
+import { toMemberRole, userQueryKeys, useSession, useSessionHint } from "@/domains/user";
+import {
+  type MemberLoginTarget,
+  memberLoginTarget,
+  useKakaoAutoLogin,
+} from "@/features/kakao-sync";
 import { ROUTES } from "@/shared/config";
 import { useToast } from "@/shared/ui/toast";
 
 import type { SyncResult } from "./model/guidance";
-import { NotificationLogin } from "./ui/notification-login";
+import { MemberLogin, MemberModePrompt } from "./ui/member-login";
 import { ExitButton, SyncScreen, SyncShell } from "./ui/sync-screen";
 
-export function KakaoSyncGate({
-  children,
-  allowNotificationLogin,
-}: {
-  children: ReactNode;
-  allowNotificationLogin: boolean;
-}) {
+export function KakaoSyncGate({ children }: { children: ReactNode }) {
   const hinted = useSessionHint();
   const path = usePathname();
-  const notification = allowNotificationLogin && Boolean(notificationTarget(path));
+  const autoLogin = useKakaoAutoLogin();
+  const target = autoLogin.enabled ? memberLoginTarget(path) : null;
   // 동의 전에도 약관을 열 수 있어야 한다. 콜백 결과는 해당 페이지에서 상태를 합쳐 표시한다.
   if (
-    (!hinted && !notification) ||
+    (!hinted && !target) ||
     path === ROUTES.terms ||
     path === ROUTES.privacyPolicy ||
     path === ROUTES.auth.kakaoContinue ||
     path.startsWith("/dev/")
   )
     return children;
-  return <MemberAccess notification={notification}>{children}</MemberAccess>;
+  return <MemberAccess target={target}>{children}</MemberAccess>;
 }
 
 export function KakaoSyncResult(props: SyncResult) {
@@ -42,11 +41,11 @@ export function KakaoSyncResult(props: SyncResult) {
 function MemberAccess({
   result,
   children,
-  notification,
+  target,
 }: {
   result?: SyncResult;
   children?: ReactNode;
-  notification?: boolean;
+  target?: MemberLoginTarget | null;
 }) {
   const { account, isLoading, isError, refetch } = useSession();
   const client = useQueryClient();
@@ -82,9 +81,14 @@ function MemberAccess({
       </SyncShell>
     );
   }
-  if (notification && !account) return <NotificationLogin>{children}</NotificationLogin>;
+  if (target && !account) return <MemberLogin />;
   const sync = account?.kakaoSync;
-  if (!result && !sync?.required) return children;
+  if (!result && !sync?.required) {
+    const role = account && toMemberRole(account.role);
+    if (target?.mode && role && role !== target.mode && !account?.onboardingRequired)
+      return <MemberModePrompt mode={target.mode} />;
+    return children;
+  }
   return (
     <SyncScreen
       result={result}

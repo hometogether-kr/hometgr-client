@@ -16,9 +16,11 @@ import {
   autoCallbackSchema,
   clearAttempt,
   completedPath,
+  isKakaoTalk,
   legacyCallbackSchema,
   LOGOUT_COOKIE,
-  notificationTarget,
+  memberLoginTarget,
+  memberReturnPath,
   readAttempt,
   setAutoLogin,
   setLoggedOut,
@@ -44,7 +46,7 @@ export async function GET(request: NextRequest) {
   const query = request.nextUrl.searchParams;
   const auto = request.cookies.has(AUTO_LOGIN_COOKIE);
   const path = request.cookies.get(AUTH_RETURN_TO_COOKIE)?.value;
-  const target = auto ? notificationTarget(path) : null;
+  const target = auto ? memberLoginTarget(path) : null;
   const original = auto ? (target?.returnTo ?? null) : parseAuthReturnPath(path);
   const savedMode = target?.mode ?? request.cookies.get(AUTH_MODE_COOKIE)?.value;
   const ref = auto ? null : await readAttempt();
@@ -130,8 +132,10 @@ export async function GET(request: NextRequest) {
   let returnTo = original;
   if (auto) {
     const parsed = autoCallbackSchema.safeParse(body);
-    if (error || !parsed.success || parsed.data.autoLoginStatus !== "COMPLETED") return fail();
+    if (!target || error || !parsed.success || parsed.data.autoLoginStatus !== "COMPLETED")
+      return fail();
     owner = parsed.data;
+    returnTo = await memberReturnPath(target.returnTo, owner);
   } else if (ref) {
     const parsed = syncCallbackSchema.safeParse(body);
     if (!parsed.success || parsed.data.attemptId !== ref.id) return resume("retry");
@@ -151,7 +155,9 @@ export async function GET(request: NextRequest) {
     // 집주인으로 역할을 바꾼 응답에는 콜백의 가입 여부가 없다.
     isNewMember = result.isNewMember;
     owner = result;
-    returnTo = completedPath(original, result.returnTo);
+    returnTo = completedPath(original, result.returnTo, {
+      resumeApplication: !isNewMember && isKakaoTalk(request.headers.get("user-agent")),
+    });
   } else {
     const parsed = legacyCallbackSchema.safeParse(body);
     if (!parsed.success) return fail("kakao_failed");
@@ -164,7 +170,7 @@ export async function GET(request: NextRequest) {
     pageMode: returnTo ? getPageAccountMode(new URL(returnTo, APP_BASE_URL).pathname) : null,
     savedMode: savedMode ?? currentMode,
   });
-  // 전달받은 알림 주소만으로 회원의 역할을 바꾸지 않는다. 상세 화면이 당사자 권한을 확인한다.
+  // 자동 로그인으로 회원의 역할을 바꾸지 않는다. 상세 화면이 당사자 권한을 확인한다.
   if (!auto && !onboardingRequired && currentMode && currentMode !== mode) {
     try {
       const switched = await requestMemberRole(toUserRole(mode), owner.accessToken);

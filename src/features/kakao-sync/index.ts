@@ -1,2 +1,3 @@
 export { changeKakaoProfile, type ProfileAction } from "./api/profile.api";
-export { isNotificationEntry, notificationTarget } from "./model/notification-login";
+export { KakaoAutoLoginProvider, useKakaoAutoLogin } from "./model/auto-login-context";
+export { isKakaoTalk, type MemberLoginTarget, memberLoginTarget } from "./model/member-login";
