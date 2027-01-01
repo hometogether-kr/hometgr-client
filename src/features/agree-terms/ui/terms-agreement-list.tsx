@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib/cn";
 import { BtnUnderline } from "@/shared/ui/btn-underline";
 import { Checkbox } from "@/shared/ui/checkbox";
@@ -13,6 +14,11 @@ import { hasTermsDocument } from "../model/terms-document";
 import type { TermsAgreement } from "../model/use-terms-agreement";
 import { TermsDocumentModal } from "./terms-document-modal";
 
+const currentDocumentUrls: Partial<Record<TermId, string>> = {
+  service: ROUTES.terms,
+  privacy: ROUTES.privacyPolicy,
+};
+
 export interface TermsAgreementListProps {
   agreement: TermsAgreement;
   className?: string;
@@ -21,8 +27,7 @@ export interface TermsAgreementListProps {
 /**
  * 약관 동의 목록 (Figma: 643:19267 데스크톱 · 749:17279 모바일)
  *
- * 전체 동의 행 아래에 구분선으로 나뉜 개별 약관이 오고, 각 행 우측의 "약관 보기"는
- * 약관 전문 모달(Figma 646:28085)을 엽니다.
+ * 선택 상태를 유지하도록 현행 약관과 처리방침은 새 창에서, 그 외 스캔 문서는 모달에서 엽니다.
  */
 export function TermsAgreementList({ agreement, className }: TermsAgreementListProps) {
   const { isAgreed, toggle, allAgreed, partiallyAgreed, toggleAll } = agreement;
@@ -47,7 +52,7 @@ export function TermsAgreementList({ agreement, className }: TermsAgreementListP
 
       <div className="flex w-full flex-col gap-4">
         {TERMS.map((term) => {
-          const documentAvailable = hasTermsDocument(term.id);
+          const documentUrl = currentDocumentUrls[term.id];
 
           return (
             <div key={term.id} className="flex w-full flex-col gap-4">
@@ -66,10 +71,22 @@ export function TermsAgreementList({ agreement, className }: TermsAgreementListP
                     <span className="truncate text-grayscale-900">{term.label}</span>
                   </span>
                 </label>
-                {documentAvailable && (
-                  <BtnUnderline size="12" onClick={() => setOpenedTermId(term.id)}>
+                {documentUrl ? (
+                  <a
+                    href={documentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${term.label} 보기 (새 창)`}
+                    className="shrink-0 border-b border-grayscale-700 text-caption-1 font-medium whitespace-nowrap text-grayscale-700 hover:opacity-70"
+                  >
                     약관 보기
-                  </BtnUnderline>
+                  </a>
+                ) : (
+                  hasTermsDocument(term.id) && (
+                    <BtnUnderline size="12" onClick={() => setOpenedTermId(term.id)}>
+                      약관 보기
+                    </BtnUnderline>
+                  )
                 )}
               </div>
             </div>
