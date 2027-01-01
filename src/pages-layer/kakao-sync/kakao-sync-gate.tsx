@@ -4,7 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect } from "react";
 
-import { toMemberRole, userQueryKeys, useSession, useSessionHint } from "@/domains/user";
+import {
+  isAccountModeHome,
+  toMemberRole,
+  userQueryKeys,
+  useSession,
+  useSessionHint,
+} from "@/domains/user";
 import {
   type MemberLoginTarget,
   memberLoginTarget,
@@ -47,6 +53,7 @@ function MemberAccess({
   children?: ReactNode;
   target?: MemberLoginTarget | null;
 }) {
+  const path = usePathname();
   const { account, isLoading, isError, refetch } = useSession();
   const client = useQueryClient();
   const { showToast } = useToast();
@@ -60,12 +67,17 @@ function MemberAccess({
     showToast("가입이 완료됐어요", { variant: "success" });
   }, [account, client, showToast]);
 
-  if (isLoading)
+  // 세션 만료 후 자동 로그인으로 넘어가도 대기 시간을 처음부터 다시 세지 않는다.
+  if (target && !account && !isError) return <MemberLogin checkingSession={isLoading} />;
+  if (isLoading) {
+    // 두 홈은 로그인 없이도 볼 수 있다. 필수 동의 여부는 조회가 끝난 뒤 판정한다.
+    if (isAccountModeHome(path)) return children;
     return (
-      <SyncShell>
-        <p role="status">회원정보를 확인하고 있어요.</p>
-      </SyncShell>
+      <p role="status" className="m-auto py-8 text-body-2 text-grayscale-600">
+        불러오는 중...
+      </p>
     );
+  }
   if (isError) {
     return (
       <SyncShell>
@@ -81,7 +93,6 @@ function MemberAccess({
       </SyncShell>
     );
   }
-  if (target && !account) return <MemberLogin />;
   const sync = account?.kakaoSync;
   if (!result && !sync?.required) {
     const role = account && toMemberRole(account.role);
