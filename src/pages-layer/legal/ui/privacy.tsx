@@ -1,3 +1,4 @@
+import { legalEffectiveDate } from "../model/legal-view";
 import type { LegalDocument } from "./document";
 import { PolicyTable } from "./policy-table";
 
@@ -425,12 +426,15 @@ export const privacyDocument: LegalDocument = {
       id: "article-15",
       title: "제15조 변경과 이전 방침",
       body: (
-        <p>
-          회사는 일반적인 변경은 시행 7일 전부터 공지합니다. 이용자의 권리에 중대한 영향을 미치는
-          변경은 원칙적으로 30일 전부터 알리고 필요한 경우 개별 통지합니다. 새로운 동의가 필요하면
-          적용 전에 별도로 받습니다. 공지에서 시행일과 변경 내용을 안내하고 이전 방침을 확인할 수
-          있도록 합니다.
-        </p>
+        <>
+          <p>이 방침은 {legalEffectiveDate.text}부터 시행합니다.</p>
+          <p>
+            회사는 일반적인 변경은 시행 7일 전부터 공지합니다. 이용자의 권리에 중대한 영향을 미치는
+            변경은 원칙적으로 30일 전부터 알리고 필요한 경우 개별 통지합니다. 새로운 동의가 필요하면
+            적용 전에 별도로 받습니다. 공지에서 시행일과 변경 내용을 안내하고 이전 방침을 확인할 수
+            있도록 합니다.
+          </p>
+        </>
       ),
     },
   ],

@@ -3,7 +3,13 @@ import Link from "next/link";
 import { Icon } from "@/shared/ui/icons";
 import { SiteLayout } from "@/widgets/site-layout";
 
-import { getLegalView, type LegalArea, type LegalQuery, legalUrls } from "../model/legal-view";
+import {
+  getLegalView,
+  type LegalArea,
+  legalEffectiveDate,
+  type LegalQuery,
+  legalUrls,
+} from "../model/legal-view";
 import { collectionDocument, genderDocument } from "./consents";
 import type { LegalDocument } from "./document";
 import { privacyDocument } from "./privacy";
@@ -12,29 +18,21 @@ import { serviceDocument } from "./service";
 
 import styles from "./legal.module.css";
 
-const drafts = {
-  serviceDraft: serviceDocument,
-  privacyDraft: privacyDocument,
+const documents = {
+  service: serviceDocument,
+  privacy: privacyDocument,
   collection: collectionDocument,
   gender: genderDocument,
-};
-
-const scans = {
-  service: "서비스 이용약관",
-  privacy: "개인정보 처리방침",
-  marketing: "마케팅 정보 수신 및 개인정보 수집·이용 동의",
-  location: "위치기반 서비스 이용약관",
-};
+  previousService: { document: "service", title: "이전 서비스 이용약관" },
+  previousPrivacy: { document: "privacy", title: "이전 개인정보 처리방침" },
+  marketing: { document: "marketing", title: "마케팅 정보 수신 및 개인정보 수집·이용 동의" },
+  location: { document: "location", title: "위치기반 서비스 이용약관" },
+} as const;
 
 type View = keyof typeof legalUrls;
 
-function isDraft(view: View): view is keyof typeof drafts {
-  return view in drafts;
-}
-
 export function getLegalTitle(area: LegalArea, query: LegalQuery) {
-  const view = getLegalView(area, query);
-  return isDraft(view) ? `${drafts[view].title} 개정안` : scans[view];
+  return documents[getLegalView(area, query)].title;
 }
 
 interface LegalPageProps {
@@ -44,42 +42,42 @@ interface LegalPageProps {
 
 const documentLinks = {
   service: [
-    { view: "serviceDraft", label: "이용약관 개정안" },
-    { view: "service", label: "이전 이용약관" },
+    { view: "service", label: "서비스 이용약관" },
+    { view: "previousService", label: "이전 이용약관" },
     { view: "location", label: "위치기반 서비스 이용약관" },
   ],
   privacy: [
-    { view: "privacyDraft", label: "개인정보 처리방침 개정안" },
+    { view: "privacy", label: "개인정보 처리방침" },
     { view: "collection", label: "회원가입 정보 수집·이용 (필수)" },
     { view: "gender", label: "성별 수집·이용 (선택)" },
-    { view: "privacy", label: "이전 개인정보 처리방침" },
+    { view: "previousPrivacy", label: "이전 개인정보 처리방침" },
     { view: "marketing", label: "마케팅 정보 수신 동의" },
   ],
 } satisfies Record<LegalArea, { view: View; label: string }[]>;
 
 function DocumentMenu({ area, view }: { area: LegalArea; view: View }) {
-  const sections = isDraft(view) ? drafts[view].sections : [];
+  const selected = documents[view];
+  const sections = "sections" in selected ? selected.sections : [];
+  const [current, ...related] = documentLinks[area];
   return (
     <>
       <nav aria-label="문서 목록" className={styles.links}>
         {[
-          { label: "개정안 · 시행 전", draft: true },
-          { label: "관련 문서", draft: false },
+          { label: "현행 문서", entries: [current] },
+          { label: "관련 문서", entries: related },
         ].map((group) => (
           <div key={group.label}>
             <p>{group.label}</p>
-            {documentLinks[area]
-              .filter((entry) => isDraft(entry.view) === group.draft)
-              .map((entry) => (
-                <Link
-                  key={entry.view}
-                  href={legalUrls[entry.view]}
-                  aria-current={view === entry.view ? "page" : undefined}
-                  prefetch={false}
-                >
-                  {entry.label}
-                </Link>
-              ))}
+            {group.entries.map((entry) => (
+              <Link
+                key={entry.view}
+                href={legalUrls[entry.view]}
+                aria-current={view === entry.view ? "page" : undefined}
+                prefetch={false}
+              >
+                {entry.label}
+              </Link>
+            ))}
           </div>
         ))}
       </nav>
@@ -98,14 +96,14 @@ function DocumentMenu({ area, view }: { area: LegalArea; view: View }) {
 }
 
 const relatedLinks = {
-  service: { label: "개정안 보기", href: legalUrls.serviceDraft },
-  privacy: { label: "개정안 보기", href: legalUrls.privacyDraft },
-  serviceDraft: { label: "이전 약관 보기", href: legalUrls.service },
-  privacyDraft: { label: "이전 약관 보기", href: legalUrls.privacy },
-  collection: { label: "처리방침 개정안", href: legalUrls.privacyDraft },
-  gender: { label: "처리방침 개정안", href: legalUrls.privacyDraft },
-  location: { label: "이용약관 개정안", href: legalUrls.serviceDraft },
-  marketing: { label: "처리방침 개정안", href: legalUrls.privacyDraft },
+  service: { label: "이전 약관 보기", href: legalUrls.previousService },
+  privacy: { label: "이전 방침 보기", href: legalUrls.previousPrivacy },
+  previousService: { label: "현행 약관 보기", href: legalUrls.service },
+  previousPrivacy: { label: "현행 방침 보기", href: legalUrls.privacy },
+  collection: { label: "처리방침 보기", href: legalUrls.privacy },
+  gender: { label: "처리방침 보기", href: legalUrls.privacy },
+  location: { label: "이용약관 보기", href: legalUrls.service },
+  marketing: { label: "처리방침 보기", href: legalUrls.privacy },
 };
 
 function RelatedDocumentLink({ view }: { view: View }) {
@@ -118,7 +116,7 @@ function RelatedDocumentLink({ view }: { view: View }) {
   );
 }
 
-function Draft({ document }: { document: LegalDocument }) {
+function DocumentContent({ document }: { document: LegalDocument }) {
   return (
     <div className={styles.copy}>
       <div className={document.sections.length ? styles.intro : undefined}>{document.intro}</div>
@@ -147,24 +145,17 @@ function Draft({ document }: { document: LegalDocument }) {
 
 export function LegalPage({ area, query }: LegalPageProps) {
   const view = getLegalView(area, query);
-  const draft = isDraft(view);
-  const title = draft ? drafts[view].title : scans[view];
+  const selected = documents[view];
   const menu = <DocumentMenu area={area} view={view} />;
 
   return (
     <SiteLayout background="white">
       <div className={styles.page} id="document-top">
         <nav aria-label="약관 분류" className={styles.tabs}>
-          <Link
-            href={legalUrls.serviceDraft}
-            aria-current={area === "service" ? "true" : undefined}
-          >
+          <Link href={legalUrls.service} aria-current={area === "service" ? "true" : undefined}>
             이용약관
           </Link>
-          <Link
-            href={legalUrls.privacyDraft}
-            aria-current={area === "privacy" ? "true" : undefined}
-          >
+          <Link href={legalUrls.privacy} aria-current={area === "privacy" ? "true" : undefined}>
             개인정보 처리방침
           </Link>
         </nav>
@@ -173,26 +164,28 @@ export function LegalPage({ area, query }: LegalPageProps) {
           <article className="min-w-0">
             <header className={styles.heading}>
               <div>
-                {draft ? (
-                  <span>개정안 · 시행 전</span>
+                {view === area ? (
+                  <time dateTime={legalEffectiveDate.iso}>{legalEffectiveDate.text} 시행</time>
+                ) : view === "collection" || view === "gender" ? (
+                  <span>회원가입 동의문</span>
                 ) : (
                   <time dateTime="2026-07-21">2026. 7. 21. 시행</time>
                 )}
                 <RelatedDocumentLink view={view} />
               </div>
-              <h1>{title}</h1>
+              <h1>{selected.title}</h1>
             </header>
             <details className={styles.mobileMenu}>
               <summary>
-                문서 목록{draft && drafts[view].sections.length > 0 && " 및 목차"}
+                문서 목록{"sections" in selected && selected.sections.length > 0 && " 및 목차"}
                 <Icon name="expand_more" size={20} />
               </summary>
               {menu}
             </details>
-            {draft ? (
-              <Draft document={drafts[view]} />
+            {"sections" in selected ? (
+              <DocumentContent document={selected} />
             ) : (
-              <ScannedDocument document={view} title={title} />
+              <ScannedDocument {...selected} />
             )}
             <a className={styles.back} href="#document-top">
               맨 위로

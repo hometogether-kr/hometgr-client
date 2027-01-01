@@ -1,3 +1,4 @@
+import { legalEffectiveDate } from "../model/legal-view";
 import type { LegalDocument } from "./document";
 import { PolicyTable } from "./policy-table";
 
@@ -571,7 +572,7 @@ export const serviceDocument: LegalDocument = {
       title: "부칙",
       body: (
         <p>
-          이 약관은 개정 공지에 명시한 시행일부터 적용합니다. 개정 전 체결된 계약의 당사자, 보증금
+          이 약관은 {legalEffectiveDate.text}부터 시행합니다. 개정 전 체결된 계약의 당사자, 보증금
           반환 주체, 기간과 환불 조건을 이 약관으로 소급하여 변경하지 않습니다. 법령에 따른 권리는
           그대로 유지됩니다.
         </p>
