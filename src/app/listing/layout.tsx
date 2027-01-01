@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { canTryMemberLogin } from "@/features/kakao-sync/server";
 import { hasSessionCookie } from "@/shared/api/server";
 import { ROUTES } from "@/shared/config";
 
@@ -15,6 +16,8 @@ import { ROUTES } from "@/shared/config";
  */
 export default async function ListingLayout({ children }: { children: ReactNode }) {
   if (!(await hasSessionCookie())) {
+    // 바깥의 공통 인증 화면에서 현재 단계를 보존해 로그인한다. 인증 전에는 등록 폼을 렌더링하지 않는다.
+    if (await canTryMemberLogin()) return null;
     redirect(`${ROUTES.auth.login}?error=login_required`);
   }
 

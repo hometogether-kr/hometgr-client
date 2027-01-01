@@ -3,18 +3,37 @@ import { type NextRequest, NextResponse } from "next/server";
 import {
   ACCOUNT_MODE_HOME,
   AUTH_MODE_COOKIE,
+  type AuthOwnerResponseDto,
   authOwnerResponseDtoSchema,
   getPageAccountMode,
   resolveAccountMode,
   toMemberRole,
   toUserRole,
 } from "@/domains/user";
+import {
+  attemptCookie,
+  AUTO_LOGIN_COOKIE,
+  autoCallbackSchema,
+  clearAttempt,
+  completedPath,
+  isKakaoTalk,
+  legacyCallbackSchema,
+  LOGOUT_COOKIE,
+  memberLoginTarget,
+  memberReturnPath,
+  readAttempt,
+  setAutoLogin,
+  setLoggedOut,
+  syncCallbackSchema,
+} from "@/features/kakao-sync/server";
 import { requestMemberRole } from "@/features/switch-account-mode/server";
 import {
   backendFetch,
   clearOAuthStateCookieFromResponse,
+  hasSessionCookie,
   readOAuthStateCookie,
   writeSessionTokensToResponse,
+  writeSignupNoticeToResponse,
 } from "@/shared/api/server";
 import { ROUTES } from "@/shared/config";
 import { getServerEnv } from "@/shared/config/env.server";
@@ -22,66 +41,137 @@ import { AUTH_RETURN_TO_COOKIE, parseAuthReturnPath } from "@/shared/lib/auth-re
 
 import { getKakaoAuthEnvironmentHeaders } from "../environment-headers.server";
 
-/**
- * 카카오 로그인 콜백 (BFF)
- *
- * 카카오는 이 경로로 사용자를 되돌려 보냅니다. 인가 코드를 API 서버와 교환하는 일은
- * 서버끼리 처리하고, 브라우저에는 토큰 대신 httpOnly 쿠키와 화면 이동만 남깁니다.
- *
- * 전제: API 서버에 등록된 카카오 redirect URI가 `{APP_BASE_URL}/auth/kakao/callback`
- * 이어야 합니다. 토큰 교환은 인증 시작에 사용한 redirect URI와 같은 값을 요구합니다.
- */
 export async function GET(request: NextRequest) {
   const { APP_BASE_URL } = getServerEnv();
+  const query = request.nextUrl.searchParams;
+  const auto = request.cookies.has(AUTO_LOGIN_COOKIE);
+  const path = request.cookies.get(AUTH_RETURN_TO_COOKIE)?.value;
+  const target = auto ? memberLoginTarget(path) : null;
+  const original = auto ? (target?.returnTo ?? null) : parseAuthReturnPath(path);
+  const savedMode = target?.mode ?? request.cookies.get(AUTH_MODE_COOKIE)?.value;
+  const ref = auto ? null : await readAttempt();
+  const state = query.get("state");
+  const stateCookie = await readOAuthStateCookie();
   const loginUrl = new URL(ROUTES.auth.login, APP_BASE_URL);
-  const searchParams = request.nextUrl.searchParams;
-  const returnTo = parseAuthReturnPath(request.cookies.get(AUTH_RETURN_TO_COOKIE)?.value);
-  if (returnTo) loginUrl.searchParams.set("returnTo", returnTo);
-
-  const savedMode = request.cookies.get(AUTH_MODE_COOKIE)?.value;
-  const failWith = (reason: string) => {
-    if (savedMode === "guest" || savedMode === "host") loginUrl.searchParams.set("mode", savedMode);
-    loginUrl.searchParams.set("error", reason);
-    const response = NextResponse.redirect(loginUrl);
+  if (original) loginUrl.searchParams.set("returnTo", original);
+  if (savedMode === "guest" || savedMode === "host") loginUrl.searchParams.set("mode", savedMode);
+  const redirect = (destination: URL) =>
+    NextResponse.redirect(destination, { status: 303, headers: { "Cache-Control": "no-store" } });
+  function fail(reason?: string) {
+    if (!auto && reason) loginUrl.searchParams.set("error", reason);
+    const response = redirect(loginUrl);
+    if (auto) setAutoLogin(response, false);
     clearOAuthStateCookieFromResponse(response);
     response.cookies.delete(AUTH_RETURN_TO_COOKIE);
+    response.cookies.delete(AUTH_MODE_COOKIE);
     return response;
-  };
-
-  // 사용자가 동의 화면에서 취소하면 code 대신 error가 옵니다.
-  if (searchParams.get("error")) return failWith("kakao_cancelled");
-
-  const code = searchParams.get("code");
-  const state = searchParams.get("state");
-  if (!code || !state) return failWith("kakao_cancelled");
-
-  const stateCookie = await readOAuthStateCookie();
-  if (!stateCookie) return failWith("kakao_state_expired");
-
-  let response: Response;
-  try {
-    response = await backendFetch(
-      `/auth/kakao/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`,
-      { headers: { cookie: stateCookie, ...getKakaoAuthEnvironmentHeaders(APP_BASE_URL) } },
-    );
-  } catch {
-    return failWith("kakao_unavailable");
+  }
+  function resume(reason: string) {
+    const url = new URL(ROUTES.auth.kakaoContinue, APP_BASE_URL);
+    url.searchParams.set("reason", reason);
+    const response = redirect(url);
+    clearOAuthStateCookieFromResponse(response);
+    if (reason === "cancelled") clearAttempt(response);
+    return response;
   }
 
-  if (!response.ok) return failWith("kakao_failed");
+  // 다른 탭의 오래된 콜백이 현재 탭의 진행 중인 시도를 지우지 않게 한다.
+  if (
+    !state ||
+    query.getAll("state").length !== 1 ||
+    stateCookie !== "kakao_oauth_state=" + state
+  ) {
+    if (!auto) loginUrl.searchParams.set("error", "kakao_state_expired");
+    return redirect(loginUrl);
+  }
+  const error = query.get("error");
+  const denied = error === "access_denied";
+  const code = query.get("code");
+  const params = new URLSearchParams({ state });
+  if (auto) {
+    if (!target || request.cookies.has(LOGOUT_COOKIE)) return fail();
+    if (await hasSessionCookie()) return redirect(new URL(target.returnTo, APP_BASE_URL));
+    // 카카오가 화면 없이 진행하지 못한 사유도 전용 state와 함께 API로 전달한다.
+    if (query.getAll("code").length + query.getAll("error").length !== 1) return fail();
+    if (error) params.set("error", error);
+    else if (code) params.set("code", code);
+    else return fail();
+  } else {
+    if (denied && !ref) return fail("kakao_cancelled");
+    if (denied) params.set("error", "access_denied");
+    else if (code && !query.has("error")) params.set("code", code);
+    else return ref ? resume("retry") : fail("kakao_failed");
+  }
+  const cookie = ref ? stateCookie + "; " + attemptCookie(ref.proof) : stateCookie;
+  let upstream: Response;
+  try {
+    upstream = await backendFetch("/auth/kakao/callback?" + params.toString(), {
+      redirect: "manual",
+      headers: { cookie, ...getKakaoAuthEnvironmentHeaders(APP_BASE_URL) },
+    });
+  } catch {
+    return ref ? resume("retry") : fail("kakao_unavailable");
+  }
+  const body: unknown = await upstream.json().catch(() => null);
+  if (!upstream.ok) {
+    if (!ref) return fail("kakao_failed");
+    if (upstream.status === 401) return resume("account");
+    if (
+      upstream.status === 409 &&
+      typeof body === "object" &&
+      body &&
+      "code" in body &&
+      body.code === "KAKAO_SYNC_WITHDRAWAL_PENDING"
+    )
+      return resume("unlink");
+    return resume("retry");
+  }
 
-  const parsed = authOwnerResponseDtoSchema.safeParse(await response.json().catch(() => null));
-  if (!parsed.success) return failWith("kakao_failed");
+  let owner: AuthOwnerResponseDto;
+  let isNewMember = false;
+  let returnTo = original;
+  if (auto) {
+    const parsed = autoCallbackSchema.safeParse(body);
+    if (!target || error || !parsed.success || parsed.data.autoLoginStatus !== "COMPLETED")
+      return fail();
+    owner = parsed.data;
+    returnTo = await memberReturnPath(target.returnTo, owner);
+  } else if (ref) {
+    const parsed = syncCallbackSchema.safeParse(body);
+    if (!parsed.success || parsed.data.attemptId !== ref.id) return resume("retry");
+    const result = parsed.data;
+    if (result.flowStatus === "CANCELED") return resume("cancelled");
+    if (denied) return resume("retry");
+    if (result.flowStatus === "SIGNUP_PENDING") return resume("pending");
+    if (result.flowStatus === "CONSENT_REQUIRED") {
+      // 기존 회원은 제한된 세션으로 본인 거래만 조회할 수 있다. 역할 전환은 동의 후 수행한다.
+      const response = resume("pending");
+      setLoggedOut(response, false);
+      writeSessionTokensToResponse(response, result, result.user);
+      writeSignupNoticeToResponse(response, null);
+      return response;
+    }
+    if (result.onboardingRequired) return resume("retry");
+    // 집주인으로 역할을 바꾼 응답에는 콜백의 가입 여부가 없다.
+    isNewMember = result.isNewMember;
+    owner = result;
+    returnTo = completedPath(original, result.returnTo, {
+      resumeApplication: !isNewMember && isKakaoTalk(request.headers.get("user-agent")),
+    });
+  } else {
+    const parsed = legacyCallbackSchema.safeParse(body);
+    if (!parsed.success) return fail("kakao_failed");
+    owner = parsed.data;
+  }
 
-  let owner = parsed.data;
   const { onboardingRequired } = owner;
   const currentMode = toMemberRole(owner.user.role);
-
   const mode = resolveAccountMode({
     pageMode: returnTo ? getPageAccountMode(new URL(returnTo, APP_BASE_URL).pathname) : null,
     savedMode: savedMode ?? currentMode,
   });
-  if (!onboardingRequired && currentMode && currentMode !== mode) {
+  // 자동 로그인으로 회원의 역할을 바꾸지 않는다. 상세 화면이 당사자 권한을 확인한다.
+  if (!auto && !onboardingRequired && currentMode && currentMode !== mode) {
     try {
       const switched = await requestMemberRole(toUserRole(mode), owner.accessToken);
       const result = authOwnerResponseDtoSchema.safeParse(await switched.json());
@@ -92,23 +182,28 @@ export async function GET(request: NextRequest) {
         result.data.user.role !== toUserRole(mode) ||
         result.data.onboardingRequired
       ) {
-        return failWith("mode_switch_failed");
+        return fail("mode_switch_failed");
       }
       owner = result.data;
     } catch {
-      return failWith("mode_switch_failed");
+      return fail("mode_switch_failed");
     }
   }
-  const nextPath = onboardingRequired ? ROUTES.auth.terms : (returnTo ?? ACCOUNT_MODE_HOME[mode]);
-  const destination = new URL(nextPath, APP_BASE_URL);
+  const destination = new URL(
+    onboardingRequired ? ROUTES.auth.terms : (returnTo ?? ACCOUNT_MODE_HOME[mode]),
+    APP_BASE_URL,
+  );
   if (onboardingRequired && returnTo) destination.searchParams.set("returnTo", returnTo);
-  const redirectResponse = NextResponse.redirect(destination);
+  const response = redirect(destination);
   if (!onboardingRequired) {
-    redirectResponse.cookies.delete(AUTH_MODE_COOKIE);
-    redirectResponse.cookies.delete(AUTH_RETURN_TO_COOKIE);
+    response.cookies.delete(AUTH_MODE_COOKIE);
+    response.cookies.delete(AUTH_RETURN_TO_COOKIE);
   }
-  writeSessionTokensToResponse(redirectResponse, owner, owner.user);
-  clearOAuthStateCookieFromResponse(redirectResponse);
-
-  return redirectResponse;
+  if (ref) clearAttempt(response);
+  if (auto) setAutoLogin(response, false);
+  else setLoggedOut(response, false);
+  writeSessionTokensToResponse(response, owner, owner.user);
+  writeSignupNoticeToResponse(response, isNewMember ? owner.user.id : null);
+  clearOAuthStateCookieFromResponse(response);
+  return response;
 }

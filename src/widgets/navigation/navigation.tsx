@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { useAccountMode, useSession } from "@/domains/user";
 import { AccountModeSwitch } from "@/features/switch-account-mode";
-import { ROUTES } from "@/shared/config";
+import { GUEST_MENU, HOST_MENU, ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib/cn";
 import { BtnCta } from "@/shared/ui/btn-cta";
 import { BtnText } from "@/shared/ui/btn-text";
@@ -23,22 +23,8 @@ interface SubMenuItem {
 
 const MENU = {
   intro: { label: "서비스 소개", href: ROUTES.intro.root },
-  listing: {
-    label: "방 내놓기",
-    items: [
-      { label: "매물 등록", href: ROUTES.listing.start },
-      { label: "내 방 관리", href: ROUTES.listing.manage },
-      { label: "예약 관리", href: ROUTES.hostReservations },
-    ] satisfies SubMenuItem[],
-  },
-  finding: {
-    label: "방 찾기",
-    items: [
-      { label: "매물 보기", href: ROUTES.roomMap },
-      { label: "예약 관리", href: ROUTES.reservations },
-      { label: "관심 목록", href: ROUTES.favorites },
-    ] satisfies SubMenuItem[],
-  },
+  listing: HOST_MENU,
+  finding: GUEST_MENU,
   support: { label: "고객센터", href: ROUTES.support },
 } as const;
 
@@ -56,8 +42,10 @@ function toActiveMenu(pathname: string): MenuKey | null {
   if (pathname === ROUTES.home || startsWith("/intro")) {
     return "intro";
   }
-  if (startsWith("/listing") || startsWith(ROUTES.hostReservations)) return "listing";
-  if ([ROUTES.rooms, ROUTES.reservations, ROUTES.favorites].some(startsWith)) return "finding";
+  if (startsWith("/listing") || MENU.listing.items.some(({ href }) => startsWith(href)))
+    return "listing";
+  if (startsWith(ROUTES.rooms) || MENU.finding.items.some(({ href }) => startsWith(href)))
+    return "finding";
   if (startsWith(ROUTES.support)) return "support";
 
   return null;
@@ -78,13 +66,14 @@ function ArrowIcon({ open }: { open: boolean }) {
   );
 }
 
-function SubMenu({ items }: { items: readonly SubMenuItem[] }) {
+function SubMenu({ items, onClose }: { items: readonly SubMenuItem[]; onClose: () => void }) {
   return (
     <div className="absolute top-[calc(100%+16px)] left-0 z-20 flex w-max flex-col">
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
+          onClick={onClose}
           className="p-2.5 text-sm leading-5 font-medium text-grayscale-700 hover:font-semibold hover:text-grayscale-800"
         >
           {item.label}
@@ -98,7 +87,7 @@ function SubMenu({ items }: { items: readonly SubMenuItem[] }) {
  * GNB 내비게이션 (Figma: navigation, node 155:2328)
  *
  * - closed: h-52 흰 배경 바
- * - opened: 드롭다운 트리거 hover 시 하단 154px 메가메뉴 패널 (border-b grayscale-100)
+ * - opened: 하위 메뉴 행 수에 맞춰 하단 패널을 펼칩니다.
  * - state=default(1504:40401): 로그인/회원가입(BtnCta stroke xs)
  * - state=login(1504:40490): 구분선 + 프로필 → 마이페이지
  *
@@ -111,17 +100,13 @@ export function Navigation() {
   const { isAuthenticated, account } = useSession();
   const { mode, homeHref, isModeReady } = useAccountMode();
   const [openMenu, setOpenMenu] = useState<"listing" | "finding" | null>(null);
-  const open = isModeReady && openMenu === (mode === "host" ? "listing" : "finding");
+  const menuKey = mode === "host" ? "listing" : "finding";
+  const menu = MENU[menuKey];
+  const open = isModeReady && openMenu === menuKey;
   const activeItem = toActiveMenu(pathname);
 
   return (
-    <header
-      className="relative w-full bg-white"
-      onMouseLeave={() => setOpenMenu(null)}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") setOpenMenu(null);
-      }}
-    >
+    <header className="relative w-full bg-white" onMouseLeave={() => setOpenMenu(null)}>
       <div className="flex h-[52px] items-center justify-center border-b border-grayscale-100">
         <div className="site-container flex min-w-0 items-center justify-between py-1">
           <div className="flex items-center gap-4 xl:gap-12">
@@ -143,32 +128,37 @@ export function Navigation() {
                   {MENU.intro.label}
                 </Link>
               </div>
-              {isModeReady && mode === "host" && (
-                <div className="relative p-2.5" onMouseEnter={() => setOpenMenu("listing")}>
+              {isModeReady && (
+                <div
+                  className="relative p-2.5"
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") setOpenMenu(menuKey);
+                  }}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget)) setOpenMenu(null);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && open) {
+                      setOpenMenu(null);
+                      event.currentTarget.querySelector("button")?.focus();
+                    }
+                  }}
+                >
                   <BtnText
                     size="14"
-                    selected={activeItem === "listing"}
-                    rightIcon={<ArrowIcon open={openMenu === "listing"} />}
-                    aria-expanded={openMenu === "listing"}
-                    onClick={() => setOpenMenu(openMenu === "listing" ? null : "listing")}
+                    selected={activeItem === menuKey}
+                    rightIcon={<ArrowIcon open={open} />}
+                    aria-expanded={open}
+                    onClick={(event) => {
+                      const mouse =
+                        event.nativeEvent instanceof PointerEvent &&
+                        event.nativeEvent.pointerType === "mouse";
+                      setOpenMenu(open && !mouse ? null : menuKey);
+                    }}
                   >
-                    {MENU.listing.label}
+                    {menu.label}
                   </BtnText>
-                  {openMenu === "listing" && <SubMenu items={MENU.listing.items} />}
-                </div>
-              )}
-              {isModeReady && mode === "guest" && (
-                <div className="relative p-2.5" onMouseEnter={() => setOpenMenu("finding")}>
-                  <BtnText
-                    size="14"
-                    selected={activeItem === "finding"}
-                    rightIcon={<ArrowIcon open={openMenu === "finding"} />}
-                    aria-expanded={openMenu === "finding"}
-                    onClick={() => setOpenMenu(openMenu === "finding" ? null : "finding")}
-                  >
-                    {MENU.finding.label}
-                  </BtnText>
-                  {openMenu === "finding" && <SubMenu items={MENU.finding.items} />}
+                  {open && <SubMenu items={menu.items} onClose={() => setOpenMenu(null)} />}
                 </div>
               )}
             </nav>
@@ -218,7 +208,8 @@ export function Navigation() {
       </div>
       {open && (
         <div
-          className="absolute top-full left-0 z-10 h-[154px] w-full border-b border-grayscale-100 bg-white"
+          className="absolute top-full left-0 z-10 w-full border-b border-grayscale-100 bg-white"
+          style={{ height: 34 + menu.items.length * 40 }}
           aria-hidden="true"
         />
       )}

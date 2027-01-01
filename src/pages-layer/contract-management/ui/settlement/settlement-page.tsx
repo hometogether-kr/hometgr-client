@@ -173,7 +173,7 @@ function SettlementContent({
           }
           className={settlementBackLink}
         >
-          {contractId ? "정산 관리로 돌아가기" : "계약서 관리로 가기"}
+          {contractId ? "정산 관리로 돌아가기" : "계약 관리로 가기"}
         </Link>
       </div>
     </SettlementShell>

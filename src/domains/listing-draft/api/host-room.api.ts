@@ -2,16 +2,24 @@ import { z } from "zod";
 
 import { apiRequest } from "@/shared/api";
 
-import { draftDataSchema, draftMediaSchema } from "./draft.dto";
+import { draftDataSchema, draftLocationDataSchema, draftMediaSchema } from "./draft.dto";
 
-export const hostRoomSummarySchema = z.object({
+export const hostRoomLocationSchema = draftLocationDataSchema.pick({
+  addressRoad: true,
+  addressJibun: true,
+  addressDetail: true,
+  addressRegion: true,
+  approximateLocation: true,
+  buildingDong: true,
+  unitNumber: true,
+});
+
+export const hostRoomSummarySchema = hostRoomLocationSchema.extend({
   id: z.uuid(),
   title: z.string().nullable(),
   registrationContractVersion: z.number().nullable(),
   roomStatus: z.string(),
   isPublic: z.boolean(),
-  addressRegion: z.string().nullish(),
-  approximateLocation: z.string().nullish(),
   createdAt: z.iso.datetime({ offset: true }),
 });
 
@@ -27,13 +35,17 @@ export const hostRoomDetailSchema = z.object({
   media: z.array(draftMediaSchema),
 });
 
+export type HostRoomLocation = z.infer<typeof hostRoomLocationSchema>;
 export type HostRoomSummary = z.infer<typeof hostRoomSummarySchema>;
 export type HostRoomDetail = z.infer<typeof hostRoomDetailSchema>;
 
 export const hostRoomQueryKeys = {
   all: ["host-rooms"] as const,
   list: () => [...hostRoomQueryKeys.all, "list"] as const,
+  index: (account: string) => [...hostRoomQueryKeys.list(), account] as const,
   detail: (roomId: string) => [...hostRoomQueryKeys.all, "detail", roomId] as const,
+  preview: (account: string, roomId: string) =>
+    [...hostRoomQueryKeys.detail(roomId), "preview", account] as const,
 };
 
 export function fetchHostRooms(signal?: AbortSignal): Promise<HostRoomSummary[]> {

@@ -11,7 +11,9 @@ import {
   fetchContractDetail,
   fetchContractList,
 } from "@/domains/contract";
+import { useHostRoomIndex } from "@/domains/listing-draft";
 import { useContractCommand } from "@/features/manage-contract";
+import { HostRoomInfo } from "@/features/view-host-room";
 import { ApiError } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { cn } from "@/shared/lib/cn";
@@ -28,6 +30,7 @@ import {
   ContractPhoto,
   ContractStatus,
   formatContractDay,
+  HostRequestLabel,
   useContractRoom,
 } from "./contract-layout";
 
@@ -123,6 +126,11 @@ function ContractListContent({
   const visible = items.filter((item) =>
     belongsToFilter(filter, item.phase, paymentById.get(item.id)),
   );
+  const hostAccount = `${userId}:host`;
+  const returnRequest = returnTarget && items.find((item) => item.id === returnTarget);
+  const hostRooms = useHostRoomIndex(
+    role === "host" && visible.some((item) => item.phase === "REQUESTED") ? hostAccount : undefined,
+  );
   const detailHref = role === "host" ? ROUTES.contracts.hostDetail : ROUTES.contracts.studentDetail;
   const filters = [...(role === "host" ? hostFilters : studentFilters), ...closedFilters];
   const filtersByAgreement =
@@ -156,7 +164,7 @@ function ContractListContent({
 
   return (
     <ContractLayout
-      title="계약서 관리"
+      title="계약 관리"
       listHref={listHref}
       back={{ href: ROUTES.myPage, text: "마이페이지로 돌아가기" }}
     >
@@ -190,7 +198,7 @@ function ContractListContent({
           <div className="flex flex-wrap items-center gap-3">
             <ContractNotice error>
               {query.error instanceof ApiError && query.error.status === 404
-                ? "현재 계약관리 서비스를 이용할 수 없어요."
+                ? "현재 계약 관리 서비스를 이용할 수 없어요."
                 : "계약 목록을 불러오지 못했어요."}
             </ContractNotice>
             <BtnCta
@@ -267,28 +275,40 @@ function ContractListContent({
                   )}
                   <div className="flex min-w-0 flex-col items-start gap-1">
                     <ContractStatus phase={item.phase}>{status}</ContractStatus>
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-2">
+                    <div className="flex max-w-full min-w-0 flex-wrap items-center gap-x-2">
                       {role === "host" && (
                         <p className="text-heading-2 font-semibold break-words md:text-title-3">
                           {item.counterpartyName}
                         </p>
                       )}
-                      <Link
-                        className={cn(
-                          "inline-flex min-w-0 items-center gap-1 break-words underline-offset-4 hover:underline",
-                          role === "host"
-                            ? "text-label-1 text-grayscale-700"
-                            : "text-heading-2 font-semibold md:text-title-3",
-                        )}
-                        href={ROUTES.roomDetail(item.listingId)}
-                      >
-                        <span className="min-w-0 [overflow-wrap:anywhere]">{item.listingName}</span>
-                        <Icon
-                          name="chevron_right"
-                          size={16}
-                          className="shrink-0 text-grayscale-400"
+                      {isHostRequest ? (
+                        <HostRoomInfo
+                          account={hostAccount}
+                          context="contract"
+                          roomId={item.listingId}
+                          name={item.listingName}
+                          summary={hostRooms?.get(item.listingId)}
                         />
-                      </Link>
+                      ) : (
+                        <Link
+                          className={cn(
+                            "inline-flex min-w-0 items-center gap-1 break-words underline-offset-4 hover:underline",
+                            role === "host"
+                              ? "text-label-1 text-grayscale-700"
+                              : "text-heading-2 font-semibold md:text-title-3",
+                          )}
+                          href={ROUTES.roomDetail(item.listingId)}
+                        >
+                          <span className="min-w-0 [overflow-wrap:anywhere]">
+                            {item.listingName}
+                          </span>
+                          <Icon
+                            name="chevron_right"
+                            size={16}
+                            className="shrink-0 text-grayscale-400"
+                          />
+                        </Link>
+                      )}
                     </div>
                     <span className="rounded-lg border border-grayscale-200 px-2 py-1 text-caption-1">
                       {isHostRequest ? "입주희망" : "계약기간"} {formatContractDay(item.startDate)}
@@ -296,7 +316,7 @@ function ContractListContent({
                     </span>
                   </div>
                 </div>
-                <div className="ml-auto flex flex-wrap justify-end gap-2">
+                <div className="ml-auto flex flex-wrap justify-end gap-2 md:shrink-0">
                   {isHostRequest && (
                     <BtnCta
                       variant="stroke"
@@ -359,6 +379,14 @@ function ContractListContent({
           key={returnTarget}
           action="return"
           contractId={returnTarget}
+          requestLabel={
+            returnRequest && (
+              <HostRequestLabel
+                request={returnRequest}
+                location={hostRooms?.get(returnRequest.listingId)}
+              />
+            )
+          }
           isPending={command.isPending}
           onClose={() => {
             if (!command.isPending) setReturnTarget(null);

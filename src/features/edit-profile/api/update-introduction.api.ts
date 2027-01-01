@@ -53,9 +53,20 @@ export async function updateIntroduction(input: UpdateIntroductionInput) {
   }
 
   const consentByKey = new Map(input.consents.items.map((item) => [item.key, item]));
+  // 기존 PUT /me는 1.0.0만 받는다. 소개 수정으로 다른 버전의 동의를 대체하지 않는다.
+  if (
+    currentConsentKeys.some((key) => {
+      const version = consentByKey.get(key)?.policyVersion;
+      return version && version !== "1.0.0";
+    })
+  ) {
+    invalidProfile(
+      "현재 동의한 약관 버전은 소개 수정에서 지원하지 않아요. 고객센터에 문의해 주세요.",
+    );
+  }
   const consents = currentConsentKeys.map((key) => ({
     key,
-    agreed: key === "marketingOptIn" ? (consentByKey.get(key)?.agreed ?? false) : true,
+    agreed: consentByKey.get(key)?.agreed ?? false,
     policyVersion: "1.0.0" as const,
   }));
 

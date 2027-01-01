@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import { clearUserSession } from "@/domains/user";
+import { clearUserSession, userQueryKeys } from "@/domains/user";
+import { isKakaoTalk, memberLoginTarget } from "@/features/kakao-sync";
 import { ApiError } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
 import { parseAuthReturnPath } from "@/shared/lib/auth-return";
@@ -19,9 +20,13 @@ function createQueryClient(onUnauthorized: () => void): QueryClient {
    */
   const handleError = (error: unknown) => {
     if (error instanceof ApiError && error.isUnauthorized) onUnauthorized();
+    if (error instanceof ApiError && error.status === 403 && error.code === "KAKAO_SYNC_REQUIRED") {
+      // 차단된 작업을 반복하지 않고 현재 계정의 동의 상태만 다시 확인한다.
+      void client.invalidateQueries({ queryKey: userQueryKeys.identity(), exact: true });
+    }
   };
 
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError: handleError }),
     mutationCache: new MutationCache({ onError: handleError }),
     defaultOptions: {
@@ -40,6 +45,7 @@ function createQueryClient(onUnauthorized: () => void): QueryClient {
       mutations: { retry: false },
     },
   });
+  return client;
 }
 
 /**
@@ -60,6 +66,8 @@ export function QueryProvider({ children }: { children: ReactNode }) {
       if (created.client) void clearUserSession(created.client);
       const params = new URLSearchParams({ error: "session_expired" });
       const returnTo = parseAuthReturnPath(window.location.pathname + window.location.search);
+      // 공통 인증 화면이 세션 소실을 처리한다. 실패한 변경 요청 자체는 다시 보내지 않는다.
+      if (isKakaoTalk(navigator.userAgent) && memberLoginTarget(window.location.pathname)) return;
       if (returnTo) params.set("returnTo", returnTo);
       router.replace(`${ROUTES.auth.login}?${params}`);
     });

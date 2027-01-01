@@ -1,11 +1,14 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { RoomDetail } from "@/domains/listing";
 import { useSession } from "@/domains/user";
+import { useKakaoAutoLogin } from "@/features/kakao-sync";
 import { LoginPromptModal } from "@/features/prompt-login";
 import { VisitRequestEntry } from "@/features/request-visit";
+import { ROUTES } from "@/shared/config";
 import { BackLink } from "@/shared/ui/back-link";
 import { SiteLayout } from "@/widgets/site-layout";
 
@@ -28,7 +31,17 @@ export function ListingDetailPage({ room, returnHref }: ListingDetailPageProps) 
   const { isAuthenticated, isLoading } = useSession();
   const hasFullDetail = room.viewerAccess === "full";
   const [loginModalOpen, setLoginModalOpen] = useState(false);
-  const requireLogin = () => setLoginModalOpen(true);
+  const router = useRouter();
+  const autoLogin = useKakaoAutoLogin();
+  function requireLogin(action: "contract" | "visit") {
+    if (!autoLogin.enabled) return setLoginModalOpen(true);
+    // 신청 화면에서 자격을 다시 확인한다. 로그인만으로 신청서를 제출하지 않는다.
+    router.push(
+      action === "visit"
+        ? ROUTES.newRoomReservation(room.id)
+        : ROUTES.contracts.application(room.id),
+    );
+  }
 
   return (
     <SiteLayout background="white">

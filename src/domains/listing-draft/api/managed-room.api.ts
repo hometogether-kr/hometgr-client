@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { apiRequest } from "@/shared/api";
 
-import { draftDataSchema, draftMediaSchema } from "./draft.dto";
+import { draftDataSchema, draftDescriptionsDataSchema, draftMediaSchema } from "./draft.dto";
+import { hostRoomLocationSchema } from "./host-room.api";
 
 const action = z.object({ allowed: z.boolean(), reasonCode: z.string().nullable() });
 const photo = draftMediaSchema
@@ -44,6 +45,50 @@ export const managedRoomSchema = z
     };
   });
 export type ManagedRoom = z.output<typeof managedRoomSchema>;
+
+// 등록 방식이나 편집 가능 여부와 관계없이 본인 매물을 확인하는 데 필요한 값만 읽습니다.
+const previewSchema = z.object({
+  room: z.object({
+    id: z.uuid(),
+    content: z.object({
+      location: hostRoomLocationSchema,
+      descriptions: draftDescriptionsDataSchema.pick({ roomDescription: true }),
+      privateSpace: z.object({
+        rentalSpaceType: z.string().nullable(),
+        rentalSpaceTypeOther: z.string().nullish(),
+      }),
+      pricing: z.object({
+        depositKrw: z.int().nullable(),
+        monthlyRentKrw: z.int().nullable(),
+        maintenanceFeeKrw: z.int().nullable(),
+      }),
+    }),
+    photos: z.array(photo.pick({ isRepresentative: true, readUrl: true, state: true })),
+  }),
+});
+
+export async function fetchHostRoomPreview(id: string, signal?: AbortSignal) {
+  const { room } = await apiRequest({
+    path: `/host/rooms/${encodeURIComponent(id)}`,
+    headers: { "X-Host-Room-View": "management" },
+    signal,
+    schema: previewSchema,
+  });
+  if (room.id !== id) throw new Error("매물 정보를 다시 확인해주세요.");
+  const { location, descriptions, privateSpace, pricing } = room.content;
+  const photos = room.photos.filter((item) => item.state === "available" && item.readUrl);
+  const cover = photos.find((item) => item.isRepresentative) ?? photos[0];
+  return {
+    location,
+    imageUrl: cover?.readUrl,
+    description: descriptions.roomDescription?.trim(),
+    space:
+      privateSpace.rentalSpaceType === "onePrivateRoom"
+        ? "개인실"
+        : privateSpace.rentalSpaceTypeOther?.trim(),
+    pricing,
+  };
+}
 
 export async function fetchManagedRoom(id: string, signal?: AbortSignal) {
   const response = await apiRequest({

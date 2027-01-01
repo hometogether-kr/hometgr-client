@@ -12,7 +12,7 @@ async function readBody(response: Response): Promise<unknown> {
   }
 }
 
-async function requestAuthRoute(path: string, method: "DELETE"): Promise<void> {
+async function requestAuthRoute(path: string, method: "DELETE") {
   let response: Response;
 
   try {
@@ -28,8 +28,9 @@ async function requestAuthRoute(path: string, method: "DELETE"): Promise<void> {
   if (!response.ok) {
     throw toApiError(response.status, await readBody(response));
   }
+  return { unlinkPending: response.status === 202 };
 }
 
-export async function deleteAccount(): Promise<void> {
-  await requestAuthRoute(ROUTES.auth.account, "DELETE");
+export async function deleteAccount() {
+  return requestAuthRoute(ROUTES.auth.account, "DELETE");
 }

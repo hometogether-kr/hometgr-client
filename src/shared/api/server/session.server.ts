@@ -10,6 +10,7 @@ import type { NextResponse } from "next/server";
 const ACCESS_TOKEN_COOKIE = "ht_access_token";
 const REFRESH_TOKEN_COOKIE = "ht_refresh_token";
 const DISPLAY_NAME_COOKIE = "ht_display_name";
+const SIGNUP_NOTICE_COOKIE = "ht_signup_notice";
 const OAUTH_STATE_COOKIE = "ht_oauth_state";
 
 /** 카카오 인증 화면을 오가는 동안만 유지하면 되는 값입니다. */
@@ -34,9 +35,21 @@ export interface SessionTokens {
   refreshToken: string;
 }
 
-// 이름은 화면 표시에만 사용합니다. 서버가 검증한 계정 ID와 일치할 때만 읽습니다.
-const DISPLAY_NAME_OPTIONS = { ...BASE_COOKIE_OPTIONS, path: "/api/auth/session-identity" };
+const IDENTITY_COOKIE_OPTIONS = { ...BASE_COOKIE_OPTIONS, path: "/api/auth/session-identity" };
 
+// 가입 직후의 세션 확인에서만 사용한다. URL에는 가입 여부나 회원번호를 넣지 않는다.
+export function writeSignupNoticeToResponse(response: NextResponse, userId: string | null) {
+  response.cookies.set(SIGNUP_NOTICE_COOKIE, userId ?? "", {
+    ...IDENTITY_COOKIE_OPTIONS,
+    maxAge: userId ? 120 : 0,
+  });
+}
+
+export async function readSignupNotice() {
+  return (await cookies()).get(SIGNUP_NOTICE_COOKIE)?.value;
+}
+
+// 이름은 화면 표시에만 사용합니다. 서버가 검증한 계정 ID와 일치할 때만 읽습니다.
 export async function readSessionDisplayName(userId: string): Promise<string | null> {
   const value = (await cookies()).get(DISPLAY_NAME_COOKIE)?.value;
   const prefix = `${userId}:`;
@@ -57,7 +70,7 @@ export function writeSessionTokensToResponse(
   });
   if (displayUser) {
     response.cookies.set(DISPLAY_NAME_COOKIE, `${displayUser.id}:${displayUser.name ?? ""}`, {
-      ...DISPLAY_NAME_OPTIONS,
+      ...IDENTITY_COOKIE_OPTIONS,
       maxAge: REFRESH_TOKEN_MAX_AGE_SECONDS,
     });
   }
@@ -66,7 +79,8 @@ export function writeSessionTokensToResponse(
 export function clearSessionTokensFromResponse(response: NextResponse): void {
   response.cookies.set(ACCESS_TOKEN_COOKIE, "", { ...BASE_COOKIE_OPTIONS, maxAge: 0 });
   response.cookies.set(REFRESH_TOKEN_COOKIE, "", { ...BASE_COOKIE_OPTIONS, maxAge: 0 });
-  response.cookies.set(DISPLAY_NAME_COOKIE, "", { ...DISPLAY_NAME_OPTIONS, maxAge: 0 });
+  response.cookies.set(DISPLAY_NAME_COOKIE, "", { ...IDENTITY_COOKIE_OPTIONS, maxAge: 0 });
+  writeSignupNoticeToResponse(response, null);
 }
 
 export function writeOAuthStateCookieToResponse(
@@ -126,7 +140,8 @@ export async function clearSessionTokens(): Promise<void> {
 
   cookieStore.delete(ACCESS_TOKEN_COOKIE);
   cookieStore.delete(REFRESH_TOKEN_COOKIE);
-  cookieStore.set(DISPLAY_NAME_COOKIE, "", { ...DISPLAY_NAME_OPTIONS, maxAge: 0 });
+  cookieStore.set(DISPLAY_NAME_COOKIE, "", { ...IDENTITY_COOKIE_OPTIONS, maxAge: 0 });
+  cookieStore.set(SIGNUP_NOTICE_COOKIE, "", { ...IDENTITY_COOKIE_OPTIONS, maxAge: 0 });
 }
 
 /**

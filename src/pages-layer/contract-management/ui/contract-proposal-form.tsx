@@ -69,7 +69,7 @@ export function ContractProposalForm({
   const room = useContractRoom(listingId, userId);
 
   const canChangeOccupants = defaults.maxOccupants !== 1 || (terms?.occupantCount ?? 1) > 1;
-  const back = { href: listHref, text: "계약서 관리로 돌아가기" };
+  const back = { href: listHref, text: "계약 관리로 돌아가기" };
 
   function reviewProposal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

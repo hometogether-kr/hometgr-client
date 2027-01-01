@@ -14,6 +14,7 @@ import {
   useUserProfile,
 } from "@/domains/user";
 import { useUpdateIntroduction } from "@/features/edit-profile";
+import { useKakaoAutoLogin } from "@/features/kakao-sync";
 import { useDeleteAccount } from "@/features/manage-account-session";
 import { ApiError } from "@/shared/api";
 import { ROUTES } from "@/shared/config";
@@ -23,6 +24,7 @@ import { Modal } from "@/shared/ui/modal";
 import { useToast } from "@/shared/ui/toast";
 import { SiteLayout } from "@/widgets/site-layout";
 
+import { KakaoProfileSection } from "./ui/kakao-profile-section";
 import { ProfileSection } from "./ui/profile-section";
 import { SettlementSection } from "./ui/settlement-section";
 
@@ -46,6 +48,7 @@ export function MyPage() {
   const { account, isLoading, isAuthenticated } = useSession();
   const profile = useUserProfile(account);
   const queryClient = useQueryClient();
+  const autoLogin = useKakaoAutoLogin();
   const { deleteAccount, isDeletingAccount } = useDeleteAccount();
   const { updateIntroduction, isUpdating } = useUpdateIntroduction();
   const { showToast } = useToast();
@@ -59,6 +62,7 @@ export function MyPage() {
     setIsLoggingOut(true);
     try {
       await logout();
+      autoLogin.disable();
       await clearUserSession(queryClient);
       router.push(ROUTES.home);
     } finally {
@@ -77,7 +81,11 @@ export function MyPage() {
 
   const handleDeleteAccount = async () => {
     try {
-      await deleteAccount();
+      const { unlinkPending } = await deleteAccount();
+      if (unlinkPending)
+        showToast("회원 탈퇴가 완료됐어요. 카카오 연결 해제는 처리 중입니다.", {
+          variant: "success",
+        });
       setDeleteConfirmOpen(false);
       redirectToLogin();
     } catch (error) {
@@ -163,12 +171,15 @@ export function MyPage() {
           </p>
         )}
 
+        {user?.memberRole && profile.data?.kakaoSync?.required === false && (
+          <KakaoProfileSection user={user} />
+        )}
         {(account.role === "student" || account.role === "host") &&
           [
             {
               href:
                 account.role === "host" ? ROUTES.contracts.hostList : ROUTES.contracts.studentList,
-              label: "계약서 관리",
+              label: "계약 관리",
             },
             { href: ROUTES.settlements[account.role], label: "정산 관리" },
           ].map(({ href, label }) => (

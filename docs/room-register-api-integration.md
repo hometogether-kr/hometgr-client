@@ -39,7 +39,9 @@
 - `400`은 입력 확인, `409 ROOM_INTAKE_REQUEST_ID_REUSED`는 전송 정보 확인, `429`는 잠시 후 재전송 안내를 표시한다. 키를 자동 교체하거나 자동 재전송하지 않는다.
 - 공통 오류 변환기는 서버의 `code`를 우선 보존하고, 기존 `error` fallback도 유지한다.
 
-중계는 `APP_BASE_URL`의 origin과 요청의 `Origin`을 비교하고, JSON·쿼리 없음·실제 본문 16KiB를 확인한다. Next.js가 내부 요청 URL의 호스트를 정규화하더라도 설정된 웹 origin으로 검사한다. 백엔드 요청은 15초, 브라우저 요청은 20초 시간 제한을 둔다. 모든 중계 응답은 `no-store`이며, `429`의 `Retry-After`를 보존한다.
+중계는 `APP_BASE_URL`의 origin이 `https://hometogether.kr` 또는 `https://www.hometogether.kr`이면 두 주소 모두에서 공개 방 등록을 받는다. 그 외에는 설정된 origin과 요청의 `Origin`이 정확히 일치해야 한다. 요청 URL이나 전달받은 호스트 헤더로 허용 범위를 넓히지 않는다.
+
+중계는 JSON·쿼리 없음·실제 본문 16KiB를 확인한다. 백엔드 요청은 15초, 브라우저 요청은 20초 시간 제한을 둔다. 모든 중계 응답은 `no-store`이며, `429`의 `Retry-After`를 보존한다.
 
 ## 요청 제한과 비용
 

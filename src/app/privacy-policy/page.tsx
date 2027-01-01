@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import { getLegalTitle, LegalPage } from "@/pages-layer/legal";
 
-import { PrivacyPolicyPage } from "@/pages-layer/privacy-policy";
+type Props = PageProps<"/privacy-policy">;
 
-export const metadata: Metadata = {
-  title: "개인정보 처리방침",
-};
+export async function generateMetadata({ searchParams }: Props) {
+  return { title: getLegalTitle("privacy", await searchParams) };
+}
 
-export default function Page() {
-  return <PrivacyPolicyPage />;
+export default async function Page({ searchParams }: Props) {
+  return <LegalPage area="privacy" query={await searchParams} />;
 }

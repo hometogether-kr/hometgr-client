@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import {
+  type Bounds,
   fetchRoomMap,
   type MapViewport,
   type Point,
@@ -11,11 +12,13 @@ import {
 import { ApiError } from "@/shared/api";
 import { groupRoomPins, type Selection } from "@/widgets/room-map-canvas";
 
+import { roomsInBounds } from "./pending-rooms";
 import { useMapRefresh } from "./refresh";
 import type { openMap } from "./session";
 
 type Result = {
   response: RoomMapResponse | null;
+  pendingBounds?: Bounds;
   loading: boolean;
   error: boolean;
   unsupported: boolean;
@@ -37,30 +40,44 @@ export function useResults(
   const viewport = useRef<MapViewport | null>(null);
   const active = useRef<AbortController | null>(null);
   const last = useRef("");
-  const pins = groupRoomPins(result.response?.items ?? []);
+  // 연속 이동 시 직전 임시 목록을 다시 자르면 돌아온 매물이 사라진다.
+  // 마지막 성공 응답 한 건에서만 이번 화면에 남는 핀과 카드를 함께 계산한다.
+  const pendingItems =
+    result.pendingBounds && result.response
+      ? roomsInBounds(result.response.items, result.pendingBounds)
+      : [];
+  const response = result.loading ? null : result.response;
+  const pins = groupRoomPins(response?.items ?? pendingItems);
 
   function invalidate() {
     active.current?.abort();
     viewport.current = null;
     last.current = "";
+    scroll.current = 0;
     setResult({ ...empty, loading: true });
   }
   useEffect(() => () => active.current?.abort(), []);
-  async function load(view: MapViewport, next: RoomMapFilters, origin?: Point, force = false) {
+  async function load(
+    view: MapViewport,
+    next: RoomMapFilters,
+    origin?: Point,
+    reason: "move" | "filter" | "refresh" = "move",
+  ) {
     viewport.current = view;
     const query = { center: view.center, bounds: view.bounds, filters: next };
     // origin은 이 이동의 최초 요청에서만 사용하고 중복 판정은 실제 경계와 필터로 한다.
     const key = JSON.stringify(roomQueryKeys.map(query));
-    if (!force && last.current === key) return;
+    if (reason !== "refresh" && last.current === key) return;
     last.current = key;
     active.current?.abort();
     const token = new AbortController();
     active.current = token;
-    scroll.current ??= force ? (container.current?.scrollTop ?? 0) : 0;
+    if (reason === "filter") scroll.current = 0;
     setResult((previous) => ({
       ...empty,
       loading: true,
-      response: force ? previous.response : null,
+      pendingBounds: view.bounds,
+      response: reason === "filter" ? null : previous.response,
     }));
     try {
       const response = await fetchRoomMap({ ...query, origin }, token.signal);
@@ -77,7 +94,7 @@ export function useResults(
           focusedRoomId: focused && group.roomIds.includes(focused) ? focused : null,
         };
       });
-      // E는 DOM이 없는 로딩 중에도 새 번호를 소비한다. 카드와 같은 렌더에서만 전달한다.
+      // 갱신 중 선택한 핀은 최신 정렬이 확정된 뒤 해당 카드로 이동한다.
       requestScroll(pendingScroll.current);
       setResult({ ...empty, response });
     } catch (error) {
@@ -93,7 +110,8 @@ export function useResults(
     }
   }
   function retry() {
-    if (viewport.current && !active.current) void load(viewport.current, filters, undefined, true);
+    if (viewport.current && !active.current)
+      void load(viewport.current, filters, undefined, "refresh");
   }
   useMapRefresh(retry);
   useLayoutEffect(() => {
@@ -105,7 +123,7 @@ export function useResults(
   function apply(next: RoomMapFilters) {
     select(null);
     setFilters(next);
-    if (viewport.current) void load(viewport.current, next);
+    if (viewport.current) void load(viewport.current, next, undefined, "filter");
   }
   function pinSelect(key: string) {
     const pin = pins.find((item) => item.key === key);
@@ -116,7 +134,7 @@ export function useResults(
     if (!active.current) requestScroll(pendingScroll.current);
   }
   return {
-    result,
+    result: { ...result, response, pendingItems },
     filters,
     selection,
     clear: () => select(null),

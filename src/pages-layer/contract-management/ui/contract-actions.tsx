@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 
 import type { ContractAction, ContractDetail } from "@/domains/contract";
 import { type ContractCommand, sendContractInquiry } from "@/features/manage-contract";
@@ -29,6 +29,7 @@ type DialogAction = keyof typeof reasonActions | "withdraw" | "cancel";
 
 interface ContractActionsProps {
   contract: ContractDetail;
+  requestLabel?: ReactNode;
   isPending: boolean;
   paymentPending?: boolean;
   onChange: (command: ContractCommand) => Promise<boolean>;
@@ -37,6 +38,7 @@ interface ContractActionsProps {
 
 export function ContractActions({
   contract,
+  requestLabel,
   isPending,
   paymentPending,
   onChange,
@@ -116,6 +118,7 @@ export function ContractActions({
           key={dialog}
           action={dialog}
           contractId={contract.id}
+          requestLabel={requestLabel}
           isPending={isPending}
           onClose={() => {
             if (!isPending) setDialog(null);
@@ -126,7 +129,11 @@ export function ContractActions({
         />
       )}
       {inquiryOpen && (
-        <InquiryDialog contractId={contract.id} onClose={() => setInquiryOpen(false)} />
+        <InquiryDialog
+          contractId={contract.id}
+          requestLabel={requestLabel}
+          onClose={() => setInquiryOpen(false)}
+        />
       )}
     </>
   );
@@ -135,12 +142,14 @@ export function ContractActions({
 export function ContractDecisionDialog({
   action,
   contractId,
+  requestLabel,
   isPending,
   onClose,
   onSubmit,
 }: {
   action: DialogAction;
   contractId: string;
+  requestLabel?: ReactNode;
   isPending: boolean;
   onClose: () => void;
   onSubmit: (command: ContractCommand) => Promise<void>;
@@ -181,6 +190,7 @@ export function ContractDecisionDialog({
         </div>
       }
     >
+      {requestLabel}
       {isReasonAction ? (
         <div>
           <p className="mb-4 text-body-2">{reasonActions[action].description}</p>
@@ -209,7 +219,15 @@ export function ContractDecisionDialog({
   );
 }
 
-function InquiryDialog({ contractId, onClose }: { contractId: string; onClose: () => void }) {
+function InquiryDialog({
+  contractId,
+  requestLabel,
+  onClose,
+}: {
+  contractId: string;
+  requestLabel?: ReactNode;
+  onClose: () => void;
+}) {
   const inputId = useId();
   const [message, setMessage] = useState("");
   const { showToast } = useToast();
@@ -243,6 +261,7 @@ function InquiryDialog({ contractId, onClose }: { contractId: string; onClose: (
         </div>
       }
     >
+      {requestLabel}
       <div>
         <label htmlFor={inputId} className="mb-2 block text-label-1 font-semibold">
           문의 내용

@@ -51,6 +51,7 @@ export function toUserConsents(dto: MeConsentsDto): UserConsents {
 
 export function toSession(dto: MeResponseDto): Session {
   return {
+    kakaoSync: dto.kakaoSync,
     onboardingRequired: dto.onboardingRequired,
     user: toCurrentUser(dto.user),
     consents: dto.consents ? toUserConsents(dto.consents) : null,

@@ -17,6 +17,7 @@ export const ROUTES = {
     guest: "/",
   },
   support: "/support",
+  terms: "/terms",
   privacyPolicy: "/privacy-policy",
   auth: {
     /** 로그인 / 회원가입 */
@@ -28,6 +29,8 @@ export const ROUTES = {
      * fetch로 호출하면 카카오 인증 화면으로 이동할 수 없습니다.
      */
     kakaoStart: "/auth/kakao",
+    kakaoContinue: "/auth/kakao/continue",
+    kakaoCancel: "/auth/kakao/cancel",
     /** 로그아웃 (POST) */
     logout: "/api/auth/logout",
     /** 회원 탈퇴 (DELETE, BFF Route Handler) */

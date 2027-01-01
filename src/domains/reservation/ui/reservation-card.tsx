@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/cn";
 
@@ -21,19 +22,21 @@ interface ReservationCardProps {
   detailHref: string;
   viewer: ReservationViewer;
   changeHref?: string;
+  hostRoomInfo?: ReactNode;
 }
 
 function HostReservationCard({
   reservation,
   detailHref,
-}: Pick<ReservationCardProps, "reservation" | "detailHref">) {
+  hostRoomInfo,
+}: Pick<ReservationCardProps, "reservation" | "detailHref" | "hostRoomInfo">) {
   const { participant, room, status, visit, createdAt, candidates } = reservation;
   const startsAt = visit?.scheduledAt ?? candidates[0]?.startsAt ?? createdAt;
 
   return (
-    <article className="flex flex-wrap items-center gap-4 rounded-[20px] bg-grayscale-50 p-5 md:min-h-[156px] md:flex-nowrap md:gap-6 md:p-7">
+    <article className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-[20px] bg-grayscale-50 p-5 sm:grid-cols-[auto_minmax(0,1fr)_auto] md:min-h-[156px] md:gap-6 md:p-7">
       <ReservationParticipantAvatar className="size-14 md:size-[100px]" />
-      <div className="min-w-0 flex-1 space-y-2">
+      <div className="min-w-0 space-y-2">
         <h2 className="text-headline-1 font-semibold break-words text-grayscale-900 md:text-title-3">
           {participant.name ? `${participant.name} 님` : "방문 신청 학생"}
         </h2>
@@ -42,7 +45,7 @@ function HostReservationCard({
           <span aria-hidden="true">·</span>{" "}
           <time dateTime={startsAt}>{formatReservationDateTime(startsAt)}</time>
           {!visit && candidates.length > 1 && " 외 " + (candidates.length - 1) + "개"}{" "}
-          <span aria-hidden="true">·</span> {room.title}
+          <span aria-hidden="true">·</span> {hostRoomInfo ?? room.title}
         </p>
         {participant.introduction && (
           <p className="line-clamp-2 pt-1 text-body-2 break-words text-grayscale-800">
@@ -52,7 +55,9 @@ function HostReservationCard({
       </div>
       <Link
         href={detailHref}
-        className={linkClass + " ml-auto bg-primary-500 text-white md:h-9 md:px-[18px]"}
+        className={
+          linkClass + " ml-auto bg-primary-500 text-white max-sm:col-span-2 md:h-9 md:px-[18px]"
+        }
       >
         {status === "pending" ? "일정 보러가기" : "상세 보기"}
       </Link>
@@ -65,9 +70,16 @@ export function ReservationCard({
   detailHref,
   viewer,
   changeHref,
+  hostRoomInfo,
 }: ReservationCardProps) {
   if (viewer === "host")
-    return <HostReservationCard reservation={reservation} detailHref={detailHref} />;
+    return (
+      <HostReservationCard
+        reservation={reservation}
+        detailHref={detailHref}
+        hostRoomInfo={hostRoomInfo}
+      />
+    );
 
   const { room, participant, visit, createdAt, status } = reservation;
   const startsAt = visit?.scheduledAt ?? createdAt;

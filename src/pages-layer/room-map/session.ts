@@ -89,5 +89,6 @@ export function openMap() {
         ? { type: "region" as const, fullName: home.label }
         : null;
   const landmark = target?.type === "landmark" ? target : null;
-  return { id, href, saved, region, landmark, initialFilters };
+  const area = target?.type === "area" ? target : null;
+  return { id, href, saved, region, landmark, area, initialFilters };
 }

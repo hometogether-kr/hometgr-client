@@ -7,6 +7,15 @@ import { getServerEnv } from "@/shared/config/env.server";
 import { roomIntakeReceiptSchema, roomIntakeRequestSchema } from "./room-intake.schema";
 
 const MAX_BODY_BYTES = 16_384;
+const PRODUCTION_ORIGINS = new Set(["https://hometogether.kr", "https://www.hometogether.kr"]);
+
+function isAllowedIntakeOrigin(origin: string | null, appOrigin: string) {
+  if (!origin) return false;
+  // 공개 접수의 두 운영 주소만 서로 허용하고 개발·미리보기는 설정된 주소로 제한한다.
+  return (
+    origin === appOrigin || (PRODUCTION_ORIGINS.has(appOrigin) && PRODUCTION_ORIGINS.has(origin))
+  );
+}
 
 function errorResponse(status: number, message: string, headers?: HeadersInit) {
   return Response.json(
@@ -50,14 +59,14 @@ async function readIntakeBody(request: Request): Promise<unknown> {
 
 export async function receiveRoomIntake(request: Request): Promise<Response> {
   const url = new URL(request.url);
-  let allowedOrigin: string;
+  let appOrigin: string;
   try {
     // Next.js 내부 요청 URL의 호스트 정규화와 무관하게 설정된 웹 origin을 확인한다.
-    allowedOrigin = new URL(getServerEnv().APP_BASE_URL).origin;
+    appOrigin = new URL(getServerEnv().APP_BASE_URL).origin;
   } catch {
     return errorResponse(503, "지금은 전송할 수 없어요. 잠시 후 다시 시도해 주세요.");
   }
-  if (request.headers.get("origin") !== allowedOrigin)
+  if (!isAllowedIntakeOrigin(request.headers.get("origin"), appOrigin))
     return errorResponse(403, "허용되지 않은 요청입니다.");
   if (
     url.search ||

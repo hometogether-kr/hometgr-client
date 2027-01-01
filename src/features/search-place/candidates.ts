@@ -1,86 +1,50 @@
-import type { Place, PlaceSearchResult } from "@/domains/place";
-import type { DistrictFallback } from "@/domains/room";
+import type { Place } from "@/domains/place";
 
-export type Candidate = Place | DistrictFallback;
+export type Candidate = Place;
+
 export function normalize(value: string) {
   return value.normalize("NFC").replace(/\s+/gu, "").toLowerCase();
 }
+
 export function label(place: Candidate) {
-  switch (place.type) {
-    case "region":
-      return place.fullName;
-    case "districtFallback":
-      return place.label;
-    default:
-      return place.name;
-  }
-}
-// 공급처가 환승역을 노선별 장소로 나눠 줄 수 있다. 대표 위치와 노선 순서는 응답 순서를 따른다.
-function mergeTransfers(items: Place[]) {
-  const stations = new Map<string, Extract<Place, { type: "subway" }>>();
-  const merged: Place[] = [];
-  for (const item of items) {
-    if (item.type !== "subway" || !item.lines.length) {
-      merged.push(item);
-      continue;
-    }
-    const key = JSON.stringify([normalize(item.regionName), normalize(item.name)]);
-    const first = stations.get(key);
-    if (first) {
-      first.lines = [...new Set([...first.lines, ...item.lines])];
-    } else {
-      const station = { ...item };
-      stations.set(key, station);
-      merged.push(station);
-    }
-  }
-  return merged;
+  return place.type === "region" ? place.fullName : place.name;
 }
 
-export function groupsFor(
-  value: string,
-  result: PlaceSearchResult | null,
-  districts: readonly DistrictFallback[],
-) {
+export function candidateKey(place: Candidate) {
+  return place.type === "region" ? "region:" + place.regionCode : place.type + ":" + place.placeId;
+}
+
+export function groupsFor(value: string, suggestions: readonly Place[], composing = false) {
   const query = normalize(value);
   if (!query) return [];
-  const university: Candidate[] = [],
-    subway: Candidate[] = [],
-    region: Candidate[] = [],
-    exact: Candidate[] = [];
-  for (const item of [...mergeTransfers(result?.items ?? []), ...districts]) {
-    if (item.type === "region" || item.type === "districtFallback") {
-      const names = (
-        item.type === "region"
-          ? [item.name, item.fullName]
-          : [item.sigungu, item.sido + item.sigungu, item.label]
-      ).map(normalize);
-      if (names.includes(query)) exact.push(item);
-      if (names.some((name) => name.includes(query))) region.push(item);
-    } else if (
-      normalize(item.name).includes(query) ||
-      (item.type === "subway" &&
-        item.lines.some((line) => normalize(item.name + line).includes(query)))
-    ) {
-      // 지역 공급 장애 중 '노원구'를 '노원구청역' 등으로 대체하지 않는다.
-      if (
-        result?.unavailableSources.includes("region") &&
-        /[시군구]$/u.test(query) &&
-        normalize(item.name).includes(query + "청")
-      )
-        continue;
-      if (item.type === "subway") subway.push(item);
-      else university.push(item);
-    }
+  // 받침 입력 중인 ‘광우’는 조합이 끝날 때까지만 ‘광운’에도 일치한다.
+  const jamo = composing && /[가-힣]/u.test(query) ? query.normalize("NFKD") : "";
+  function rank(text: string) {
+    const name = normalize(text);
+    if (name === query) return 0;
+    if (name.startsWith(query)) return 1;
+    if (name.includes(query) || (jamo && name.normalize("NFD").includes(jamo))) return 2;
+    return Infinity;
   }
-  const groups = exact.length
-    ? [{ title: "지역", items: exact }]
-    : [
-        { title: "대학교", items: university },
-        { title: "지하철역", items: subway },
-        { title: "지역", items: region },
-      ];
-  return groups.filter((group) => group.items.length);
+
+  // 환승역 통합은 서버가 담당한다. 이름이나 좌표가 비슷해도 서로 다른 ID를 합치지 않는다.
+  const buckets = {
+    university: { title: "대학교", items: [] as Place[] },
+    subway: { title: "지하철역", items: [] as Place[] },
+    region: { title: "지역", items: [] as Place[] },
+  };
+  const ranks = new Map<Place, number>();
+  for (const place of suggestions) {
+    const score =
+      place.type === "region" ? Math.min(rank(place.name), rank(place.fullName)) : rank(place.name);
+    if (!Number.isFinite(score)) continue;
+    ranks.set(place, score);
+    buckets[place.type].items.push(place);
+  }
+  const compare = (a: Place, b: Place) => (ranks.get(a) ?? Infinity) - (ranks.get(b) ?? Infinity);
+  const groups = Object.values(buckets).filter((group) => group.items.length);
+  for (const group of groups) group.items.sort(compare);
+  return groups.sort((a, b) => compare(a.items[0], b.items[0]));
 }
 
 export function highlightedParts(text: string, value: string) {
