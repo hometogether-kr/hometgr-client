@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { ACCOUNT_MODE_LABELS, type AccountMode, useAccountMode } from "@/domains/user";
-import { memberLoginTarget } from "@/features/kakao-sync";
+import { type MemberLoginTarget, memberLoginTarget } from "@/features/kakao-sync";
 import { useSwitchMemberRole } from "@/features/switch-account-mode";
 import { ROUTES } from "@/shared/config";
 import { BtnCta } from "@/shared/ui/btn-cta";
@@ -31,19 +31,40 @@ function claimEntry(returnTo: string) {
   }
 }
 
-// 로그인 없는 회원 화면에서만 마운트한다. 내부 이동·공개 화면에서의 신청도 같은 절차를 사용한다.
-export function MemberLogin() {
+function LoginProgress() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), 1_000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <div
+      role="status"
+      aria-label="로그인 중"
+      className="m-auto size-6 rounded-full border-[3px] border-primary-100 border-t-primary-600 motion-safe:animate-spin"
+    />
+  );
+}
+
+export function MemberLogin({ checkingSession }: { checkingSession: boolean }) {
   const path = usePathname();
   const query = useSearchParams();
   const target = memberLoginTarget(path + "?" + query.toString()) ?? memberLoginTarget(path);
   if (!target) return null;
-  return <LoginAttempt key={target.returnTo} returnTo={target.returnTo} mode={target.mode} />;
+  return <LoginAttempt key={target.returnTo} {...target} checkingSession={checkingSession} />;
 }
 
-function LoginAttempt({ returnTo, mode }: { returnTo: string; mode?: AccountMode }) {
+function LoginAttempt({
+  returnTo,
+  mode,
+  checkingSession,
+}: MemberLoginTarget & { checkingSession: boolean }) {
   const form = useRef<HTMLFormElement>(null);
   const [manual, setManual] = useState(false);
   useEffect(() => {
+    if (checkingSession) return;
     // 실제 표시되는 문서에서만 제출한다. 화면 이동이나 미리 렌더링 중에는 시작하지 않는다.
     const frame = window.requestAnimationFrame(() => {
       if (!form.current) return;
@@ -65,7 +86,7 @@ function LoginAttempt({ returnTo, mode }: { returnTo: string; mode?: AccountMode
       window.cancelAnimationFrame(frame);
       window.removeEventListener("pageshow", onShow);
     };
-  }, [returnTo]);
+  }, [checkingSession, returnTo]);
 
   if (manual) {
     const query = new URLSearchParams({ returnTo });
@@ -83,13 +104,15 @@ function LoginAttempt({ returnTo, mode }: { returnTo: string; mode?: AccountMode
     );
   }
   return (
-    <SyncShell>
-      <p role="status">로그인 상태를 확인하고 있어요.</p>
-      <form ref={form} hidden method="post" action={ROUTES.auth.kakaoStart}>
-        <input type="hidden" name="action" value="auto" />
-        <input type="hidden" name="returnTo" value={returnTo} />
-      </form>
-    </SyncShell>
+    <>
+      <LoginProgress />
+      {!checkingSession && (
+        <form ref={form} hidden method="post" action={ROUTES.auth.kakaoStart}>
+          <input type="hidden" name="action" value="auto" />
+          <input type="hidden" name="returnTo" value={returnTo} />
+        </form>
+      )}
+    </>
   );
 }
 
